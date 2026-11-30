@@ -312,7 +312,7 @@ class ResourceOperationErrorModel(StrictModel):
 class ResourceOperationResponseModel(StrictModel):
     id: str
     action: Literal["install", "update", "verify", "remove"]
-    state: Literal["queued", "running", "completed", "failed", "cancelled"]
+    state: Literal["queued", "running", "completed", "failed"]
     engine: str
     target: str
     quality: str | None

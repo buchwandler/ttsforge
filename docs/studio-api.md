@@ -78,7 +78,7 @@ current Studio surface:
 ```json
 {
   "api_version": 1,
-  "ttsforge_version": "0.5.0",
+  "ttsforge_version": "0.5.2",
   "python_version": "3.13.0",
   "capabilities": {
     "jobs": true,

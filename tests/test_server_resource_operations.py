@@ -105,7 +105,7 @@ def _wait_for_terminal(manager: ResourceOperationManager, operation_id: str):
     deadline = monotonic() + 2
     while monotonic() < deadline:
         operation = manager.get(operation_id)
-        if operation.state in {"completed", "failed", "cancelled"}:
+        if operation.state in {"completed", "failed"}:
             return operation
         sleep(0.005)
     raise AssertionError("Resource operation did not finish before the timeout")
