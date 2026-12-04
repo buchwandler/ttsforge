@@ -1,0 +1,44 @@
+ pyproject.toml                    | 2 +-
+ tests/test_dependency_contract.py | 2 +-
+ tests/test_packaging.py           | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index b5d69f0..aaa0f6a 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -19,7 +19,7 @@ authors = [
+ ]
+ urls = { Homepage = "https://github.com/buchwandler/ttsforge" }
+ dependencies = [
+-    "readio[audioexport]>=0.6.9,<0.7",
++    "readio>=0.6.9,<0.7",
+     "rich>=13.0.0",
+     "typer>=0.20.0",
+     "tomli>=2; python_version < '3.11'",
+diff --git a/tests/test_dependency_contract.py b/tests/test_dependency_contract.py
+index c08693f..397fa6f 100644
+--- a/tests/test_dependency_contract.py
++++ b/tests/test_dependency_contract.py
+@@ -47,7 +47,7 @@ def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
+         item for item in dependencies if item.split("[", 1)[0].startswith("readio")
+     ]
+ 
+-    assert readio == ["readio[audioexport]>=0.6.9,<0.7"]
++    assert readio == ["readio>=0.6.9,<0.7"]
+ 
+ 
+ def test_ttsforge_does_not_declare_backend_or_rendering_dependencies() -> None:
+diff --git a/tests/test_packaging.py b/tests/test_packaging.py
+index 0421516..3ec65b9 100644
+--- a/tests/test_packaging.py
++++ b/tests/test_packaging.py
+@@ -26,7 +26,7 @@ def test_setuptools_scm_has_intentional_fallback() -> None:
+ 
+ def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
+     dependencies = _project()["project"]["dependencies"]
+-    assert "readio[audioexport]>=0.6.9,<0.7" in dependencies
++    assert "readio>=0.6.9,<0.7" in dependencies
+     assert "readio" not in dependencies
+ 
+ 

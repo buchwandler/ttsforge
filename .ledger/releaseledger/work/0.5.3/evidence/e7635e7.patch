@@ -1,0 +1,74 @@
+ docs/api/openapi-v1.json                 | 2 +-
+ docs/studio-api.md                       | 2 +-
+ tests/test_server_resource_operations.py | 2 +-
+ ttsforge/server/models.py                | 2 +-
+ ttsforge/server/resource_operations.py   | 4 +---
+ 5 files changed, 5 insertions(+), 7 deletions(-)
+
+diff --git a/docs/api/openapi-v1.json b/docs/api/openapi-v1.json
+index 4cea422..2864f7d 100644
+--- a/docs/api/openapi-v1.json
++++ b/docs/api/openapi-v1.json
+@@ -7380,7 +7380,7 @@
+           },
+           "state": {
+             "type": "string",
+-            "enum": ["queued", "running", "completed", "failed", "cancelled"]
++            "enum": ["queued", "running", "completed", "failed"]
+           },
+           "engine": {
+             "type": "string"
+diff --git a/docs/studio-api.md b/docs/studio-api.md
+index ecf2402..ff4d9ba 100644
+--- a/docs/studio-api.md
++++ b/docs/studio-api.md
+@@ -78,7 +78,7 @@ current Studio surface:
+ ```json
+ {
+   "api_version": 1,
+-  "ttsforge_version": "0.5.0",
++  "ttsforge_version": "0.5.2",
+   "python_version": "3.13.0",
+   "capabilities": {
+     "jobs": true,
+diff --git a/tests/test_server_resource_operations.py b/tests/test_server_resource_operations.py
+index 4fd63e6..6b50b06 100644
+--- a/tests/test_server_resource_operations.py
++++ b/tests/test_server_resource_operations.py
+@@ -105,7 +105,7 @@ def _wait_for_terminal(manager: ResourceOperationManager, operation_id: str):
+     deadline = monotonic() + 2
+     while monotonic() < deadline:
+         operation = manager.get(operation_id)
+-        if operation.state in {"completed", "failed", "cancelled"}:
++        if operation.state in {"completed", "failed"}:
+             return operation
+         sleep(0.005)
+     raise AssertionError("Resource operation did not finish before the timeout")
+diff --git a/ttsforge/server/models.py b/ttsforge/server/models.py
+index 1dc1d7f..03672bc 100644
+--- a/ttsforge/server/models.py
++++ b/ttsforge/server/models.py
+@@ -312,7 +312,7 @@ class ResourceOperationErrorModel(StrictModel):
+ class ResourceOperationResponseModel(StrictModel):
+     id: str
+     action: Literal["install", "update", "verify", "remove"]
+-    state: Literal["queued", "running", "completed", "failed", "cancelled"]
++    state: Literal["queued", "running", "completed", "failed"]
+     engine: str
+     target: str
+     quality: str | None
+diff --git a/ttsforge/server/resource_operations.py b/ttsforge/server/resource_operations.py
+index 26ac08f..7961340 100644
+--- a/ttsforge/server/resource_operations.py
++++ b/ttsforge/server/resource_operations.py
+@@ -13,9 +13,7 @@ from ..application.models import EngineModelView
+ from ..application.resources import ResourceApplicationService
+ 
+ ResourceOperationAction = Literal["install", "update", "verify", "remove"]
+-ResourceOperationState = Literal[
+-    "queued", "running", "completed", "failed", "cancelled"
+-]
++ResourceOperationState = Literal["queued", "running", "completed", "failed"]
+ 
+ 
+ @dataclass(frozen=True, slots=True)

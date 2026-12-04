@@ -1,0 +1,85 @@
+{
+  "candidate_count": 3,
+  "candidates": [
+    {
+      "additions": 3,
+      "deletions": 3,
+      "patch_file": "b962555.patch",
+      "patch_sha256": "c539af76c345d8c5dd0b4be591dbff66f02df978e1d764a544ebba02f94e500a",
+      "paths": [
+        "pyproject.toml",
+        "tests/test_dependency_contract.py",
+        "tests/test_packaging.py"
+      ],
+      "sha": "b9625552ecd423b0f60b6e4ac3c9402b2a163076",
+      "short_sha": "b962555",
+      "source_ref": "git:b9625552ecd423b0f60b6e4ac3c9402b2a163076"
+    },
+    {
+      "additions": 5,
+      "deletions": 7,
+      "patch_file": "e7635e7.patch",
+      "patch_sha256": "0c5a3ddb8da58c9330c9e395276573198132e5ab42c4816fda39ccb806f71568",
+      "paths": [
+        "docs/api/openapi-v1.json",
+        "docs/studio-api.md",
+        "tests/test_server_resource_operations.py",
+        "ttsforge/server/models.py",
+        "ttsforge/server/resource_operations.py"
+      ],
+      "sha": "e7635e74b4a1bb57e4a52e97521c7084dda02dc3",
+      "short_sha": "e7635e7",
+      "source_ref": "git:e7635e74b4a1bb57e4a52e97521c7084dda02dc3"
+    },
+    {
+      "additions": 8445,
+      "deletions": 2347,
+      "patch_file": "e34d59c.patch",
+      "patch_sha256": "ff7e106b71b96e1ad6ce414fcc7fd059ba4398ed4503a1a20e0f6ace619c466d",
+      "paths": [
+        "docs/api/openapi-v1.json",
+        "pyproject.toml",
+        "tests/fixtures/desktop_acceptance.speech.toml",
+        "tests/fixtures/desktop_acceptance.ssmd.md",
+        "tests/test_dependency_contract.py",
+        "tests/test_packaging.py",
+        "tests/test_server_api.py",
+        "tests/test_server_contract.py",
+        "tests/test_server_desktop_acceptance.py",
+        "tests/test_server_document_jobs.py",
+        "tests/test_server_documents.py",
+        "tests/test_server_job_api.py",
+        "tests/test_server_job_store.py",
+        "tests/test_server_jobs.py",
+        "tests/test_server_profiles.py",
+        "tests/test_server_speech.py",
+        "tests/test_server_worker.py",
+        "ttsforge/application/errors.py",
+        "ttsforge/readio_backend.py",
+        "ttsforge/server/app.py",
+        "ttsforge/server/job_store.py",
+        "ttsforge/server/jobs.py",
+        "ttsforge/server/models.py",
+        "ttsforge/server/requests.py",
+        "ttsforge/server/routers/__init__.py",
+        "ttsforge/server/routers/catalogs.py",
+        "ttsforge/server/routers/documents.py",
+        "ttsforge/server/routers/profiles.py",
+        "ttsforge/server/routers/speech.py",
+        "ttsforge/server/routers/system.py",
+        "ttsforge/server/worker.py"
+      ],
+      "sha": "e34d59cee1782190755035391cdde5caeaab0a23",
+      "short_sha": "e34d59c",
+      "source_ref": "git:e34d59cee1782190755035391cdde5caeaab0a23"
+    }
+  ],
+  "git_base_ref": "07d807530bd250dffb170e318c70a9730ce34c61",
+  "git_base_sha": "07d807530bd250dffb170e318c70a9730ce34c61",
+  "git_head_ref": "e34d59cee1782190755035391cdde5caeaab0a23",
+  "git_head_sha": "e34d59cee1782190755035391cdde5caeaab0a23",
+  "include_merges": "nontrivial",
+  "object_type": "git_evidence_manifest",
+  "release_version": "0.5.3",
+  "schema_version": 1
+}
