@@ -72,14 +72,17 @@ def test_server_and_studio_extras_define_the_optional_runtime() -> None:
         "pydantic>=2.9,<3",
         "uvicorn>=0.32,<1",
         "python-multipart>=0.0.20,<1",
+        "opentelemetry-api<1.46",
     ]
     assert extras["studio"] == [
         "fastapi>=0.115,<1",
         "pydantic>=2.9,<3",
         "uvicorn>=0.32,<1",
         "python-multipart>=0.0.20,<1",
+        "opentelemetry-api<1.46",
         "readio[spacy,documents]>=0.6.9,<0.7",
     ]
+    assert "opentelemetry-api<1.46" in extras["desktop"]
 
 
 def test_studio_readio_extra_does_not_force_synthesis_engines() -> None:
