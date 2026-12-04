@@ -130,7 +130,7 @@ def test_desktop_fixture_exercises_readio_roles_inventory_preflight_and_job(
         )
         assert requirements.status_code == 200, requirements.text
         roles = {role["name"]: role["blocks"] for role in requirements.json()["roles"]}
-        assert roles == {"narrator": 1, "host": 3, "guest": 1}
+        assert roles == {"narrator": 1, "host": 3, "guest": 2}
         assert requirements.json()["default_role_candidate"] == "narrator"
 
         speech_profile = client.post(
