@@ -30,6 +30,18 @@ def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
     assert "readio" not in dependencies
 
 
+def test_desktop_extra_includes_document_adapters_without_expanding_server() -> None:
+    extras = _project()["project"]["optional-dependencies"]
+    desktop = extras["desktop"]
+    server = extras["server"]
+    studio = extras["studio"]
+
+    document_requirement = "readio[spacy,documents]>=0.6.9,<0.7"
+    assert document_requirement in desktop
+    assert document_requirement in studio
+    assert not any(requirement.startswith("readio[") for requirement in server)
+
+
 def test_removed_backend_modules_are_not_part_of_the_source_package() -> None:
     obsolete = (
         "conversion.py",

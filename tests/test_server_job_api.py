@@ -209,6 +209,7 @@ def test_job_listing_filters_and_paginates_without_event_histories(
     assert not failed
     assert set(latest[0]) == {
         "id",
+        "kind",
         "state",
         "created_at",
         "started_at",
@@ -218,6 +219,7 @@ def test_job_listing_filters_and_paginates_without_event_histories(
         "narration_id",
         "retry_of",
         "event_sequence",
+        "workspace",
     }
 
 
@@ -243,6 +245,7 @@ def test_job_status_serializes_successful_conversion_result(tmp_path: Path) -> N
         "variant": "kokoro-target-voice",
         "execution": None,
     }
+    assert status["kind"] == "audiobook"
     assert status["error"] is None
     assert status["finished_at"] is not None
 

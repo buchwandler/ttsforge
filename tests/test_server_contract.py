@@ -27,6 +27,15 @@ EXPECTED_V1_ROUTES = {
     ("GET", "/api/v1/catalog/targets"),
     ("GET", "/api/v1/catalog/voices"),
     ("GET", "/api/v1/catalog/engine-options"),
+    ("POST", "/api/v1/documents/inspect"),
+    ("POST", "/api/v1/documents/voice-requirements"),
+    ("POST", "/api/v1/profiles/voice/inspect"),
+    ("POST", "/api/v1/profiles/voice"),
+    ("POST", "/api/v1/profiles/voice/document"),
+    ("POST", "/api/v1/profiles/speech/inspect"),
+    ("PUT", "/api/v1/profiles/speech"),
+    ("POST", "/api/v1/profiles/speech/inventory"),
+    ("POST", "/api/v1/speech/synthesize"),
     ("GET", "/api/v1/resources/models"),
     ("GET", "/api/v1/resources/models/status"),
     ("POST", "/api/v1/resources/model-operations"),
@@ -44,6 +53,8 @@ EXPECTED_V1_ROUTES = {
     ("POST", "/api/v1/projects/narrations/{narration_id}/preflight"),
     ("POST", "/api/v1/projects/narrations/{narration_id}/jobs"),
     ("GET", "/api/v1/projects/variants"),
+    ("POST", "/api/v1/documents/preflight"),
+    ("POST", "/api/v1/document-jobs"),
     ("GET", "/api/v1/jobs"),
     ("POST", "/api/v1/jobs"),
     ("GET", "/api/v1/jobs/{job_id}"),
@@ -143,14 +154,22 @@ def test_openapi_documents_typed_responses_bearer_and_public_health(
             assert operation["security"] == [{"HTTPBearer": []}]
         success_code = (
             "201"
-            if (method, path) == ("POST", "/api/v1/projects/narrations")
+            if (method, path)
+            in {
+                ("POST", "/api/v1/projects/narrations"),
+                ("POST", "/api/v1/profiles/voice"),
+                ("POST", "/api/v1/profiles/voice/document"),
+            }
             else "202"
             if method == "POST"
-            and path.endswith(("/jobs", "/retry", "/model-operations"))
+            and (
+                path.endswith(("/jobs", "/retry", "/model-operations"))
+                or path == "/api/v1/document-jobs"
+            )
             else "200"
         )
         response = operation["responses"][success_code]
-        if path == "/api/v1/previews":
+        if path in {"/api/v1/previews", "/api/v1/speech/synthesize"}:
             assert response["content"]["audio/wav"]["schema"] == {
                 "type": "string",
                 "format": "binary",

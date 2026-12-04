@@ -1,0 +1,7 @@
+schema = "ssmdconvert-speech-profile"
+version = 1
+derive_possessives = true
+
+[replacements]
+"ART" = "art"
+"B-E" = "B E"

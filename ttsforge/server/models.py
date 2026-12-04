@@ -15,6 +15,228 @@ class SourceInspectRequest(StrictModel):
     path: str
 
 
+class DocumentInspectRequest(StrictModel):
+    path: str
+
+
+class DocumentPreflightRequest(StrictModel):
+    source: str
+    profile: str
+    language: str | None = None
+    bundle: str | None = None
+    variant: str | None = None
+    output: str | None = None
+    format: str | None = None
+    bitrate: str | int | None = None
+    sample_rate: int | None = Field(default=None, gt=0)
+    channels: int | None = Field(default=None, gt=0)
+    rebuild_from: (
+        Literal[
+            "convert",
+            "compile",
+            "render_plan",
+            "render",
+            "compose",
+            "export",
+        ]
+        | None
+    ) = None
+    replace_output: bool = False
+
+
+class DocumentVoiceRequirementsRequest(StrictModel):
+    path: str
+
+
+class SourceChapterModel(StrictModel):
+    number: int
+    title: str
+    source_id: str | None
+    parent_id: str | None
+    level: int | None
+    char_count: int | None
+
+
+class SourceCapabilitiesResponseModel(StrictModel):
+    chapter_selection: bool
+    persistent_workspace: bool
+    default_output_format: str
+
+
+class DocumentAdapterResponseModel(StrictModel):
+    package: str
+    available: bool
+    version: str | None
+    reason: str | None
+
+
+class DocumentAdaptersResponseModel(StrictModel):
+    pdf: DocumentAdapterResponseModel
+    docx: DocumentAdapterResponseModel
+
+
+class DocumentInspectionResponseModel(StrictModel):
+    source: str
+    kind: Literal["document"]
+    metadata: dict[str, JsonValue]
+    chapters: list[SourceChapterModel]
+    capabilities: SourceCapabilitiesResponseModel
+    adapters: DocumentAdaptersResponseModel
+
+
+class DocumentVoiceRoleModel(StrictModel):
+    name: str
+    blocks: int
+
+
+class DocumentVoiceRequirementsResponseModel(StrictModel):
+    source: str
+    roles: list[DocumentVoiceRoleModel]
+    default_role_candidate: str | None
+    uses_default_role: bool
+    implicit_blocks: int
+
+
+class VoiceProfileInspectRequest(StrictModel):
+    path: str
+
+
+class VoiceProfileCreateRequest(StrictModel):
+    engine: str
+    target: str
+    language: str
+    output: str
+    role: str = "narrator"
+    voice: str | None = None
+    voicefolio_ref: str | None = None
+    reference_wav: str | None = None
+    prepared_voice: str | None = None
+    voice_source: str | dict[str, JsonValue] | None = None
+    speaker: str | int | None = None
+    options: dict[str, JsonValue] = Field(default_factory=dict)
+    offline: bool = False
+    refresh: bool = False
+    replace: bool = False
+
+
+class DocumentVoiceProfileCreateRequest(StrictModel):
+    source: str
+    output: str
+    engine: str
+    target: str
+    language: str
+    voices: dict[str, str] = Field(default_factory=dict)
+    speakers: dict[str, str | int] = Field(default_factory=dict)
+    aliases: dict[str, str] = Field(default_factory=dict)
+    options: dict[str, dict[str, JsonValue]] = Field(default_factory=dict)
+    default_role: str | None = None
+    offline: bool = False
+    refresh: bool = False
+    replace: bool = False
+
+
+class VoiceProfileRoleResponseModel(StrictModel):
+    role: str
+    engine: str
+    target: str
+    language: str
+    voice: str | None
+    speaker: str | int | None
+    options: dict[str, JsonValue]
+    binding_details: dict[str, JsonValue]
+
+
+class VoiceProfileResponseModel(StrictModel):
+    path: str
+    profile_id: str | None
+    default_role: str
+    roles: list[VoiceProfileRoleResponseModel]
+
+
+class SpeechReplacementProfileInspectRequest(StrictModel):
+    path: str
+
+
+class SpeechReplacementProfileSaveRequest(StrictModel):
+    path: str
+    derive_possessives: bool = True
+    replacements: dict[str, str]
+    replace: bool = False
+
+
+class SpeechReplacementProfileResponseModel(StrictModel):
+    path: str
+    profile_schema: str = Field(alias="schema")
+    version: int
+    derive_possessives: bool
+    replacements: dict[str, str]
+    effective_replacements: dict[str, str]
+    fingerprint: str
+    valid: bool
+
+
+class SpeechInventoryRequestModel(StrictModel):
+    source: str
+    speech_profile: str | None = None
+    chapters: str = "all"
+    language: str | None = None
+    spacy: Literal["off", "auto", "sm", "md", "lg", "trf"] = "off"
+    include_existing: bool = True
+    max_contexts: int = Field(default=2, ge=0, le=10)
+
+
+class SpeechInventoryOccurrenceModel(StrictModel):
+    section_id: str
+    section_index: int
+    paragraph_index: int | None
+    context: str
+    pos: str | None
+    proper_noun: bool | None
+    lemma: str | None
+
+
+class SpeechInventoryCandidateModel(StrictModel):
+    surface: str
+    count: int
+    reasons: list[str]
+    section_ids: list[str]
+    existing_spoken_forms: list[str]
+    profile_replacement: str | None
+    profile_shadowed: bool
+    occurrences: list[SpeechInventoryOccurrenceModel]
+
+
+class SpeechInventoryProfileResponseModel(StrictModel):
+    path: str
+    profile_schema: str = Field(alias="schema")
+    version: int
+    derive_possessives: bool
+    replacements: dict[str, str]
+    effective_replacements: dict[str, str]
+    fingerprint: str
+
+
+class SpeechInventoryResponseModel(StrictModel):
+    source: str
+    chapters: list[str]
+    profile: SpeechInventoryProfileResponseModel | None
+    candidates: list[SpeechInventoryCandidateModel]
+
+
+class SpeechSynthesizeRequestModel(StrictModel):
+    text: str
+    profile: str | None = None
+    role: str | None = None
+    engine: str | None = None
+    target: str | None = None
+    voice: str | None = None
+    speaker: str | int | None = None
+    language: str | None = None
+    engine_options: dict[str, JsonValue] = Field(default_factory=dict)
+    offline: bool = False
+    refresh: bool = False
+
+
 class AudiobookMetadataModel(StrictModel):
     title: str | None = None
     subtitle: str | None = None
@@ -59,6 +281,10 @@ class AudiobookRequestModel(StrictModel):
 class JobSubmissionModel(StrictModel):
     request: AudiobookRequestModel
     explicit_fields: list[str] = Field(default_factory=list)
+
+
+class DocumentJobSubmissionModel(StrictModel):
+    request: DocumentPreflightRequest
 
 
 class NarrationCreateRequestModel(StrictModel):
@@ -139,9 +365,18 @@ class PythonRuntimeResponseModel(StrictModel):
     executable: str
 
 
+class SpecialistPackagesRuntimeResponseModel(StrictModel):
+    ssmdconvert: str | None
+    ssmd: str | None
+    utterplan: str | None
+    voicerender: str | None
+    audiocompose: str | None
+
+
 class PackageRuntimeResponseModel(StrictModel):
     ttsforge: str | None
     readio: str | None
+    specialists: SpecialistPackagesRuntimeResponseModel
 
 
 class RuntimeToolResponseModel(StrictModel):
@@ -385,6 +620,41 @@ class WorkflowPlanResponseModel(StrictModel):
     variant: str | None
 
 
+class DocumentWorkflowArtifactResponseModel(StrictModel):
+    kind: str
+    owner: str
+    path: str | None
+    identity: str | None
+    state: str | None
+
+
+class DocumentWorkflowStepResponseModel(StrictModel):
+    stage: str
+    package: str
+    action: str
+    selector: str | None
+    reason: str
+    reason_code: str
+    force: bool
+    state: str
+    inputs: list[DocumentWorkflowArtifactResponseModel]
+    outputs: list[DocumentWorkflowArtifactResponseModel]
+    blockers: list[WorkflowBlockerResponseModel]
+    details: dict[str, JsonValue]
+
+
+class DocumentWorkflowPlanResponseModel(StrictModel):
+    schema_version: int
+    executable: bool
+    source: str
+    workspace: str | None
+    workspace_mode: Literal["temporary", "persistent"]
+    variant: str | None
+    output: str | None
+    steps: list[DocumentWorkflowStepResponseModel]
+    warnings: list[str]
+
+
 class PreflightResponseModel(StrictModel):
     project: str
     configuration_variant: str | None
@@ -568,6 +838,19 @@ class ConversionResultResponseModel(StrictModel):
     execution: ExecutionSummaryResponseModel | None
 
 
+class DocumentRenderResultResponseModel(StrictModel):
+    output: str
+    workspace: str | None
+    workspace_mode: Literal["temporary", "persistent"]
+    executed_stages: list[str]
+    reused_stages: list[str]
+    warnings: list[str]
+    variant: str
+    report: dict[str, JsonValue] | None = None
+
+
+JobKindLiteral = Literal["audiobook", "document"]
+
 JobStateLiteral = Literal[
     "queued", "preparing", "running", "completed", "failed", "cancelled"
 ]
@@ -580,8 +863,10 @@ class JobStateEventResponseModel(StrictModel):
 
 class JobPreparedEventResponseModel(StrictModel):
     type: Literal["job.prepared"]
-    project: str
-    output: str
+    project: str | None
+    output: str | None
+    kind: JobKindLiteral = "audiobook"
+    workspace: str | None = None
 
 
 class JobWorkflowEventResponseModel(StrictModel):
@@ -589,10 +874,24 @@ class JobWorkflowEventResponseModel(StrictModel):
     event: ApplicationEventResponseModel
 
 
+class JobResultEventResponseModel(StrictModel):
+    type: Literal["job.result"]
+    result: ConversionResultResponseModel | DocumentRenderResultResponseModel
+    kind: JobKindLiteral = "audiobook"
+
+
+class JobErrorEventResponseModel(StrictModel):
+    type: Literal["job.error"]
+    error: ApiErrorModel
+    kind: JobKindLiteral = "audiobook"
+
+
 JobEventPayload = Annotated[
     JobStateEventResponseModel
     | JobPreparedEventResponseModel
-    | JobWorkflowEventResponseModel,
+    | JobWorkflowEventResponseModel
+    | JobResultEventResponseModel
+    | JobErrorEventResponseModel,
     Field(discriminator="type"),
 ]
 
@@ -609,10 +908,12 @@ class JobSummaryResponseModel(StrictModel):
     started_at: str | None
     finished_at: str | None
     project: str | None
+    workspace: str | None = None
     output: str | None
     narration_id: str | None
     retry_of: str | None
     event_sequence: int
+    kind: JobKindLiteral = "audiobook"
 
 
 class JobListResponseModel(StrictModel):
@@ -621,7 +922,7 @@ class JobListResponseModel(StrictModel):
 
 class JobStatusResponseModel(JobSummaryResponseModel):
     progress: ApplicationEventResponseModel | None
-    result: ConversionResultResponseModel | None
+    result: ConversionResultResponseModel | DocumentRenderResultResponseModel | None
     error: ApiErrorModel | None
 
 

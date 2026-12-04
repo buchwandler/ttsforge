@@ -11,7 +11,16 @@ from ..application import (
     InputOverrides,
     InputValidationError,
 )
-from .models import AudiobookRequestModel
+from ..readio_backend import ReadioAPI as readio_api
+from .models import (
+    AudiobookRequestModel,
+    DocumentPreflightRequest,
+    DocumentVoiceProfileCreateRequest,
+    SpeechInventoryRequestModel,
+    SpeechReplacementProfileSaveRequest,
+    SpeechSynthesizeRequestModel,
+    VoiceProfileCreateRequest,
+)
 
 
 def application_request(model: AudiobookRequestModel) -> AudiobookRequest:
@@ -44,6 +53,109 @@ def application_request(model: AudiobookRequestModel) -> AudiobookRequest:
         replace_output=model.replace_output,
         fresh=model.fresh,
         new_variant=model.new_variant,
+    )
+
+
+def readio_render_request(model: DocumentPreflightRequest) -> readio_api.RenderRequest:
+    return readio_api.RenderRequest(
+        source=request_path(model.source),
+        profile=request_path(model.profile),
+        language=model.language,
+        bundle=_path(model.bundle),
+        variant=model.variant,
+        output=_path(model.output),
+        format=model.format,
+        bitrate=model.bitrate,
+        sample_rate=model.sample_rate,
+        channels=model.channels,
+        rebuild_from=model.rebuild_from,
+        replace_output=model.replace_output,
+    )
+
+
+def readio_document_profile_request(
+    model: DocumentVoiceProfileCreateRequest,
+) -> dict[str, object]:
+    return {
+        "source": request_path(model.source),
+        "output": request_path(model.output),
+        "engine": model.engine,
+        "target": model.target,
+        "language": model.language,
+        "voices": model.voices,
+        "speakers": model.speakers,
+        "aliases": model.aliases,
+        "options": model.options,
+        "default_role": model.default_role,
+        "offline": model.offline,
+        "refresh": model.refresh,
+        "force": model.replace,
+    }
+
+
+def readio_voice_profile_request(model: VoiceProfileCreateRequest) -> dict[str, object]:
+    voice_source = model.voice_source
+    if isinstance(voice_source, str):
+        voice_source = request_path(voice_source)
+    return {
+        "engine": model.engine,
+        "target": model.target,
+        "language": model.language,
+        "output": request_path(model.output),
+        "role": model.role,
+        "voice": model.voice,
+        "voicefolio_ref": model.voicefolio_ref,
+        "reference_wav": _path(model.reference_wav),
+        "prepared_voice": _path(model.prepared_voice),
+        "voice_source": voice_source,
+        "speaker": model.speaker,
+        "options": model.options,
+        "offline": model.offline,
+        "refresh": model.refresh,
+        "force": model.replace,
+    }
+
+
+def readio_speech_replacement_request(
+    model: SpeechReplacementProfileSaveRequest,
+) -> readio_api.SpeechReplacementProfileWriteRequest:
+    return readio_api.SpeechReplacementProfileWriteRequest(
+        path=request_path(model.path),
+        replacements=model.replacements,
+        derive_possessives=model.derive_possessives,
+        replace=model.replace,
+    )
+
+
+def readio_speech_inventory_request(
+    model: SpeechInventoryRequestModel,
+) -> readio_api.SpeechInventoryRequest:
+    return readio_api.SpeechInventoryRequest(
+        source=request_path(model.source),
+        speech_profile=_path(model.speech_profile),
+        chapters=model.chapters,
+        language=model.language,
+        spacy=model.spacy,
+        include_existing=model.include_existing,
+        max_contexts=model.max_contexts,
+    )
+
+
+def readio_speak_request(
+    model: SpeechSynthesizeRequestModel,
+) -> readio_api.SpeakRequest:
+    return readio_api.SpeakRequest(
+        text=model.text,
+        profile=_path(model.profile),
+        role=model.role,
+        engine=model.engine,
+        target=model.target,
+        voice=model.voice,
+        speaker=model.speaker,
+        language=model.language,
+        engine_options=model.engine_options,
+        offline=model.offline,
+        refresh=model.refresh,
     )
 
 

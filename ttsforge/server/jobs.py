@@ -31,7 +31,11 @@ from ..application.models import (
 )
 from ..application.serialization import JsonValue, json_value
 from .job_store import JobStore, SqliteJobStore, StoredJob, StoredJobEvent
-from .models import AudiobookRequestModel
+from .models import (
+    AudiobookRequestModel,
+    DocumentPreflightRequest,
+    DocumentRenderResultResponseModel,
+)
 from .requests import application_request
 
 _LOG = logging.getLogger(__name__)
@@ -72,16 +76,18 @@ class JobRecord:
     created_at: datetime
     started_at: datetime | None
     finished_at: datetime | None
-    request: AudiobookRequest
+    request: AudiobookRequest | DocumentPreflightRequest
     project: Path | None
     output: Path | None
     narration_id: str | None
     retry_of: str | None
     progress: ApplicationEvent | None
-    result: ConversionResultView | None
+    result: ConversionResultView | dict[str, JsonValue] | None
     error: ErrorView | None
     event_sequence: int
     event_history: tuple[JobEventRecord, ...]
+    kind: str = "audiobook"
+    workspace: Path | None = None
 
 
 @dataclass(slots=True)
@@ -89,7 +95,7 @@ class _MutableJobRecord:
     id: str
     state: JobState
     created_at: datetime
-    request: AudiobookRequest
+    request: AudiobookRequest | DocumentPreflightRequest
     payload: str
     project: Path | None
     output: Path | None
@@ -97,7 +103,7 @@ class _MutableJobRecord:
     started_at: datetime | None = None
     finished_at: datetime | None = None
     progress: ApplicationEvent | None = None
-    result: ConversionResultView | None = None
+    result: ConversionResultView | dict[str, JsonValue] | None = None
     error: ErrorView | None = None
     event_sequence: int = 0
     cancellation_requested: bool = False
@@ -105,6 +111,8 @@ class _MutableJobRecord:
     narration_id: str | None = None
     retry_of: str | None = None
     queue_order: int = 0
+    kind: str = "audiobook"
+    workspace: Path | None = None
 
 
 class _WorkerProtocolError(Exception):
@@ -167,10 +175,16 @@ class JobManager:
         interrupted: list[_MutableJobRecord] = []
         for stored in self._store.list_jobs():
             request_data = json.loads(stored.request_json)
-            request = application_request(
-                AudiobookRequestModel.model_validate(request_data)
-            )
-            explicit_fields = frozenset(json.loads(stored.explicit_fields_json))
+            if stored.kind == "document":
+                request = DocumentPreflightRequest.model_validate(request_data)
+                explicit_fields = frozenset()
+            elif stored.kind == "audiobook":
+                request = application_request(
+                    AudiobookRequestModel.model_validate(request_data)
+                )
+                explicit_fields = frozenset(json.loads(stored.explicit_fields_json))
+            else:
+                raise ValueError(f"Unsupported stored job kind: {stored.kind}")
             event_history = deque(
                 (
                     JobEventRecord(
@@ -189,6 +203,7 @@ class JobManager:
                 request=request,
                 payload=json.dumps(
                     {
+                        "kind": stored.kind,
                         "request": request_data,
                         "explicit_fields": sorted(explicit_fields),
                         "debug": self._debug,
@@ -198,6 +213,9 @@ class JobManager:
                     separators=(",", ":"),
                 ),
                 project=Path(stored.project) if stored.project is not None else None,
+                workspace=(
+                    Path(stored.workspace) if stored.workspace is not None else None
+                ),
                 output=Path(stored.output) if stored.output is not None else None,
                 started_at=(
                     _parse_datetime(stored.started_at)
@@ -215,7 +233,11 @@ class JobManager:
                     else None
                 ),
                 result=(
-                    _conversion_result(json.loads(stored.result_json))
+                    (
+                        _document_result(json.loads(stored.result_json))
+                        if stored.kind == "document"
+                        else _conversion_result(json.loads(stored.result_json))
+                    )
                     if stored.result_json is not None
                     else None
                 ),
@@ -230,6 +252,7 @@ class JobManager:
                 explicit_fields=explicit_fields,
                 narration_id=stored.narration_id,
                 retry_of=stored.retry_of,
+                kind=stored.kind,
                 queue_order=stored.queue_order,
             )
             self._jobs[record.id] = record
@@ -255,7 +278,7 @@ class JobManager:
         return StoredJob(
             id=record.id,
             state=record.state.value,
-            request_json=_json_text(json_value(record.request)),
+            request_json=_json_text(_request_data(record.request)),
             explicit_fields_json=_json_text(sorted(record.explicit_fields)),
             project=str(record.project) if record.project is not None else None,
             narration_id=record.narration_id,
@@ -278,6 +301,8 @@ class JobManager:
             event_sequence=record.event_sequence,
             queue_order=record.queue_order,
             retry_of=record.retry_of,
+            kind=record.kind,
+            workspace=str(record.workspace) if record.workspace is not None else None,
         )
 
     @staticmethod
@@ -290,16 +315,34 @@ class JobManager:
 
     def submit(
         self,
-        request: AudiobookRequest,
+        request: AudiobookRequest | DocumentPreflightRequest,
         overrides: InputOverrides | None = None,
         *,
         narration_id: str | None = None,
         retry_of: str | None = None,
     ) -> JobRecord:
         selected_overrides = overrides or InputOverrides()
-        request_data = json_value(request)
+        if isinstance(request, DocumentPreflightRequest):
+            if selected_overrides.fields or narration_id is not None:
+                raise InputValidationError(
+                    "Document jobs do not accept audiobook overrides or narration ids."
+                )
+            kind = "document"
+            request_data = request.model_dump(mode="json")
+            project = None
+            output = (
+                Path(request.output).expanduser()
+                if request.output is not None
+                else None
+            )
+        else:
+            kind = "audiobook"
+            request_data = json_value(request)
+            project = request.project or request.source.with_suffix(".ttsforge")
+            output = request.output or request.source.with_suffix(".m4b")
         payload = json.dumps(
             {
+                "kind": kind,
                 "request": request_data,
                 "explicit_fields": sorted(selected_overrides.fields),
                 "debug": self._debug,
@@ -316,12 +359,13 @@ class JobManager:
             created_at=now,
             request=request,
             payload=payload,
-            project=request.project or request.source.with_suffix(".ttsforge"),
-            output=request.output or request.source.with_suffix(".m4b"),
+            project=project,
+            output=output,
             event_history=deque(maxlen=self._event_history_limit),
             explicit_fields=selected_overrides.fields,
             narration_id=narration_id,
             retry_of=retry_of,
+            kind=kind,
         )
         event = JobEventRecord(
             sequence=1,
@@ -345,12 +389,20 @@ class JobManager:
             self._condition.notify_all()
             return self._snapshot(record)
 
+    def submit_document(
+        self,
+        request: DocumentPreflightRequest,
+        *,
+        retry_of: str | None = None,
+    ) -> JobRecord:
+        return self.submit(request, retry_of=retry_of)
+
     def get(self, job_id: str) -> JobRecord:
         with self._condition:
             return self._snapshot(self._require_job(job_id))
 
     def active_job(self) -> JobRecord | None:
-        """Return one queued or active audiobook job, if present."""
+        """Return one queued or active render job, if present."""
         with self._condition:
             for record in self._jobs.values():
                 if record.state.value in {
@@ -370,6 +422,35 @@ class JobManager:
             request = previous.request
             overrides = InputOverrides(previous.explicit_fields)
             narration_id = previous.narration_id
+            kind = previous.kind
+        if kind == "document":
+            if not isinstance(request, DocumentPreflightRequest):
+                raise RuntimeError("Stored document job request has an invalid type.")
+            source = Path(request.source).expanduser()
+            profile = Path(request.profile).expanduser()
+            if not source.is_file() or not os.access(source, os.R_OK):
+                raise InputValidationError(
+                    "The original document source is unavailable."
+                )
+            if not profile.is_file() or not os.access(profile, os.R_OK):
+                raise InputValidationError("The original Voice Profile is unavailable.")
+            if request.bundle is not None:
+                bundle = Path(request.bundle).expanduser()
+                if not bundle.name.endswith(".ssmd-bundle") or (
+                    bundle.exists() and not bundle.is_dir()
+                ):
+                    raise InputValidationError(
+                        "The original persistent workspace path is invalid."
+                    )
+            if (
+                request.output is not None
+                and Path(request.output).expanduser().exists()
+                and not request.replace_output
+            ):
+                raise OperationConflictError("The original document output now exists.")
+            return self.submit_document(request, retry_of=job_id)
+        if not isinstance(request, AudiobookRequest):
+            raise TypeError("Stored audiobook job request has an invalid type.")
         if not request.source.is_file():
             raise InputValidationError("The original source file no longer exists.")
         if request.project is not None and not request.project.is_dir():
@@ -622,7 +703,10 @@ class JobManager:
 
     def _fail_job(self, record: _MutableJobRecord, error: ErrorView) -> None:
         record.error = error
-        self._append_event(record, {"type": "job.error", "error": json_value(error)})
+        self._append_event(
+            record,
+            {"type": "job.error", "kind": record.kind, "error": json_value(error)},
+        )
         self._transition(record, JobState.FAILED)
 
     def _consume_message(self, job_id: str, message: object) -> None:
@@ -653,7 +737,13 @@ class JobManager:
                     raise _WorkerProtocolError(
                         "Worker prepared outside preparation state."
                     )
+                message_kind = message.get("kind", record.kind)
+                if message_kind != record.kind:
+                    raise _WorkerProtocolError(
+                        "Worker prepared event job kind differs."
+                    )
                 record.project = _optional_path(message.get("project"))
+                record.workspace = _optional_path(message.get("workspace"))
                 record.output = _optional_path(message.get("output"))
                 self._append_event(record, message)
             elif message_type == "workflow.event":
@@ -672,20 +762,38 @@ class JobManager:
                     raise _WorkerProtocolError(
                         "Worker result event is out of sequence."
                     )
-                result = _conversion_result(message.get("result"))
+                message_kind = message.get("kind", record.kind)
+                if message_kind != record.kind:
+                    raise _WorkerProtocolError("Worker result job kind differs.")
+                result = (
+                    _document_result(message.get("result"))
+                    if record.kind == "document"
+                    else _conversion_result(message.get("result"))
+                )
                 record.result = result
                 self._append_event(
                     record,
-                    {"type": "job.result", "result": json_value(result)},
+                    {
+                        "type": "job.result",
+                        "kind": record.kind,
+                        "result": json_value(result),
+                    },
                 )
             elif message_type == "job.error":
                 if record.error is not None:
                     raise _WorkerProtocolError("Worker emitted multiple error events.")
+                message_kind = message.get("kind", record.kind)
+                if message_kind != record.kind:
+                    raise _WorkerProtocolError("Worker error job kind differs.")
                 error = _error_view(message.get("error"))
                 record.error = error
                 self._append_event(
                     record,
-                    {"type": "job.error", "error": json_value(error)},
+                    {
+                        "type": "job.error",
+                        "kind": record.kind,
+                        "error": json_value(error),
+                    },
                 )
             else:
                 raise _WorkerProtocolError("Worker message type is unsupported.")
@@ -752,6 +860,7 @@ class JobManager:
             finished_at=record.finished_at,
             request=record.request,
             project=record.project,
+            workspace=record.workspace,
             output=record.output,
             narration_id=record.narration_id,
             retry_of=record.retry_of,
@@ -760,11 +869,18 @@ class JobManager:
             error=record.error,
             event_sequence=record.event_sequence,
             event_history=tuple(record.event_history),
+            kind=record.kind,
         )
 
 
 def _new_job_id() -> str:
     return str(uuid.uuid4())
+
+
+def _request_data(request: AudiobookRequest | DocumentPreflightRequest) -> JsonValue:
+    if isinstance(request, DocumentPreflightRequest):
+        return request.model_dump(mode="json")
+    return json_value(request)
 
 
 def _json_text(value: object) -> str:
@@ -871,6 +987,18 @@ def _application_event(value: object) -> ApplicationEvent:
         elapsed_seconds=_optional_number(value.get("elapsed_seconds")),
         details=details,
     )
+
+
+def _document_result(value: object) -> dict[str, JsonValue]:
+    if not isinstance(value, dict):
+        raise _WorkerProtocolError("Worker document result must be a JSON object.")
+    try:
+        result = DocumentRenderResultResponseModel.model_validate(value)
+    except Exception as error:
+        raise _WorkerProtocolError(
+            "Worker document result fields are invalid."
+        ) from error
+    return result.model_dump(mode="json")
 
 
 def _conversion_result(value: object) -> ConversionResultView:

@@ -295,8 +295,8 @@ class FakeConversion:
 
 
 class FakeActiveJobManager:
-    def __init__(self, state: str) -> None:
-        self.job = SimpleNamespace(id="active-job", state=state)
+    def __init__(self, state: str, kind: str = "audiobook") -> None:
+        self.job = SimpleNamespace(id="active-job", state=state, kind=kind)
 
     def active_job(self):
         return self.job
@@ -675,11 +675,14 @@ def test_unsupported_model_operation_is_rejected_before_enqueue(tmp_path: Path) 
     assert response.json()["error"]["code"] == "model_update_unsupported"
 
 
+@pytest.mark.parametrize("kind", ["audiobook", "document"])
 @pytest.mark.parametrize("state", ["queued", "preparing", "running", "cancelling"])
-def test_active_audiobook_jobs_block_model_mutations_but_allow_reads(
-    tmp_path: Path, state: str
+def test_active_render_jobs_block_model_mutations_but_allow_reads(
+    tmp_path: Path, state: str, kind: str
 ) -> None:
-    client, _, _ = make_client(tmp_path, job_manager=FakeActiveJobManager(state))
+    client, _, _ = make_client(
+        tmp_path, job_manager=FakeActiveJobManager(state, kind=kind)
+    )
     headers = auth_headers()
 
     try:
@@ -786,7 +789,16 @@ def test_runtime_endpoint_exposes_only_normalized_package_and_tool_status(
     from ttsforge.server import app as server_app
 
     client, _, _ = make_client(tmp_path)
-    versions = {"ttsforge": "0.5.0", "readio": "0.6.7", "audioexport": "0.1.8"}
+    versions = {
+        "ttsforge": "0.5.0",
+        "readio": "0.6.7",
+        "ssmdconvert": "0.6.1",
+        "ssmd": "0.8.0",
+        "utterplan": "0.6.1",
+        "voicerender": "0.7.0",
+        "audiocompose": "0.6.1",
+        "audioexport": "0.1.8",
+    }
     monkeypatch.setattr(server_app, "_distribution_version", versions.get)
     monkeypatch.setattr(
         server_app.shutil,
@@ -798,7 +810,17 @@ def test_runtime_endpoint_exposes_only_normalized_package_and_tool_status(
     runtime = response.json()
 
     assert response.status_code == 200
-    assert runtime["packages"] == {"ttsforge": "0.5.0", "readio": "0.6.7"}
+    assert runtime["packages"] == {
+        "ttsforge": "0.5.0",
+        "readio": "0.6.7",
+        "specialists": {
+            "ssmdconvert": "0.6.1",
+            "ssmd": "0.8.0",
+            "utterplan": "0.6.1",
+            "voicerender": "0.7.0",
+            "audiocompose": "0.6.1",
+        },
+    }
     assert runtime["audio"]["audioexport"] == {"available": True, "version": "0.1.8"}
     assert runtime["audio"]["ffmpeg"] == {
         "available": True,

@@ -70,21 +70,22 @@ from ..application.speech_profiles import (
     discover_speech_replacement_profiles,
     is_speech_replacement_profile,
 )
+from ..readio_backend import ReadioAPI as readio_api
+from ..readio_backend import normalize_readio_error
 from .auth import require_bearer_token
 from .job_store import SqliteJobStore
 from .jobs import JobManager, JobRecord, JobState
 from .models import (
     ApiErrorResponseModel,
-    AudiobookCapabilitiesResponseModel,
     AudiobookMetadataViewResponseModel,
     BookInspectionResponseModel,
     ChapterListResponseModel,
     ChapterSelectionRequestModel,
     ChapterSelectionResponseModel,
     DeleteSourceImportResponseModel,
-    EngineChoiceResponseModel,
+    DocumentJobSubmissionModel,
+    DocumentPreflightRequest,
     EngineModelResponseModel,
-    EngineOptionResponseModel,
     HealthResponseModel,
     JobCreateResponseModel,
     JobEventsPageResponseModel,
@@ -110,7 +111,6 @@ from .models import (
     QcReportResponseModel,
     ResourceOperationRequestModel,
     ResourceOperationResponseModel,
-    RuntimeStatusResponseModel,
     SetupResolutionResponseModel,
     SourceImportResponseModel,
     SourceImportStatusResponseModel,
@@ -120,13 +120,20 @@ from .models import (
     SpeechProfileInspectRequest,
     SpeechProfileInspectResponseModel,
     SpeechProfilesResponseModel,
-    SystemResponseModel,
-    TargetChoiceResponseModel,
-    VoiceChoiceResponseModel,
     WorkflowPlanResponseModel,
 )
-from .requests import application_overrides, application_request, request_path
+from .requests import (
+    application_overrides,
+    application_request,
+    readio_render_request,
+    request_path,
+)
 from .resource_operations import ResourceOperationManager
+from .routers.catalogs import create_catalog_router
+from .routers.documents import create_document_router
+from .routers.profiles import create_profile_router
+from .routers.speech import create_speech_router
+from .routers.system import create_system_router
 
 _LOG = logging.getLogger(__name__)
 _API_VERSION = 1
@@ -144,6 +151,7 @@ class ApplicationServices:
     resources: ResourceApplicationService
     conversion: ConversionCoordinator
     preview: PreviewApplicationService | None = None
+    readio: readio_api.Readio | None = None
 
 
 class OriginPolicyMiddleware(BaseHTTPMiddleware):
@@ -192,6 +200,7 @@ def create_app(  # noqa: C901
     max_upload_bytes: int = 2 * 1024 * 1024 * 1024,
     import_retention_days: int = 30,
     debug: bool = False,
+    readio: readio_api.Readio | None = None,
 ) -> FastAPI:
     if not token:
         raise ValueError("A non-empty bearer token is required.")
@@ -205,6 +214,11 @@ def create_app(  # noqa: C901
     imports_dir.mkdir(parents=True, exist_ok=True)
     cleanup_imports(imports_dir, retention_days=import_retention_days)
     app_services = services or _application_services()
+    document_readio = (
+        readio if readio is not None else getattr(app_services, "readio", None)
+    )
+    if document_readio is None:
+        document_readio = readio_api.Readio()
     narrations = NarrationApplicationService(
         app_services.audiobook, app_services.catalog
     )
@@ -355,13 +369,12 @@ def create_app(  # noqa: C901
         },
     )
 
-    @router.get("/system", response_model=SystemResponseModel)
-    def system() -> dict[str, object]:
-        return {
-            "api_version": _API_VERSION,
-            "ttsforge_version": _distribution_version("ttsforge"),
-            "python_version": platform.python_version(),
-            "capabilities": {
+    router.include_router(
+        create_system_router(
+            api_version=_API_VERSION,
+            ttsforge_version=_distribution_version("ttsforge"),
+            python_version=platform.python_version(),
+            capabilities={
                 "engine_models": resource_service is not None,
                 "model_operations": resource_operations is not None,
                 "model_updates": resource_operations is not None
@@ -379,18 +392,14 @@ def create_app(  # noqa: C901
                 "library": True,
                 "preview": preview_service is not None,
             },
-        }
-
-    @router.get(
-        "/system/capabilities",
-        response_model=AudiobookCapabilitiesResponseModel,
+            audiobook_capabilities=lambda: app_services.audiobook.capabilities(),
+            runtime_status=runtime_status,
+        )
     )
-    def system_capabilities() -> object:
-        return json_value(app_services.audiobook.capabilities())
-
-    @router.get("/system/runtime", response_model=RuntimeStatusResponseModel)
-    def system_runtime() -> dict[str, object]:
-        return runtime_status()
+    router.include_router(create_catalog_router(app_services.catalog))
+    router.include_router(create_document_router(document_readio))
+    router.include_router(create_profile_router(document_readio))
+    router.include_router(create_speech_router(document_readio))
 
     @router.post("/sources/inspect", response_model=BookInspectionResponseModel)
     def inspect_source(body: SourceInspectRequest) -> object:
@@ -476,61 +485,6 @@ def create_app(  # noqa: C901
             "request": json_value(prepared.resolved.request),
             "workflow": json_value(prepared.preflight.workflow),
         }
-
-    @router.get("/catalog/engines", response_model=list[EngineChoiceResponseModel])
-    def engines() -> object:
-        return json_value(app_services.catalog.engines())
-
-    @router.get("/catalog/targets", response_model=list[TargetChoiceResponseModel])
-    def targets(
-        engine: str,
-        language: str | None = None,
-        offline: bool = False,
-        refresh: bool = False,
-    ) -> object:
-        return json_value(
-            app_services.catalog.targets(
-                engine=engine,
-                language=language,
-                offline=offline,
-                refresh=refresh,
-            )
-        )
-
-    @router.get("/catalog/voices", response_model=list[VoiceChoiceResponseModel])
-    def voices(
-        engine: str,
-        target: str,
-        language: str | None = None,
-        offline: bool = False,
-        refresh: bool = False,
-    ) -> object:
-        target_views = app_services.catalog.targets(
-            engine=engine,
-            language=language,
-            offline=offline,
-            refresh=refresh,
-        )
-        selected = next((item for item in target_views if item.id == target), None)
-        if selected is None:
-            raise CatalogSelectionError(
-                f"Target {target!r} is not available for engine {engine!r}."
-            )
-        return json_value(
-            app_services.catalog.voices(
-                engine=engine,
-                target=target,
-                language=language,
-                offline=offline,
-                refresh=refresh,
-            )
-        )
-
-    @router.get(
-        "/catalog/engine-options", response_model=list[EngineOptionResponseModel]
-    )
-    def engine_options(engine: str, target: str | None = None) -> object:
-        return json_value(app_services.catalog.engine_options(engine, target=target))
 
     @router.get("/resources/models", response_model=list[EngineModelResponseModel])
     def engine_models(
@@ -898,6 +852,19 @@ def create_app(  # noqa: C901
         record = jobs.submit(request, overrides)
         return {"id": record.id, "state": record.state.value}
 
+    @router.post(
+        "/document-jobs", status_code=202, response_model=JobCreateResponseModel
+    )
+    def create_document_job(body: DocumentJobSubmissionModel) -> dict[str, str]:
+        request = _prepare_document_job_request(
+            body.request,
+            document_readio,
+            imports_dir=imports_dir,
+            state_dir=state,
+        )
+        record = jobs.submit_document(request)
+        return {"id": record.id, "state": record.state.value}
+
     @router.get("/jobs", response_model=JobListResponseModel)
     def list_jobs(
         state: JobStateLiteral | None = None,
@@ -926,6 +893,13 @@ def create_app(  # noqa: C901
         response_model=JobCreateResponseModel,
     )
     def retry_job(job_id: str) -> dict[str, str]:
+        existing = _get_job_record(jobs, job_id)
+        if existing.kind == "document":
+            if not isinstance(existing.request, DocumentPreflightRequest):
+                raise RuntimeError("Stored document job request has an invalid type.")
+            _validate_document_job_paths(existing.request, imports_dir)
+            plan = _inspect_document_workflow(document_readio, existing.request)
+            _require_executable_document_plan(plan, existing.request)
         try:
             record = jobs.retry(job_id)
         except KeyError:
@@ -1018,7 +992,8 @@ def _with_job_activity(
 def _application_services() -> ApplicationServices:
     from ..readio_backend import ReadioBackend, create_readio
 
-    backend = ReadioBackend(create_readio())
+    readio = create_readio()
+    backend = ReadioBackend(readio)
     audiobook = AudiobookApplicationService(backend)
     catalog = CatalogApplicationService(backend)
     conversion = ConversionCoordinator(audiobook, catalog)
@@ -1032,6 +1007,7 @@ def _application_services() -> ApplicationServices:
         conversion=conversion,
         resources=resources,
         preview=preview,
+        readio=readio,
     )
 
 
@@ -1045,6 +1021,7 @@ def _get_job_record(job_manager: JobManager, job_id: str) -> JobRecord:
 def _job_summary_view(record: JobRecord) -> dict[str, object]:
     return {
         "id": record.id,
+        "kind": record.kind,
         "state": record.state.value,
         "created_at": record.created_at.isoformat(),
         "started_at": (
@@ -1055,6 +1032,7 @@ def _job_summary_view(record: JobRecord) -> dict[str, object]:
         ),
         "project": str(record.project) if record.project is not None else None,
         "output": str(record.output) if record.output is not None else None,
+        "workspace": str(record.workspace) if record.workspace is not None else None,
         "narration_id": record.narration_id,
         "retry_of": record.retry_of,
         "event_sequence": record.event_sequence,
@@ -1147,6 +1125,16 @@ def runtime_status() -> dict[str, object]:
     packages = {
         "ttsforge": _distribution_version("ttsforge"),
         "readio": _distribution_version("readio"),
+        "specialists": {
+            name: _distribution_version(name)
+            for name in (
+                "ssmdconvert",
+                "ssmd",
+                "utterplan",
+                "voicerender",
+                "audiocompose",
+            )
+        },
     }
     tools: dict[str, object] = {}
     problems: list[dict[str, str]] = []
@@ -1337,6 +1325,112 @@ def _source_import_view(
         "created_at": metadata["created_at"],
         "last_used_at": metadata["last_used_at"],
     }
+
+
+def _validate_document_job_paths(
+    request: DocumentPreflightRequest, imports_dir: Path
+) -> Path | None:
+    source = request_path(request.source)
+    profile = request_path(request.profile)
+    if not source.is_file() or not os.access(source, os.R_OK):
+        raise InputValidationError(f"Document source must be readable: {source}.")
+    if not profile.is_file() or not os.access(profile, os.R_OK):
+        raise InputValidationError(f"Voice Profile must be readable: {profile}.")
+    imported = _source_import_directory(source, imports_dir)
+    if _path_is_within(source, imports_dir) and imported is None:
+        raise InputValidationError("Document source is not an owned source import.")
+    return imported
+
+
+def _prepare_document_job_request(
+    request: DocumentPreflightRequest,
+    readio: readio_api.Readio,
+    *,
+    imports_dir: Path,
+    state_dir: Path,
+) -> DocumentPreflightRequest:
+    imported = _validate_document_job_paths(request, imports_dir)
+    plan = _inspect_document_workflow(readio, request)
+    if request.output is None:
+        if plan.output is None:
+            _require_executable_document_plan(plan, request)
+            raise InputValidationError("Readio did not select a document output path.")
+        output = Path(plan.output)
+        if imported is not None:
+            output = state_dir / "outputs" / imported.name / output.name
+            try:
+                output.parent.mkdir(parents=True, exist_ok=True)
+            except OSError as error:
+                raise InputValidationError(
+                    "The managed document output directory could not be created."
+                ) from error
+        request = request.model_copy(update={"output": str(output)})
+        if imported is not None:
+            plan = _inspect_document_workflow(readio, request)
+    _require_executable_document_plan(plan, request)
+    if imported is not None:
+        _claim_source_import(request_path(request.source), imports_dir)
+    return request
+
+
+def _inspect_document_workflow(
+    readio: readio_api.Readio, request: DocumentPreflightRequest
+) -> readio_api.WorkflowPlan:
+    try:
+        return readio.inspect(readio_render_request(request))
+    except Exception as error:
+        normalized = normalize_readio_error(
+            error, category="document workflow preflight failure"
+        )
+        if normalized is not None:
+            raise normalized from error
+        if isinstance(error, (FileNotFoundError, ValueError)):
+            raise InputValidationError(str(error)) from error
+        raise
+
+
+def _require_executable_document_plan(
+    plan: readio_api.WorkflowPlan, request: DocumentPreflightRequest
+) -> None:
+    if plan.output is not None:
+        output = Path(plan.output).expanduser()
+        protected_inputs = (request_path(request.source), request_path(request.profile))
+        if output.resolve() in {path.resolve() for path in protected_inputs}:
+            raise InputValidationError(
+                "Document output must not replace the source or Voice Profile."
+            )
+        if plan.executable:
+            bundle = (
+                request_path(request.bundle) if request.bundle is not None else None
+            )
+            output_parent_is_owned = bundle is not None and _path_is_within(
+                output, bundle
+            )
+            if not output.parent.is_dir() and not output_parent_is_owned:
+                raise InputValidationError(
+                    "The document output parent directory must exist."
+                )
+    if plan.executable:
+        return
+    if (
+        plan.output is not None
+        and Path(plan.output).exists()
+        and not request.replace_output
+    ):
+        raise OperationConflictError(
+            "The document output already exists. Set replace_output=true to replace it."
+        )
+    raise InputValidationError(
+        "The document workflow is blocked. Inspect POST /api/v1/documents/preflight."
+    )
+
+
+def _path_is_within(path: Path, directory: Path) -> bool:
+    try:
+        path.resolve().relative_to(directory.resolve())
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def _request_for_import(

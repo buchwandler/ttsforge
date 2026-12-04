@@ -6,6 +6,9 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
+from ttsforge.application.errors import InputValidationError
 from ttsforge.application.models import (
     AudiobookRequest,
     ConversionResultView,
@@ -13,6 +16,7 @@ from ttsforge.application.models import (
 )
 from ttsforge.server.job_store import SqliteJobStore
 from ttsforge.server.jobs import JobManager, JobState
+from ttsforge.server.models import DocumentPreflightRequest
 
 _SUCCESS_WORKER = r"""
 import json
@@ -413,3 +417,154 @@ for message in [
         assert payload["explicit_fields"] == ["source", "voice"]
     finally:
         recovered_manager.shutdown()
+
+
+def test_interrupted_document_job_retries_from_persisted_request(
+    tmp_path: Path,
+) -> None:
+    database = tmp_path / "document-jobs.sqlite3"
+    source = tmp_path / "source.ssmd"
+    profile = tmp_path / "voice.renderprofile.toml"
+    output = tmp_path / "render.mp3"
+    source.write_text(':::{voice="narrator"}\nText.\n:::\n', encoding="utf-8")
+    profile.write_text("profile\n", encoding="utf-8")
+    request = DocumentPreflightRequest(
+        source=str(source),
+        profile=str(profile),
+        language="en-US",
+        output=str(output),
+        format="mp3",
+        variant="cast-a",
+    )
+    blocking_worker = r"""
+import json, sys, time
+json.loads(sys.stdin.read())
+print(json.dumps({"type": "job.state", "state": "running"}), flush=True)
+time.sleep(30)
+"""
+    original_manager = JobManager(
+        cancel_grace_seconds=0.1,
+        worker_command=(sys.executable, "-u", "-c", blocking_worker),
+        store=SqliteJobStore(database),
+    )
+    original = original_manager.submit_document(request)
+    _wait_for_state(original_manager, original.id, JobState.RUNNING)
+    original_manager.shutdown()
+
+    store = SqliteJobStore(database)
+    saved = store.get_job(original.id)
+    assert saved is not None
+    assert saved.kind == "document"
+    store.update_job(
+        replace(
+            saved,
+            state=JobState.RUNNING.value,
+            finished_at=None,
+            error_json=None,
+            cancellation_requested=False,
+        )
+    )
+    store.close()
+
+    payload_file = tmp_path / "document-retry.json"
+    retry_worker = f"""
+import json, sys
+from pathlib import Path
+payload = json.loads(sys.stdin.read())
+Path({str(payload_file)!r}).write_text(json.dumps(payload), encoding="utf-8")
+request = payload["request"]
+for message in [
+    {{"type": "job.state", "state": "preparing"}},
+    {{"type": "job.prepared", "kind": "document", "project": None,
+      "workspace": None, "output": request["output"]}},
+    {{"type": "job.state", "state": "running"}},
+    {{"type": "job.result", "kind": "document", "result": {{
+      "output": request["output"], "workspace": None,
+      "workspace_mode": "temporary", "variant": "cast-a",
+      "executed_stages": ["render", "export"],
+      "reused_stages": ["convert"], "warnings": []
+    }}}}
+]:
+    print(json.dumps(message), flush=True)
+"""
+    recovered_manager = JobManager(
+        worker_command=(sys.executable, "-u", "-c", retry_worker),
+        store=SqliteJobStore(database),
+    )
+    try:
+        recovered = recovered_manager.get(original.id)
+        assert recovered.kind == "document"
+        assert recovered.state is JobState.FAILED
+        assert recovered.error is not None
+        assert recovered.error.code == "job_interrupted_by_restart"
+
+        source.unlink()
+        with pytest.raises(InputValidationError, match="document source"):
+            recovered_manager.retry(original.id)
+        source.write_text(':::{voice="narrator"}\nText.\n:::\n', encoding="utf-8")
+
+        retried = recovered_manager.retry(original.id)
+        assert retried.kind == "document"
+        assert retried.retry_of == original.id
+        completed = _wait_for_state(recovered_manager, retried.id, JobState.COMPLETED)
+        assert completed.kind == "document"
+        assert completed.retry_of == original.id
+        assert isinstance(completed.result, dict)
+        assert completed.result["output"] == str(output)
+        payload = json.loads(payload_file.read_text(encoding="utf-8"))
+        assert payload["kind"] == "document"
+        assert payload["request"]["source"] == str(source)
+        assert payload["request"]["profile"] == str(profile)
+    finally:
+        recovered_manager.shutdown()
+
+
+def test_document_cancellation_uses_worker_signal_and_readio_token(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "document.ssmd"
+    profile = tmp_path / "voice.renderprofile.toml"
+    output = tmp_path / "render.mp3"
+    source.write_text("Text.\n", encoding="utf-8")
+    profile.write_text("profile\n", encoding="utf-8")
+    request = DocumentPreflightRequest(
+        source=str(source),
+        profile=str(profile),
+        output=str(output),
+    )
+    worker = r"""
+import json, signal, sys, time
+from types import SimpleNamespace
+import readio.api as readio_api
+from ttsforge.server.worker import run_worker
+class FakeReadio:
+    def inspect(self, request):
+        return SimpleNamespace(workspace=None, output=request.output)
+    def render(self, request, *, on_progress, cancellation):
+        while not cancellation.cancelled:
+            time.sleep(0.01)
+        cancellation.raise_if_cancelled()
+cancellation = readio_api.CancellationToken()
+signal.signal(signal.SIGTERM, lambda *_: cancellation.cancel())
+run_worker(
+    sys.stdin.read(), sys.stdout, sys.stderr,
+    service_factory=lambda: SimpleNamespace(readio=FakeReadio()),
+    cancellation=cancellation,
+)
+"""
+    manager = JobManager(
+        cancel_grace_seconds=1.0,
+        worker_command=(sys.executable, "-u", "-c", worker),
+        store=SqliteJobStore(tmp_path / "cancel.sqlite3"),
+    )
+    try:
+        submitted = manager.submit_document(request)
+        _wait_for_state(manager, submitted.id, JobState.RUNNING)
+        cancelled = manager.cancel(submitted.id)
+
+        assert cancelled.state is JobState.CANCELLED
+        assert cancelled.kind == "document"
+        assert cancelled.error is not None
+        assert manager.get(submitted.id).state is JobState.CANCELLED
+    finally:
+        manager.shutdown()

@@ -8,13 +8,14 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import readio.api as readio_api
 
 pytest.importorskip("pydantic")
 
 from ttsforge.application import AudiobookRequest, InputOverrides, InputValidationError
 from ttsforge.application.events import ApplicationEvent
 from ttsforge.application.models import ConversionResultView, ProjectPaths
-from ttsforge.server.models import AudiobookRequestModel
+from ttsforge.server.models import AudiobookRequestModel, DocumentPreflightRequest
 from ttsforge.server.worker import run_worker
 
 
@@ -169,3 +170,127 @@ def test_worker_process_reserves_stdout_for_protocol() -> None:
     assert result.returncode == 1
     assert [message["type"] for message in messages] == ["job.state", "job.error"]
     assert "Conversion worker failed: ValidationError" in result.stderr
+
+
+class FakeDocumentReadio:
+    def __init__(self) -> None:
+        self.request: readio_api.RenderRequest | None = None
+        self.cancellation: readio_api.CancellationToken | None = None
+
+    def inspect(self, request: readio_api.RenderRequest) -> object:
+        self.request = request
+        return SimpleNamespace(workspace=request.bundle, output=request.output)
+
+    def render(
+        self,
+        request: readio_api.RenderRequest,
+        *,
+        on_progress,
+        cancellation: readio_api.CancellationToken,
+    ) -> readio_api.RenderResult:
+        self.request = request
+        self.cancellation = cancellation
+        cancellation.raise_if_cancelled()
+        on_progress(
+            readio_api.WorkflowEvent(
+                stage="render",
+                kind="stage.progress",
+                current=1,
+                total=2,
+                details={"block": 1},
+            )
+        )
+        assert request.output is not None
+        return readio_api.RenderResult(
+            output=request.output,
+            workspace=request.bundle,
+            workspace_mode="persistent" if request.bundle else "temporary",
+            variant=request.variant or "cast-a",
+            executed_stages=("render", "export"),
+            reused_stages=("convert",),
+            warnings=(),
+        )
+
+
+def _document_payload(source: Path, profile: Path, output: Path) -> str:
+    request = DocumentPreflightRequest(
+        source=str(source),
+        profile=str(profile),
+        language="en-US",
+        output=str(output),
+        format="mp3",
+        variant="cast-a",
+    )
+    return json.dumps(
+        {
+            "kind": "document",
+            "request": request.model_dump(mode="json"),
+            "explicit_fields": [],
+            "debug": False,
+        }
+    )
+
+
+def test_worker_dispatches_document_render_and_normalizes_progress_result(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "document.ssmd"
+    profile = tmp_path / "voice.renderprofile.toml"
+    output = tmp_path / "document.mp3"
+    readio = FakeDocumentReadio()
+    protocol = io.StringIO()
+    diagnostics = io.StringIO()
+
+    result_code = run_worker(
+        _document_payload(source, profile, output),
+        protocol,
+        diagnostics,
+        service_factory=lambda: SimpleNamespace(readio=readio),
+    )
+    messages = [json.loads(line) for line in protocol.getvalue().splitlines()]
+
+    assert result_code == 0
+    assert [message["type"] for message in messages] == [
+        "job.state",
+        "job.prepared",
+        "job.state",
+        "workflow.event",
+        "job.result",
+    ]
+    assert messages[1]["kind"] == "document"
+    assert messages[1]["project"] is None
+    assert messages[1]["output"] == str(output)
+    assert messages[3]["event"]["details"] == {"block": 1}
+    assert messages[4]["kind"] == "document"
+    assert messages[4]["result"]["output"] == str(output)
+    assert readio.request is not None
+    assert readio.request.source == source
+    assert readio.request.profile == profile
+    assert readio.request.language == "en-US"
+    assert readio.request.variant == "cast-a"
+    assert readio.request.format == "mp3"
+    assert "Conversion" not in diagnostics.getvalue()
+
+
+def test_worker_propagates_cooperative_document_cancellation(tmp_path: Path) -> None:
+    source = tmp_path / "document.ssmd"
+    profile = tmp_path / "voice.renderprofile.toml"
+    output = tmp_path / "document.mp3"
+    readio = FakeDocumentReadio()
+    cancellation = readio_api.CancellationToken()
+    cancellation.cancel()
+    protocol = io.StringIO()
+
+    result_code = run_worker(
+        _document_payload(source, profile, output),
+        protocol,
+        io.StringIO(),
+        service_factory=lambda: SimpleNamespace(readio=readio),
+        cancellation=cancellation,
+    )
+    messages = [json.loads(line) for line in protocol.getvalue().splitlines()]
+
+    assert result_code == 1
+    assert readio.cancellation is cancellation
+    assert messages[-1]["type"] == "job.error"
+    assert not any(message["type"] == "job.result" for message in messages)

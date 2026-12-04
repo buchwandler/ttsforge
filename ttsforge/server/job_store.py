@@ -33,6 +33,8 @@ class StoredJob:
     event_sequence: int
     queue_order: int = 0
     retry_of: str | None = None
+    kind: str = "audiobook"
+    workspace: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +92,7 @@ class SqliteJobStore:
                 request_json TEXT NOT NULL,
                 explicit_fields_json TEXT NOT NULL,
                 project TEXT,
+                workspace TEXT,
                 narration_id TEXT,
                 output TEXT,
                 created_at TEXT NOT NULL,
@@ -101,7 +104,8 @@ class SqliteJobStore:
                 cancellation_requested INTEGER NOT NULL DEFAULT 0,
                 event_sequence INTEGER NOT NULL DEFAULT 0,
                 queue_order INTEGER NOT NULL UNIQUE,
-                retry_of TEXT
+                retry_of TEXT,
+                kind TEXT NOT NULL DEFAULT 'audiobook'
             );
             CREATE TABLE IF NOT EXISTS job_queue_sequence (
                 singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
@@ -121,6 +125,16 @@ class SqliteJobStore:
             );
             """
         )
+        columns = {
+            row["name"]
+            for row in self._connection.execute("PRAGMA table_info(jobs)").fetchall()
+        }
+        if "kind" not in columns:
+            self._connection.execute(
+                "ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'audiobook'"
+            )
+        if "workspace" not in columns:
+            self._connection.execute("ALTER TABLE jobs ADD COLUMN workspace TEXT")
         self._connection.commit()
 
     def create_job(self, job: StoredJob, event: StoredJobEvent) -> StoredJob:
@@ -138,11 +152,11 @@ class SqliteJobStore:
             connection.execute(
                 """
                 INSERT INTO jobs (
-                    id, state, request_json, explicit_fields_json, project,
+                    id, state, request_json, explicit_fields_json, project, workspace,
                     narration_id, output, created_at, started_at, finished_at,
                     progress_json, result_json, error_json, cancellation_requested,
-                    event_sequence, queue_order, retry_of
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    event_sequence, queue_order, retry_of, kind
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 _job_values(stored),
             )
@@ -158,15 +172,16 @@ class SqliteJobStore:
             cursor = connection.execute(
                 """
                 UPDATE jobs SET
-                    state = ?, project = ?, narration_id = ?, output = ?,
+                    state = ?, project = ?, workspace = ?, narration_id = ?, output = ?,
                     started_at = ?, finished_at = ?, progress_json = ?,
                     result_json = ?, error_json = ?, cancellation_requested = ?,
-                    event_sequence = ?, retry_of = ?
+                    event_sequence = ?, retry_of = ?, kind = ?
                 WHERE id = ?
                 """,
                 (
                     job.state,
                     job.project,
+                    job.workspace,
                     job.narration_id,
                     job.output,
                     job.started_at,
@@ -177,6 +192,7 @@ class SqliteJobStore:
                     int(job.cancellation_requested),
                     job.event_sequence,
                     job.retry_of,
+                    job.kind,
                     job.id,
                 ),
             )
@@ -252,15 +268,16 @@ class SqliteJobStore:
         cursor = connection.execute(
             """
             UPDATE jobs SET
-                state = ?, project = ?, narration_id = ?, output = ?,
+                state = ?, project = ?, workspace = ?, narration_id = ?, output = ?,
                 started_at = ?, finished_at = ?, progress_json = ?,
                 result_json = ?, error_json = ?, cancellation_requested = ?,
-                event_sequence = ?, retry_of = ?
+                event_sequence = ?, retry_of = ?, kind = ?
             WHERE id = ?
             """,
             (
                 job.state,
                 job.project,
+                job.workspace,
                 job.narration_id,
                 job.output,
                 job.started_at,
@@ -271,6 +288,7 @@ class SqliteJobStore:
                 int(job.cancellation_requested),
                 job.event_sequence,
                 job.retry_of,
+                job.kind,
                 job.id,
             ),
         )
@@ -302,6 +320,7 @@ def _job_values(job: StoredJob) -> tuple[object, ...]:
         job.request_json,
         job.explicit_fields_json,
         job.project,
+        job.workspace,
         job.narration_id,
         job.output,
         job.created_at,
@@ -314,6 +333,7 @@ def _job_values(job: StoredJob) -> tuple[object, ...]:
         job.event_sequence,
         job.queue_order,
         job.retry_of,
+        job.kind,
     )
 
 
@@ -336,6 +356,8 @@ def _stored_job(row: sqlite3.Row) -> StoredJob:
         event_sequence=row["event_sequence"],
         queue_order=row["queue_order"],
         retry_of=row["retry_of"],
+        kind=row["kind"],
+        workspace=row["workspace"],
     )
 
 

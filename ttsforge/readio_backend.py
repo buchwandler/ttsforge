@@ -29,9 +29,10 @@ from .application.models import (
     WorkflowStepView,
 )
 
-__all__ = ["ReadioBackend", "ReadioError", "create_readio"]
+__all__ = ["ReadioAPI", "ReadioBackend", "ReadioError", "create_readio"]
 
 ReadioError = readio_api.ReadioError
+ReadioAPI = readio_api
 
 
 def _workflow_failure(

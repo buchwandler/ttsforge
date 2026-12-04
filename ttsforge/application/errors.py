@@ -51,11 +51,11 @@ class OperationConflictError(ApplicationError, ValueError):
 
 
 class ResourceOperationConflictError(OperationConflictError):
-    """A model mutation conflicts with an active audiobook job."""
+    """A model mutation conflicts with an active render job."""
 
     def __init__(self, active_job_id: str) -> None:
         super().__init__(
-            f"Engine model mutations are unavailable while audiobook job "
+            f"Engine model mutations are unavailable while render job "
             f"{active_job_id} is active."
         )
         self.code = "resource_operation_conflict"

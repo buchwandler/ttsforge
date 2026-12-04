@@ -78,7 +78,7 @@ def test_server_and_studio_extras_define_the_optional_runtime() -> None:
         "pydantic>=2.9,<3",
         "uvicorn>=0.32,<1",
         "python-multipart>=0.0.20,<1",
-        "readio[spacy]>=0.6.9,<0.7",
+        "readio[spacy,documents]>=0.6.9,<0.7",
     ]
 
 
@@ -88,7 +88,7 @@ def test_studio_readio_extra_does_not_force_synthesis_engines() -> None:
 
     assert len(readio) == 1
     extras = set(readio[0].split("[", 1)[1].split("]", 1)[0].split(","))
-    assert extras == {"spacy"}
+    assert extras == {"spacy", "documents"}
     assert not extras.intersection(
         {"kokoro", "piper", "pocket", "kitten", "supertonic", "inflect"}
     )
