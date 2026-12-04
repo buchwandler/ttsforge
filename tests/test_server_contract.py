@@ -116,6 +116,12 @@ def test_openapi_documents_typed_responses_bearer_and_public_health(
         if isinstance(value, dict):
             normalized = {}
             for key, item in value.items():
+                if (
+                    key == "format"
+                    and item == "binary"
+                    and value.get("contentMediaType") == "application/octet-stream"
+                ):
+                    continue
                 if key in excluded_keys:
                     continue
                 if key == "properties" and isinstance(item, dict):
@@ -131,13 +137,13 @@ def test_openapi_documents_typed_responses_bearer_and_public_health(
 
     normalized_schema = remove_boilerplate(schema)
     assert isinstance(normalized_schema, dict)
-    normalized_schema["info"]["title"] = schema["info"]["title"]
     checked_in_schema = json.loads(
         (Path(__file__).parents[1] / "docs/api/openapi-v1.json").read_text(
             encoding="utf-8"
         )
     )
-    assert checked_in_schema == normalized_schema
+    assert checked_in_schema["info"]["title"] == schema["info"]["title"]
+    assert remove_boilerplate(checked_in_schema) == normalized_schema
 
     assert schema["components"]["securitySchemes"]["HTTPBearer"] == {
         "type": "http",

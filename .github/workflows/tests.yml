@@ -30,6 +30,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ../readio
           python -m pip install -e ".[dev,server]"
+          python -m pip install "pykokoro>=0.10.13,<0.11"
       - name: Lint
         working-directory: ttsforge
         run: ruff check ttsforge tests
