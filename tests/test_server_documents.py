@@ -367,7 +367,7 @@ def test_document_preflight_delegates_collision_and_workspace_planning(
     persistent_plan = persistent.json()
     assert persistent_plan["executable"] is True
     assert persistent_plan["workspace_mode"] == "persistent"
-    assert persistent_plan["workspace"] == str(bundle)
+    assert Path(persistent_plan["workspace"]) == bundle
     assert persistent_plan["steps"][-1]["action"] == "replace"
     assert len(readio.requests) == 3
     captured = readio.requests[0]

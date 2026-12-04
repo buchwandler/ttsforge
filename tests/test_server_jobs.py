@@ -519,6 +519,9 @@ for message in [
         recovered_manager.shutdown()
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows cannot deliver SIGTERM cooperatively"
+)
 def test_document_cancellation_uses_worker_signal_and_readio_token(
     tmp_path: Path,
 ) -> None:

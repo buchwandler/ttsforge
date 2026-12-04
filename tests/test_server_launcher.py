@@ -4,10 +4,11 @@ import builtins
 import errno
 import ipaddress
 import json
-import select
+import queue
 import socket
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -176,9 +177,14 @@ def test_server_entrypoints_port_zero_emit_readiness_after_startup(
     )
     try:
         assert process.stdout is not None
-        readable, _, _ = select.select([process.stdout], [], [], 15)
-        assert readable, "server did not publish its readiness line"
-        line = process.stdout.readline()
+        lines: queue.Queue[str] = queue.Queue()
+        threading.Thread(
+            target=lambda: lines.put(process.stdout.readline()), daemon=True
+        ).start()
+        try:
+            line = lines.get(timeout=15)
+        except queue.Empty:
+            pytest.fail("server did not publish its readiness line")
         assert line.endswith("\n")
         ready = json.loads(line)
         assert ready == {

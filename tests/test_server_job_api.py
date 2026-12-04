@@ -136,8 +136,8 @@ def test_job_api_create_poll_events_cancel_and_golden_contract(
         status = _wait_for_progress(client, job_id)
         assert set(contract["status_required_fields"]) <= status.keys()
         assert status["state"] == "running"
-        assert status["project"] == "/books/book.ttsforge"
-        assert status["output"] == "/books/book.m4b"
+        assert Path(status["project"]) == Path("/books/book.ttsforge")
+        assert Path(status["output"]) == Path("/books/book.m4b")
         assert status["progress"]["stage"] == "render"
         assert status["progress"]["details"]["chapter_number"] == 5
 

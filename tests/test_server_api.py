@@ -412,7 +412,7 @@ def test_source_inspection_accepts_only_readable_supported_files(
     )
 
     assert response.status_code == 200
-    assert response.json()["source"] == str(book)
+    assert Path(response.json()["source"]) == book
     assert unsupported_response.status_code == 400
     assert directory_response.status_code == 400
     assert audiobook.inspected == [book, unsupported]
@@ -747,7 +747,7 @@ def test_project_status_and_variants_delegate_to_application_service(
         headers=auth_headers(),
     )
 
-    assert status.json()["workspace"] == str(project)
+    assert Path(status.json()["workspace"]) == project
     assert variants.json()[0]["variant_key"] == "kokoro-en-voice-a"
     assert audiobook.last_project.root == project
     assert audiobook.last_source == source
@@ -938,7 +938,7 @@ def test_import_preflight_claims_source_and_uses_durable_defaults(
     output = state_dir / "outputs" / source_id / "book.m4b"
     assert resolved.status_code == 200
     assert resolved.json()["project"] == str(project)
-    assert resolved.json()["request"]["output"] == str(output)
+    assert Path(resolved.json()["request"]["output"]) == output
     assert resolved.json()["reused_setup"] is False
 
     before_preflight = client.get(
@@ -1068,6 +1068,7 @@ def test_request_paths_expand_home_and_preserve_relative_unicode_and_windows_for
     from ttsforge.server.requests import request_path
 
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     assert request_path("~/books/ü book.epub") == tmp_path / "books" / "ü book.epub"
     assert request_path("relative folder/ü book.epub") == Path(
         "relative folder/ü book.epub"
@@ -1080,6 +1081,7 @@ def test_project_query_paths_use_shared_expansion_and_preserve_relative_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     client, audiobook, _ = make_client(tmp_path)
     status = client.get(
         "/api/v1/projects/status",
@@ -1127,7 +1129,7 @@ def test_setup_resolve_returns_application_resolution_without_saving(
         {"number": 1, "title": "Chapter one", "source_id": None, "char_count": None}
     ]
     assert result["request"]["chapters"] == "all"
-    assert result["request"]["output"] == str(source.with_suffix(".m4b"))
+    assert Path(result["request"]["output"]) == source.with_suffix(".m4b")
     assert result["request"]["language"] == "en-US"
     assert result["origins"]["explicit"] == ["engine"]
     assert audiobook.preparation_args[1] == InputOverrides(frozenset({"engine"}))
@@ -1211,7 +1213,7 @@ def test_conversion_preflight_returns_prepared_workflow_without_execution(
     assert result["configuration_variant"] == "kokoro-en-voice-a"
     assert result["reused_setup"] is True
     assert result["spacy_model"]["installed"] is True
-    assert result["request"]["output"] == str(output)
+    assert Path(result["request"]["output"]) == output
     assert result["workflow"]["warnings"] == ["Prepared warning"]
     assert conversion.prepare_args[0].source == source
     assert conversion.prepare_args[1] == InputOverrides(frozenset({"engine"}))
@@ -1257,7 +1259,7 @@ def test_project_setup_and_info_load_base_variant_and_workflow(
     assert variant.json()["saved_setup"]["voice"] == "voice-b"
     assert variant.json()["variant"] == "kokoro-en-voice-b"
     assert info.json()["saved_setup"]["engine"] == "kokoro"
-    assert info.json()["workflow"]["workspace"] == str(project)
+    assert Path(info.json()["workflow"]["workspace"]) == project
     assert info.json()["variants"][0]["variant_key"] == "kokoro-en-voice-a"
     assert audiobook.last_source == saved.source
 
@@ -1314,6 +1316,7 @@ def test_speech_profile_routes_list_and_inspect_shared_profiles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     directory = tmp_path / "profiles"
     directory.mkdir()
     valid = directory / "custom profile.toml"
@@ -1370,7 +1373,7 @@ def test_library_project_routes_keep_malformed_candidates_visible(
     assert body["root"] == str(root)
     assert len(body["projects"]) == 1
     summary = body["projects"][0]
-    assert summary["project"] == str(project)
+    assert Path(summary["project"]) == project
     assert summary["error"]
 
     detail = client.get(

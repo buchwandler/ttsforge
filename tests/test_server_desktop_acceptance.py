@@ -165,7 +165,7 @@ def test_desktop_fixture_exercises_readio_roles_inventory_preflight_and_job(
         assert preflight.status_code == 200, preflight.text
         assert preflight.json()["executable"] is True
         assert preflight.json()["workspace_mode"] == "temporary"
-        assert preflight.json()["output"] == str(output)
+        assert Path(preflight.json()["output"]) == output
 
         created = client.post(
             "/api/v1/document-jobs",
@@ -175,7 +175,7 @@ def test_desktop_fixture_exercises_readio_roles_inventory_preflight_and_job(
         assert created.status_code == 202, created.text
         completed = _wait_for_completion(client, created.json()["id"])
         assert completed["kind"] == "document"
-        assert completed["result"]["output"] == str(output)
+        assert Path(completed["result"]["output"]) == output
         assert completed["result"]["variant"] == "cast-a"
         assert completed["progress"]["details"] == {"authored_prosody_preserved": True}
 

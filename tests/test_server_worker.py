@@ -259,10 +259,10 @@ def test_worker_dispatches_document_render_and_normalizes_progress_result(
     ]
     assert messages[1]["kind"] == "document"
     assert messages[1]["project"] is None
-    assert messages[1]["output"] == str(output)
+    assert Path(messages[1]["output"]) == output
     assert messages[3]["event"]["details"] == {"block": 1}
     assert messages[4]["kind"] == "document"
-    assert messages[4]["result"]["output"] == str(output)
+    assert Path(messages[4]["result"]["output"]) == output
     assert readio.request is not None
     assert readio.request.source == source
     assert readio.request.profile == profile
