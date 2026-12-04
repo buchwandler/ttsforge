@@ -40,5 +40,3 @@ index 0421516..3ec65b9 100644
 -    assert "readio[audioexport]>=0.6.9,<0.7" in dependencies
 +    assert "readio>=0.6.9,<0.7" in dependencies
      assert "readio" not in dependencies
-
-
