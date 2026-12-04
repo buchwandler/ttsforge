@@ -9227,10 +9227,10 @@ index 397fa6f..dd58a27 100644
 -        "readio[spacy]>=0.6.9,<0.7",
 +        "readio[spacy,documents]>=0.6.9,<0.7",
      ]
- 
- 
+
+
 @@ -88,7 +88,7 @@ def test_studio_readio_extra_does_not_force_synthesis_engines() -> None:
- 
+
      assert len(readio) == 1
      extras = set(readio[0].split("[", 1)[1].split("]", 1)[0].split(","))
 -    assert extras == {"spacy"}
@@ -9244,8 +9244,8 @@ index 3ec65b9..26cb1bb 100644
 +++ b/tests/test_packaging.py
 @@ -30,6 +30,18 @@ def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
      assert "readio" not in dependencies
- 
- 
+
+
 +def test_desktop_extra_includes_document_adapters_without_expanding_server() -> None:
 +    extras = _project()["project"]["optional-dependencies"]
 +    desktop = extras["desktop"]
@@ -9266,20 +9266,20 @@ index 1b29875..df1629f 100644
 --- a/tests/test_server_api.py
 +++ b/tests/test_server_api.py
 @@ -295,8 +295,8 @@ class FakeConversion:
- 
- 
+
+
  class FakeActiveJobManager:
 -    def __init__(self, state: str) -> None:
 -        self.job = SimpleNamespace(id="active-job", state=state)
 +    def __init__(self, state: str, kind: str = "audiobook") -> None:
 +        self.job = SimpleNamespace(id="active-job", state=state, kind=kind)
- 
+
      def active_job(self):
          return self.job
 @@ -675,11 +675,14 @@ def test_unsupported_model_operation_is_rejected_before_enqueue(tmp_path: Path)
      assert response.json()["error"]["code"] == "model_update_unsupported"
- 
- 
+
+
 +@pytest.mark.parametrize("kind", ["audiobook", "document"])
  @pytest.mark.parametrize("state", ["queued", "preparing", "running", "cancelling"])
 -def test_active_audiobook_jobs_block_model_mutations_but_allow_reads(
@@ -9292,11 +9292,11 @@ index 1b29875..df1629f 100644
 +        tmp_path, job_manager=FakeActiveJobManager(state, kind=kind)
 +    )
      headers = auth_headers()
- 
+
      try:
 @@ -786,7 +789,16 @@ def test_runtime_endpoint_exposes_only_normalized_package_and_tool_status(
      from ttsforge.server import app as server_app
- 
+
      client, _, _ = make_client(tmp_path)
 -    versions = {"ttsforge": "0.5.0", "readio": "0.6.7", "audioexport": "0.1.8"}
 +    versions = {
@@ -9314,7 +9314,7 @@ index 1b29875..df1629f 100644
          server_app.shutil,
 @@ -798,7 +810,17 @@ def test_runtime_endpoint_exposes_only_normalized_package_and_tool_status(
      runtime = response.json()
- 
+
      assert response.status_code == 200
 -    assert runtime["packages"] == {"ttsforge": "0.5.0", "readio": "0.6.7"}
 +    assert runtime["packages"] == {
@@ -10403,8 +10403,8 @@ index 7585bf3..9b1dccc 100644
          "event_sequence",
 +        "workspace",
      }
- 
- 
+
+
 @@ -243,6 +245,7 @@ def test_job_status_serializes_successful_conversion_result(tmp_path: Path) -> N
          "variant": "kokoro-target-voice",
          "execution": None,
@@ -10412,22 +10412,22 @@ index 7585bf3..9b1dccc 100644
 +    assert status["kind"] == "audiobook"
      assert status["error"] is None
      assert status["finished_at"] is not None
- 
+
 diff --git a/tests/test_server_job_store.py b/tests/test_server_job_store.py
 index b63c28c..5bba899 100644
 --- a/tests/test_server_job_store.py
 +++ b/tests/test_server_job_store.py
 @@ -1,9 +1,11 @@
  from __future__ import annotations
- 
+
 +import sqlite3
  from dataclasses import replace
  from pathlib import Path
- 
+
  from ttsforge.server.job_store import SqliteJobStore, StoredJob, StoredJobEvent
 +from ttsforge.server.models import JobStatusResponseModel
- 
- 
+
+
  def _job(job_id: str) -> StoredJob:
 @@ -62,3 +64,148 @@ def test_sqlite_job_store_persists_fifo_jobs_and_bounded_events(tmp_path: Path)
      third = reopened.create_job(_job("third"), _event(1, "queued"))
@@ -10585,7 +10585,7 @@ index 4c4d16e..348074f 100644
 @@ -6,6 +6,9 @@ import time
  from dataclasses import replace
  from pathlib import Path
- 
+
 +import pytest
 +
 +from ttsforge.application.errors import InputValidationError
@@ -10597,7 +10597,7 @@ index 4c4d16e..348074f 100644
  from ttsforge.server.job_store import SqliteJobStore
  from ttsforge.server.jobs import JobManager, JobState
 +from ttsforge.server.models import DocumentPreflightRequest
- 
+
  _SUCCESS_WORKER = r"""
  import json
 @@ -413,3 +417,154 @@ for message in [
@@ -11426,20 +11426,20 @@ index d1ee293..a6ac797 100644
 +++ b/tests/test_server_worker.py
 @@ -8,13 +8,14 @@ from pathlib import Path
  from types import SimpleNamespace
- 
+
  import pytest
 +import readio.api as readio_api
- 
+
  pytest.importorskip("pydantic")
- 
+
  from ttsforge.application import AudiobookRequest, InputOverrides, InputValidationError
  from ttsforge.application.events import ApplicationEvent
  from ttsforge.application.models import ConversionResultView, ProjectPaths
 -from ttsforge.server.models import AudiobookRequestModel
 +from ttsforge.server.models import AudiobookRequestModel, DocumentPreflightRequest
  from ttsforge.server.worker import run_worker
- 
- 
+
+
 @@ -169,3 +170,127 @@ def test_worker_process_reserves_stdout_for_protocol() -> None:
      assert result.returncode == 1
      assert [message["type"] for message in messages] == ["job.state", "job.error"]
@@ -11573,12 +11573,12 @@ index e8d50b7..7af5dbe 100644
 --- a/ttsforge/application/errors.py
 +++ b/ttsforge/application/errors.py
 @@ -51,11 +51,11 @@ class OperationConflictError(ApplicationError, ValueError):
- 
- 
+
+
  class ResourceOperationConflictError(OperationConflictError):
 -    """A model mutation conflicts with an active audiobook job."""
 +    """A model mutation conflicts with an active render job."""
- 
+
      def __init__(self, active_job_id: str) -> None:
          super().__init__(
 -            f"Engine model mutations are unavailable while audiobook job "
@@ -11593,14 +11593,14 @@ index fe056d4..853e27d 100644
 @@ -29,9 +29,10 @@ from .application.models import (
      WorkflowStepView,
  )
- 
+
 -__all__ = ["ReadioBackend", "ReadioError", "create_readio"]
 +__all__ = ["ReadioAPI", "ReadioBackend", "ReadioError", "create_readio"]
- 
+
  ReadioError = readio_api.ReadioError
 +ReadioAPI = readio_api
- 
- 
+
+
  def _workflow_failure(
 diff --git a/ttsforge/server/app.py b/ttsforge/server/app.py
 index 7d20b56..3374fd1 100644
@@ -11662,7 +11662,7 @@ index 7d20b56..3374fd1 100644
 +from .routers.profiles import create_profile_router
 +from .routers.speech import create_speech_router
 +from .routers.system import create_system_router
- 
+
  _LOG = logging.getLogger(__name__)
  _API_VERSION = 1
 @@ -144,6 +151,7 @@ class ApplicationServices:
@@ -11670,8 +11670,8 @@ index 7d20b56..3374fd1 100644
      conversion: ConversionCoordinator
      preview: PreviewApplicationService | None = None
 +    readio: readio_api.Readio | None = None
- 
- 
+
+
  class OriginPolicyMiddleware(BaseHTTPMiddleware):
 @@ -192,6 +200,7 @@ def create_app(  # noqa: C901
      max_upload_bytes: int = 2 * 1024 * 1024 * 1024,
@@ -11696,7 +11696,7 @@ index 7d20b56..3374fd1 100644
 @@ -355,13 +369,12 @@ def create_app(  # noqa: C901
          },
      )
- 
+
 -    @router.get("/system", response_model=SystemResponseModel)
 -    def system() -> dict[str, object]:
 -        return {
@@ -11736,13 +11736,13 @@ index 7d20b56..3374fd1 100644
 +    router.include_router(create_document_router(document_readio))
 +    router.include_router(create_profile_router(document_readio))
 +    router.include_router(create_speech_router(document_readio))
- 
+
      @router.post("/sources/inspect", response_model=BookInspectionResponseModel)
      def inspect_source(body: SourceInspectRequest) -> object:
 @@ -477,61 +486,6 @@ def create_app(  # noqa: C901
              "workflow": json_value(prepared.preflight.workflow),
          }
- 
+
 -    @router.get("/catalog/engines", response_model=list[EngineChoiceResponseModel])
 -    def engines() -> object:
 -        return json_value(app_services.catalog.engines())
@@ -11804,7 +11804,7 @@ index 7d20b56..3374fd1 100644
 @@ -898,6 +852,19 @@ def create_app(  # noqa: C901
          record = jobs.submit(request, overrides)
          return {"id": record.id, "state": record.state.value}
- 
+
 +    @router.post(
 +        "/document-jobs", status_code=202, response_model=JobCreateResponseModel
 +    )
@@ -11838,7 +11838,7 @@ index 7d20b56..3374fd1 100644
 @@ -1018,7 +992,8 @@ def _with_job_activity(
  def _application_services() -> ApplicationServices:
      from ..readio_backend import ReadioBackend, create_readio
- 
+
 -    backend = ReadioBackend(create_readio())
 +    readio = create_readio()
 +    backend = ReadioBackend(readio)
@@ -11851,8 +11851,8 @@ index 7d20b56..3374fd1 100644
          preview=preview,
 +        readio=readio,
      )
- 
- 
+
+
 @@ -1045,6 +1021,7 @@ def _get_job_record(job_manager: JobManager, job_id: str) -> JobRecord:
  def _job_summary_view(record: JobRecord) -> dict[str, object]:
      return {
@@ -11888,8 +11888,8 @@ index 7d20b56..3374fd1 100644
      problems: list[dict[str, str]] = []
 @@ -1339,6 +1327,112 @@ def _source_import_view(
      }
- 
- 
+
+
 +def _validate_document_job_paths(
 +    request: DocumentPreflightRequest, imports_dir: Path
 +) -> Path | None:
@@ -12009,8 +12009,8 @@ index 3619b39..02c07a0 100644
      retry_of: str | None = None
 +    kind: str = "audiobook"
 +    workspace: str | None = None
- 
- 
+
+
  @dataclass(frozen=True, slots=True)
 @@ -90,6 +92,7 @@ class SqliteJobStore:
                  request_json TEXT NOT NULL,
@@ -12045,7 +12045,7 @@ index 3619b39..02c07a0 100644
 +        if "workspace" not in columns:
 +            self._connection.execute("ALTER TABLE jobs ADD COLUMN workspace TEXT")
          self._connection.commit()
- 
+
      def create_job(self, job: StoredJob, event: StoredJobEvent) -> StoredJob:
 @@ -138,11 +152,11 @@ class SqliteJobStore:
              connection.execute(
@@ -12130,8 +12130,8 @@ index 3619b39..02c07a0 100644
          job.retry_of,
 +        job.kind,
      )
- 
- 
+
+
 @@ -336,6 +356,8 @@ def _stored_job(row: sqlite3.Row) -> StoredJob:
          event_sequence=row["event_sequence"],
          queue_order=row["queue_order"],
@@ -12139,8 +12139,8 @@ index 3619b39..02c07a0 100644
 +        kind=row["kind"],
 +        workspace=row["workspace"],
      )
- 
- 
+
+
 diff --git a/ttsforge/server/jobs.py b/ttsforge/server/jobs.py
 index b25429a..4313d41 100644
 --- a/ttsforge/server/jobs.py
@@ -12156,7 +12156,7 @@ index b25429a..4313d41 100644
 +    DocumentRenderResultResponseModel,
 +)
  from .requests import application_request
- 
+
  _LOG = logging.getLogger(__name__)
 @@ -72,16 +76,18 @@ class JobRecord:
      created_at: datetime
@@ -12176,8 +12176,8 @@ index b25429a..4313d41 100644
      event_history: tuple[JobEventRecord, ...]
 +    kind: str = "audiobook"
 +    workspace: Path | None = None
- 
- 
+
+
  @dataclass(slots=True)
 @@ -89,7 +95,7 @@ class _MutableJobRecord:
      id: str
@@ -12203,8 +12203,8 @@ index b25429a..4313d41 100644
      queue_order: int = 0
 +    kind: str = "audiobook"
 +    workspace: Path | None = None
- 
- 
+
+
  class _WorkerProtocolError(Exception):
 @@ -167,10 +175,16 @@ class JobManager:
          interrupted: list[_MutableJobRecord] = []
@@ -12282,10 +12282,10 @@ index b25429a..4313d41 100644
 +            kind=record.kind,
 +            workspace=str(record.workspace) if record.workspace is not None else None,
          )
- 
+
      @staticmethod
 @@ -290,16 +315,34 @@ class JobManager:
- 
+
      def submit(
          self,
 -        request: AudiobookRequest,
@@ -12340,7 +12340,7 @@ index b25429a..4313d41 100644
 @@ -345,12 +389,20 @@ class JobManager:
              self._condition.notify_all()
              return self._snapshot(record)
- 
+
 +    def submit_document(
 +        self,
 +        request: DocumentPreflightRequest,
@@ -12352,7 +12352,7 @@ index b25429a..4313d41 100644
      def get(self, job_id: str) -> JobRecord:
          with self._condition:
              return self._snapshot(self._require_job(job_id))
- 
+
      def active_job(self) -> JobRecord | None:
 -        """Return one queued or active audiobook job, if present."""
 +        """Return one queued or active render job, if present."""
@@ -12396,7 +12396,7 @@ index b25429a..4313d41 100644
              raise InputValidationError("The original source file no longer exists.")
          if request.project is not None and not request.project.is_dir():
 @@ -622,7 +703,10 @@ class JobManager:
- 
+
      def _fail_job(self, record: _MutableJobRecord, error: ErrorView) -> None:
          record.error = error
 -        self._append_event(record, {"type": "job.error", "error": json_value(error)})
@@ -12405,7 +12405,7 @@ index b25429a..4313d41 100644
 +            {"type": "job.error", "kind": record.kind, "error": json_value(error)},
 +        )
          self._transition(record, JobState.FAILED)
- 
+
      def _consume_message(self, job_id: str, message: object) -> None:
 @@ -653,7 +737,13 @@ class JobManager:
                      raise _WorkerProtocolError(
@@ -12477,12 +12477,12 @@ index b25429a..4313d41 100644
              event_history=tuple(record.event_history),
 +            kind=record.kind,
          )
- 
- 
+
+
 @@ -767,6 +877,12 @@ def _new_job_id() -> str:
      return str(uuid.uuid4())
- 
- 
+
+
 +def _request_data(request: AudiobookRequest | DocumentPreflightRequest) -> JsonValue:
 +    if isinstance(request, DocumentPreflightRequest):
 +        return request.model_dump(mode="json")
@@ -12491,11 +12491,11 @@ index b25429a..4313d41 100644
 +
  def _json_text(value: object) -> str:
      return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
- 
+
 @@ -873,6 +989,18 @@ def _application_event(value: object) -> ApplicationEvent:
      )
- 
- 
+
+
 +def _document_result(value: object) -> dict[str, JsonValue]:
 +    if not isinstance(value, dict):
 +        raise _WorkerProtocolError("Worker document result must be a JSON object.")
@@ -12517,8 +12517,8 @@ index 03672bc..74f3daf 100644
 +++ b/ttsforge/server/models.py
 @@ -15,6 +15,228 @@ class SourceInspectRequest(StrictModel):
      path: str
- 
- 
+
+
 +class DocumentInspectRequest(StrictModel):
 +    path: str
 +
@@ -12746,8 +12746,8 @@ index 03672bc..74f3daf 100644
      subtitle: str | None = None
 @@ -61,6 +283,10 @@ class JobSubmissionModel(StrictModel):
      explicit_fields: list[str] = Field(default_factory=list)
- 
- 
+
+
 +class DocumentJobSubmissionModel(StrictModel):
 +    request: DocumentPreflightRequest
 +
@@ -12757,8 +12757,8 @@ index 03672bc..74f3daf 100644
      display_name: str
 @@ -139,9 +365,18 @@ class PythonRuntimeResponseModel(StrictModel):
      executable: str
- 
- 
+
+
 +class SpecialistPackagesRuntimeResponseModel(StrictModel):
 +    ssmdconvert: str | None
 +    ssmd: str | None
@@ -12771,13 +12771,13 @@ index 03672bc..74f3daf 100644
      ttsforge: str | None
      readio: str | None
 +    specialists: SpecialistPackagesRuntimeResponseModel
- 
- 
+
+
  class RuntimeToolResponseModel(StrictModel):
 @@ -385,6 +620,41 @@ class WorkflowPlanResponseModel(StrictModel):
      variant: str | None
- 
- 
+
+
 +class DocumentWorkflowArtifactResponseModel(StrictModel):
 +    kind: str
 +    owner: str
@@ -12818,8 +12818,8 @@ index 03672bc..74f3daf 100644
      configuration_variant: str | None
 @@ -568,6 +838,19 @@ class ConversionResultResponseModel(StrictModel):
      execution: ExecutionSummaryResponseModel | None
- 
- 
+
+
 +class DocumentRenderResultResponseModel(StrictModel):
 +    output: str
 +    workspace: str | None
@@ -12837,7 +12837,7 @@ index 03672bc..74f3daf 100644
      "queued", "preparing", "running", "completed", "failed", "cancelled"
  ]
 @@ -580,8 +863,10 @@ class JobStateEventResponseModel(StrictModel):
- 
+
  class JobPreparedEventResponseModel(StrictModel):
      type: Literal["job.prepared"]
 -    project: str
@@ -12846,13 +12846,13 @@ index 03672bc..74f3daf 100644
 +    output: str | None
 +    kind: JobKindLiteral = "audiobook"
 +    workspace: str | None = None
- 
- 
+
+
  class JobWorkflowEventResponseModel(StrictModel):
 @@ -589,10 +874,24 @@ class JobWorkflowEventResponseModel(StrictModel):
      event: ApplicationEventResponseModel
- 
- 
+
+
 +class JobResultEventResponseModel(StrictModel):
 +    type: Literal["job.result"]
 +    result: ConversionResultResponseModel | DocumentRenderResultResponseModel
@@ -12874,7 +12874,7 @@ index 03672bc..74f3daf 100644
 +    | JobErrorEventResponseModel,
      Field(discriminator="type"),
  ]
- 
+
 @@ -609,10 +908,12 @@ class JobSummaryResponseModel(StrictModel):
      started_at: str | None
      finished_at: str | None
@@ -12885,18 +12885,18 @@ index 03672bc..74f3daf 100644
      retry_of: str | None
      event_sequence: int
 +    kind: JobKindLiteral = "audiobook"
- 
- 
+
+
  class JobListResponseModel(StrictModel):
 @@ -621,7 +922,7 @@ class JobListResponseModel(StrictModel):
- 
+
  class JobStatusResponseModel(JobSummaryResponseModel):
      progress: ApplicationEventResponseModel | None
 -    result: ConversionResultResponseModel | None
 +    result: ConversionResultResponseModel | DocumentRenderResultResponseModel | None
      error: ApiErrorModel | None
- 
- 
+
+
 diff --git a/ttsforge/server/requests.py b/ttsforge/server/requests.py
 index ba96973..5747803 100644
 --- a/ttsforge/server/requests.py
@@ -12916,13 +12916,13 @@ index ba96973..5747803 100644
 +    SpeechSynthesizeRequestModel,
 +    VoiceProfileCreateRequest,
 +)
- 
- 
+
+
  def application_request(model: AudiobookRequestModel) -> AudiobookRequest:
 @@ -47,6 +56,109 @@ def application_request(model: AudiobookRequestModel) -> AudiobookRequest:
      )
- 
- 
+
+
 +def readio_render_request(model: DocumentPreflightRequest) -> readio_api.RenderRequest:
 +    return readio_api.RenderRequest(
 +        source=request_path(model.source),
@@ -13673,8 +13673,8 @@ index 538669a..08d15ba 100644
 +    application_request,
 +    readio_render_request,
 +)
- 
- 
+
+
  class ConversionRunner(Protocol):
 @@ -41,15 +48,29 @@ class ConversionRunner(Protocol):
  class WorkerServices(Protocol):
@@ -13682,8 +13682,8 @@ index 538669a..08d15ba 100644
      def conversion(self) -> ConversionRunner: ...
 +    @property
 +    def readio(self) -> readio_api.Readio: ...
- 
- 
+
+
  def main() -> int:
      logging.basicConfig(stream=sys.stderr, level=logging.INFO)
 +    cancellation = readio_api.CancellationToken()
@@ -13704,8 +13704,8 @@ index 538669a..08d15ba 100644
 +            sys.stderr,
 +            cancellation=cancellation,
 +        )
- 
- 
+
+
  def run_worker(
 @@ -58,8 +79,11 @@ def run_worker(
      diagnostics_stream: TextIO,
@@ -13809,8 +13809,8 @@ index 538669a..08d15ba 100644
          except OSError:
              return 1
          return 1
- 
- 
+
+
 +def _run_document_job(
 +    payload: dict[str, object],
 +    protocol_stream: TextIO,
@@ -13862,4 +13862,4 @@ index 538669a..08d15ba 100644
 +
  def _application_services() -> WorkerServices:
      from .app import _application_services as create_services
- 
+

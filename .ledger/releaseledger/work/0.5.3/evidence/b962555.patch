@@ -23,22 +23,22 @@ index c08693f..397fa6f 100644
 @@ -47,7 +47,7 @@ def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
          item for item in dependencies if item.split("[", 1)[0].startswith("readio")
      ]
- 
+
 -    assert readio == ["readio[audioexport]>=0.6.9,<0.7"]
 +    assert readio == ["readio>=0.6.9,<0.7"]
- 
- 
+
+
  def test_ttsforge_does_not_declare_backend_or_rendering_dependencies() -> None:
 diff --git a/tests/test_packaging.py b/tests/test_packaging.py
 index 0421516..3ec65b9 100644
 --- a/tests/test_packaging.py
 +++ b/tests/test_packaging.py
 @@ -26,7 +26,7 @@ def test_setuptools_scm_has_intentional_fallback() -> None:
- 
+
  def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
      dependencies = _project()["project"]["dependencies"]
 -    assert "readio[audioexport]>=0.6.9,<0.7" in dependencies
 +    assert "readio>=0.6.9,<0.7" in dependencies
      assert "readio" not in dependencies
- 
- 
+
+

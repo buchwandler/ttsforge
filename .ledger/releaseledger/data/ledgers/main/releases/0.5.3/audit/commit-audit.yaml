@@ -11,134 +11,135 @@ git_head_sha: e34d59cee1782190755035391cdde5caeaab0a23
 git_range: 07d807530bd250dffb170e318c70a9730ce34c61..e34d59cee1782190755035391cdde5caeaab0a23
 commit_count: 3
 rows:
-- sha: b9625552ecd423b0f60b6e4ac3c9402b2a163076
-  source_ref: git:b9625552ecd423b0f60b6e4ac3c9402b2a163076
-  short_sha: b962555
-  changed_paths:
-  - pyproject.toml
-  - tests/test_dependency_contract.py
-  - tests/test_packaging.py
-  stats:
-    files_changed: 3
-    insertions: 3
-    deletions: 3
-  inspected: true
-  inspected_paths:
-  - pyproject.toml
-  - tests/test_dependency_contract.py
-  - tests/test_packaging.py
-  observed_behavior: Base installation no longer requests the Readio audioexport extra.
-  public_impact: public
-  decision: accepted
-  stale: false
-  evidence_subject: 'chore: update dep'
-  target_entry_id: entry-0001
-  notes: ''
-- sha: e7635e74b4a1bb57e4a52e97521c7084dda02dc3
-  source_ref: git:e7635e74b4a1bb57e4a52e97521c7084dda02dc3
-  short_sha: e7635e7
-  changed_paths:
-  - docs/api/openapi-v1.json
-  - docs/studio-api.md
-  - tests/test_server_resource_operations.py
-  - ttsforge/server/models.py
-  - ttsforge/server/resource_operations.py
-  stats:
-    files_changed: 5
-    insertions: 5
-    deletions: 7
-  inspected: true
-  inspected_paths:
-  - docs/api/openapi-v1.json
-  - docs/studio-api.md
-  - tests/test_server_resource_operations.py
-  - ttsforge/server/models.py
-  - ttsforge/server/resource_operations.py
-  observed_behavior: Resource operation responses no longer declare a cancelled state.
-  public_impact: public
-  decision: accepted
-  stale: false
-  evidence_subject: 'feat: update to changes'
-  target_entry_id: entry-0002
-  notes: ''
-- sha: e34d59cee1782190755035391cdde5caeaab0a23
-  source_ref: git:e34d59cee1782190755035391cdde5caeaab0a23
-  short_sha: e34d59c
-  changed_paths:
-  - docs/api/openapi-v1.json
-  - pyproject.toml
-  - tests/fixtures/desktop_acceptance.speech.toml
-  - tests/fixtures/desktop_acceptance.ssmd.md
-  - tests/test_dependency_contract.py
-  - tests/test_packaging.py
-  - tests/test_server_api.py
-  - tests/test_server_contract.py
-  - tests/test_server_desktop_acceptance.py
-  - tests/test_server_document_jobs.py
-  - tests/test_server_documents.py
-  - tests/test_server_job_api.py
-  - tests/test_server_job_store.py
-  - tests/test_server_jobs.py
-  - tests/test_server_profiles.py
-  - tests/test_server_speech.py
-  - tests/test_server_worker.py
-  - ttsforge/application/errors.py
-  - ttsforge/readio_backend.py
-  - ttsforge/server/app.py
-  - ttsforge/server/job_store.py
-  - ttsforge/server/jobs.py
-  - ttsforge/server/models.py
-  - ttsforge/server/requests.py
-  - ttsforge/server/routers/__init__.py
-  - ttsforge/server/routers/catalogs.py
-  - ttsforge/server/routers/documents.py
-  - ttsforge/server/routers/profiles.py
-  - ttsforge/server/routers/speech.py
-  - ttsforge/server/routers/system.py
-  - ttsforge/server/worker.py
-  stats:
-    files_changed: 31
-    insertions: 8445
-    deletions: 2347
-  inspected: true
-  inspected_paths:
-  - docs/api/openapi-v1.json
-  - pyproject.toml
-  - tests/fixtures/desktop_acceptance.speech.toml
-  - tests/fixtures/desktop_acceptance.ssmd.md
-  - tests/test_dependency_contract.py
-  - tests/test_packaging.py
-  - tests/test_server_api.py
-  - tests/test_server_contract.py
-  - tests/test_server_desktop_acceptance.py
-  - tests/test_server_document_jobs.py
-  - tests/test_server_documents.py
-  - tests/test_server_job_api.py
-  - tests/test_server_job_store.py
-  - tests/test_server_jobs.py
-  - tests/test_server_profiles.py
-  - tests/test_server_speech.py
-  - tests/test_server_worker.py
-  - ttsforge/application/errors.py
-  - ttsforge/readio_backend.py
-  - ttsforge/server/app.py
-  - ttsforge/server/job_store.py
-  - ttsforge/server/jobs.py
-  - ttsforge/server/models.py
-  - ttsforge/server/requests.py
-  - ttsforge/server/routers/__init__.py
-  - ttsforge/server/routers/catalogs.py
-  - ttsforge/server/routers/documents.py
-  - ttsforge/server/routers/profiles.py
-  - ttsforge/server/routers/speech.py
-  - ttsforge/server/routers/system.py
-  - ttsforge/server/worker.py
-  observed_behavior: Desktop clients gain document inspection and rendering jobs,
-    profile management, speech inventory and synthesis, and a desktop installation
-    extra.
-  public_impact: public
-  decision: accepted
-  stale: false
-  evidence_subject: 'feat: improve server functions for guis'
-  target_entry_id: entry-0003
-  notes: ''
+  - sha: b9625552ecd423b0f60b6e4ac3c9402b2a163076
+    source_ref: git:b9625552ecd423b0f60b6e4ac3c9402b2a163076
+    short_sha: b962555
+    changed_paths:
+      - pyproject.toml
+      - tests/test_dependency_contract.py
+      - tests/test_packaging.py
+    stats:
+      files_changed: 3
+      insertions: 3
+      deletions: 3
+    inspected: true
+    inspected_paths:
+      - pyproject.toml
+      - tests/test_dependency_contract.py
+      - tests/test_packaging.py
+    observed_behavior:
+      Base installation no longer requests the Readio audioexport extra.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "chore: update dep"
+    target_entry_id: entry-0001
+    notes: ""
+  - sha: e7635e74b4a1bb57e4a52e97521c7084dda02dc3
+    source_ref: git:e7635e74b4a1bb57e4a52e97521c7084dda02dc3
+    short_sha: e7635e7
+    changed_paths:
+      - docs/api/openapi-v1.json
+      - docs/studio-api.md
+      - tests/test_server_resource_operations.py
+      - ttsforge/server/models.py
+      - ttsforge/server/resource_operations.py
+    stats:
+      files_changed: 5
+      insertions: 5
+      deletions: 7
+    inspected: true
+    inspected_paths:
+      - docs/api/openapi-v1.json
+      - docs/studio-api.md
+      - tests/test_server_resource_operations.py
+      - ttsforge/server/models.py
+      - ttsforge/server/resource_operations.py
+    observed_behavior: Resource operation responses no longer declare a cancelled state.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: update to changes"
+    target_entry_id: entry-0002
+    notes: ""
+  - sha: e34d59cee1782190755035391cdde5caeaab0a23
+    source_ref: git:e34d59cee1782190755035391cdde5caeaab0a23
+    short_sha: e34d59c
+    changed_paths:
+      - docs/api/openapi-v1.json
+      - pyproject.toml
+      - tests/fixtures/desktop_acceptance.speech.toml
+      - tests/fixtures/desktop_acceptance.ssmd.md
+      - tests/test_dependency_contract.py
+      - tests/test_packaging.py
+      - tests/test_server_api.py
+      - tests/test_server_contract.py
+      - tests/test_server_desktop_acceptance.py
+      - tests/test_server_document_jobs.py
+      - tests/test_server_documents.py
+      - tests/test_server_job_api.py
+      - tests/test_server_job_store.py
+      - tests/test_server_jobs.py
+      - tests/test_server_profiles.py
+      - tests/test_server_speech.py
+      - tests/test_server_worker.py
+      - ttsforge/application/errors.py
+      - ttsforge/readio_backend.py
+      - ttsforge/server/app.py
+      - ttsforge/server/job_store.py
+      - ttsforge/server/jobs.py
+      - ttsforge/server/models.py
+      - ttsforge/server/requests.py
+      - ttsforge/server/routers/__init__.py
+      - ttsforge/server/routers/catalogs.py
+      - ttsforge/server/routers/documents.py
+      - ttsforge/server/routers/profiles.py
+      - ttsforge/server/routers/speech.py
+      - ttsforge/server/routers/system.py
+      - ttsforge/server/worker.py
+    stats:
+      files_changed: 31
+      insertions: 8445
+      deletions: 2347
+    inspected: true
+    inspected_paths:
+      - docs/api/openapi-v1.json
+      - pyproject.toml
+      - tests/fixtures/desktop_acceptance.speech.toml
+      - tests/fixtures/desktop_acceptance.ssmd.md
+      - tests/test_dependency_contract.py
+      - tests/test_packaging.py
+      - tests/test_server_api.py
+      - tests/test_server_contract.py
+      - tests/test_server_desktop_acceptance.py
+      - tests/test_server_document_jobs.py
+      - tests/test_server_documents.py
+      - tests/test_server_job_api.py
+      - tests/test_server_job_store.py
+      - tests/test_server_jobs.py
+      - tests/test_server_profiles.py
+      - tests/test_server_speech.py
+      - tests/test_server_worker.py
+      - ttsforge/application/errors.py
+      - ttsforge/readio_backend.py
+      - ttsforge/server/app.py
+      - ttsforge/server/job_store.py
+      - ttsforge/server/jobs.py
+      - ttsforge/server/models.py
+      - ttsforge/server/requests.py
+      - ttsforge/server/routers/__init__.py
+      - ttsforge/server/routers/catalogs.py
+      - ttsforge/server/routers/documents.py
+      - ttsforge/server/routers/profiles.py
+      - ttsforge/server/routers/speech.py
+      - ttsforge/server/routers/system.py
+      - ttsforge/server/worker.py
+    observed_behavior:
+      Desktop clients gain document inspection and rendering jobs, profile management,
+      speech inventory and synthesis, and a desktop installation extra.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: improve server functions for guis"
+    target_entry_id: entry-0003
+    notes: ""

@@ -12,19 +12,19 @@ status: accepted
 audience: null
 scopes: []
 source_refs:
-- git:e7635e74b4a1bb57e4a52e97521c7084dda02dc3
+  - git:e7635e74b4a1bb57e4a52e97521c7084dda02dc3
 paths:
-- docs/api/openapi-v1.json
-- docs/studio-api.md
-- tests/test_server_resource_operations.py
-- ttsforge/server/models.py
-- ttsforge/server/resource_operations.py
+  - docs/api/openapi-v1.json
+  - docs/studio-api.md
+  - tests/test_server_resource_operations.py
+  - ttsforge/server/models.py
+  - ttsforge/server/resource_operations.py
 issues: []
 prs: []
 sources:
-- git:e7635e74b4a1bb57e4a52e97521c7084dda02dc3
+  - git:e7635e74b4a1bb57e4a52e97521c7084dda02dc3
 contributors:
-- '@holgern'
+  - "@holgern"
 breaking: true
 internal: false
 order: 2

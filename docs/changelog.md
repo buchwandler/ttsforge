@@ -18,10 +18,14 @@
 <!-- releaseledger:generated-file -->
 
 ## [0.5.3] - Unreleased
+
 ### Added
-- Added desktop API support for document rendering jobs, voice and speech profiles, speech inventory, and WAV synthesis
+
+- Added desktop API support for document rendering jobs, voice and speech profiles,
+  speech inventory, and WAV synthesis
 
 ### Changed
+
 - Changed base installation to omit the Readio audioexport extra
 - **BREAKING:** Changed resource operation responses to exclude the cancelled state
 

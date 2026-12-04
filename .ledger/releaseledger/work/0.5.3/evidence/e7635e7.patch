@@ -63,12 +63,12 @@ index 26ac08f..7961340 100644
 +++ b/ttsforge/server/resource_operations.py
 @@ -13,9 +13,7 @@ from ..application.models import EngineModelView
  from ..application.resources import ResourceApplicationService
- 
+
  ResourceOperationAction = Literal["install", "update", "verify", "remove"]
 -ResourceOperationState = Literal[
 -    "queued", "running", "completed", "failed", "cancelled"
 -]
 +ResourceOperationState = Literal["queued", "running", "completed", "failed"]
- 
- 
+
+
  @dataclass(frozen=True, slots=True)
