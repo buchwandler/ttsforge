@@ -1,6 +1,6 @@
 # Testing and integration checks
 
-TTSForge requires Readio `>=0.6.9,<0.7`. The public API contract test checks the
+TTSForge requires Readio `>=0.6.11,<0.7`. The public API contract test checks the
 workflow gateway, catalog and engine-model inventory/lifecycle APIs, typed
 render/workflow contracts, normalized errors, and progress types required by the
 adapter.

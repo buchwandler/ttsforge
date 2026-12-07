@@ -1,0 +1,18 @@
+rows:
+  - sha: 5869275c95aa98ac0ed9277f2218598b112b36fd
+    inspected: true
+    inspected_paths:
+      - docs/api/openapi-v1.json
+      - tests/test_server_models.py
+      - tests/test_server_speech.py
+      - ttsforge/server/models.py
+      - ttsforge/server/requests.py
+    observed_behavior:
+      "Speech synthesis requests accept an optional spaCy model tier, validate it, and
+      pass it to Readio"
+    public_impact: public
+    decision: accepted
+    target_entry_key: null
+    target_entry_id: null
+    notes: ""
+    stale: false

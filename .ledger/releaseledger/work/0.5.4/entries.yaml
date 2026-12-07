@@ -1,0 +1,30 @@
+schema: releaseledger.entry-batch.v1
+operation: create
+schema_version: 1
+object_type: release_entry_batch
+release_version: 0.5.4
+git_base_ref: f154925e69d59c1f9347d78c343b1be02c674cf9
+git_base_sha: f154925e69d59c1f9347d78c343b1be02c674cf9
+git_head_ref: 5869275c95aa98ac0ed9277f2218598b112b36fd
+git_head_sha: 5869275c95aa98ac0ed9277f2218598b112b36fd
+git_object_format: sha1
+include_merges: nontrivial
+entries:
+  - kind: added
+    summary:
+      "Added an option for speech synthesis API clients to select the spaCy model tier"
+    status: accepted
+    source_refs:
+      - git:5869275c95aa98ac0ed9277f2218598b112b36fd
+    paths:
+      - docs/api/openapi-v1.json
+      - tests/test_server_models.py
+      - tests/test_server_speech.py
+      - ttsforge/server/models.py
+      - ttsforge/server/requests.py
+    sources:
+      - git:5869275c95aa98ac0ed9277f2218598b112b36fd
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"

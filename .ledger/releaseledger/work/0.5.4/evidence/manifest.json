@@ -1,0 +1,30 @@
+{
+  "candidate_count": 1,
+  "candidates": [
+    {
+      "additions": 2329,
+      "deletions": 938,
+      "patch_file": "5869275c95aa98ac0ed9277f2218598b112b36fd.patch",
+      "patch_sha256": "53c04c427ba9348c00cd60969da6c5b3068aa67eb1fe0cef5a4525b43fc47d4f",
+      "paths": [
+        "docs/api/openapi-v1.json",
+        "tests/test_server_models.py",
+        "tests/test_server_speech.py",
+        "ttsforge/server/models.py",
+        "ttsforge/server/requests.py"
+      ],
+      "sha": "5869275c95aa98ac0ed9277f2218598b112b36fd",
+      "short_sha": "5869275",
+      "source_ref": "git:5869275c95aa98ac0ed9277f2218598b112b36fd"
+    }
+  ],
+  "git_base_ref": "f154925e69d59c1f9347d78c343b1be02c674cf9",
+  "git_base_sha": "f154925e69d59c1f9347d78c343b1be02c674cf9",
+  "git_head_ref": "5869275c95aa98ac0ed9277f2218598b112b36fd",
+  "git_head_sha": "5869275c95aa98ac0ed9277f2218598b112b36fd",
+  "git_object_format": "sha1",
+  "include_merges": "nontrivial",
+  "object_type": "git_evidence_manifest",
+  "release_version": "0.5.4",
+  "schema_version": 1
+}

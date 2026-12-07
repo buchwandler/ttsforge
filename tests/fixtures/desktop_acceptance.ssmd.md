@@ -3,10 +3,10 @@ ssmd_version: "0.9"
 language: en-US
 ---
 
-:::{voice="narrator" pitch="high"} Narrator introduces ART and B-E without changing
-authored prosody. :::
+[Narrator introduces ART and B-E without changing authored prosody.]{voice="narrator"
+pitch="high"}
 
-:::{voice="host" rate="slow"} Host says [ART]{sub="A R T"} and keeps this explicit
-substitution. :::
+[Host says [ART]{sub="A R T"} and keeps this explicit substitution.]{voice="host"
+rate="slow"}
 
-:::{voice="guest" volume="loud"} Guest pauses ...600ms before the final thought. :::
+[Guest pauses ...600ms before the final thought.]{voice="guest" volume="loud"}

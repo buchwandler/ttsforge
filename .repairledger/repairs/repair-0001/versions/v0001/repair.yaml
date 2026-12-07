@@ -1,0 +1,102 @@
+schema_version: 1
+id: repair-0001
+record_kind: repair
+title: Single release changelog build reorders existing history
+status: observed
+version: 1
+target_tool: releaseledger
+target_project: ""
+observation_kind: cli_bug
+severity: medium
+discovered_during: ""
+related_refs: []
+tags: []
+created_at: "2026-12-07T11:52:02Z"
+updated_at: "2026-12-07T11:52:02Z"
+components:
+  summary:
+    path: components/00-summary.md
+    title: Summary
+    order: 0
+    required: true
+    sha256: f65dacfa0802830b29ac56647ef9d8eb7469ac229ea48bb6d53c28e574ff4a11
+  context:
+    path: components/10-context.md
+    title: Context
+    order: 10
+    required: true
+    sha256: b47b5788c90807d400057a0619be3d3ba81ac0c46dd69a289792418431dd71c2
+  tool_call:
+    path: components/20-tool-call.md
+    title: Tool call or command
+    order: 20
+    required: true
+    sha256: f9ac2e9a63558fdb5c84d62172e3e20745dbd9900f06a564e097cec4ce37180f
+  expected_behavior:
+    path: components/30-expected-behavior.md
+    title: Expected behavior
+    order: 30
+    required: true
+    sha256: 3d8ebfd46f1d13c716120743798b7fa7728d7d1fe9aa3c2d71ab7d2499cdf40e
+  actual_behavior:
+    path: components/40-actual-behavior.md
+    title: Actual behavior
+    order: 40
+    required: true
+    sha256: af7ebd59b3f41a258b1bafa2f8700c5a90f35235d37b67dc54d7813d75cc949a
+  reproduction:
+    path: components/50-reproduction.md
+    title: Reproduction steps
+    order: 50
+    required: true
+    sha256: 72367ac679453b2019a9ca8641493158c17eb7515cbe22d2622e35a5e1791d68
+  impact:
+    path: components/60-impact.md
+    title: Impact
+    order: 60
+    required: true
+    sha256: bc2967e3b182b408c42a76602c04fada10e31e1c6b1a19ed47b9fc42b15a6900
+  workaround:
+    path: components/70-workaround.md
+    title: Workaround
+    order: 70
+    required: false
+    sha256: null
+  diagnosis:
+    path: components/80-diagnosis.md
+    title: Diagnosis or hypothesis
+    order: 80
+    required: false
+    sha256: null
+  suggested_fix:
+    path: components/90-suggested-fix.md
+    title: Suggested fix
+    order: 90
+    required: true
+    sha256: 4dbfa77fca95ef4256ef8c4cf736d8b9eaa8bc0a073ac4706f51c34eacf853c2
+  validation:
+    path: components/95-validation.md
+    title: Validation plan
+    order: 95
+    required: false
+    sha256: null
+  notes:
+    path: components/99-notes.md
+    title: Notes
+    order: 99
+    required: false
+    sha256: null
+history:
+  - version: 1
+    status: observed
+    reason: Created repair observation.
+    timestamp: "2026-12-07T11:52:02Z"
+    changed_components:
+      - summary
+      - context
+      - tool_call
+      - expected_behavior
+      - actual_behavior
+      - reproduction
+      - impact
+      - suggested_fix

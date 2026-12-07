@@ -1,0 +1,9 @@
+[ledger]
+code = "rl"
+name = "repairledger"
+
+[project]
+name = "ttsforge"
+
+[storage]
+repairledger_dir = ".repairledger"

@@ -1,4 +1,4 @@
-"""Contract checks for the Readio 0.6.9 public API used by TTSForge."""
+"""Contract checks for the Readio 0.6.11 public API used by TTSForge."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def test_required_public_api_symbols_are_available() -> None:
     missing = sorted(name for name in required if not hasattr(readio_api, name))
     assert not missing, (
         "The installed Readio does not provide TTSForge's required public API: "
-        f"{', '.join(missing)}. Install Readio >=0.6.9,<0.7."
+        f"{', '.join(missing)}. Install Readio >=0.6.11,<0.7."
     )
 
 
@@ -73,6 +73,7 @@ def test_setup_intents_and_spacy_model_are_public_contracts() -> None:
         "model_version",
     } <= model_fields
     assert {"preparation", "projection"} <= intent_parameters
+    assert "spacy_model_size" in signature(readio_api.SpeakRequest).parameters
 
 
 def test_normalized_catalog_dtos_and_workflow_results_are_public_contracts() -> None:

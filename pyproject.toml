@@ -19,7 +19,7 @@ authors = [
 ]
 urls = { Homepage = "https://github.com/buchwandler/ttsforge" }
 dependencies = [
-    "readio>=0.6.9,<0.7",
+    "readio>=0.6.11,<0.7",
     "rich>=13.0.0",
     "typer>=0.20.0",
     "tomli>=2; python_version < '3.11'",
@@ -63,7 +63,7 @@ desktop = [
     "uvicorn>=0.32,<1",
     "python-multipart>=0.0.20,<1",
     "opentelemetry-api<1.46",
-    "readio[spacy,documents]>=0.6.9,<0.7",
+    "readio[spacy,documents]>=0.6.11,<0.7",
 ]
 studio = [
     "fastapi>=0.115,<1",
@@ -71,7 +71,7 @@ studio = [
     "uvicorn>=0.32,<1",
     "python-multipart>=0.0.20,<1",
     "opentelemetry-api<1.46",
-    "readio[spacy,documents]>=0.6.9,<0.7",
+    "readio[spacy,documents]>=0.6.11,<0.7",
 ]
 [project.scripts]
 ttsforge = "ttsforge.launcher:main"

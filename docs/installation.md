@@ -5,7 +5,7 @@ workflow API and does not bundle a speech engine.
 
 ## Requirements
 
-TTSForge requires Readio `>=0.6.9,<0.7`, which provides the workflow gateway,
+TTSForge requires Readio `>=0.6.11,<0.7`, which provides the workflow gateway,
 render-intent helpers, source inspection, engine discovery, and normalized engine-model
 inventory and lifecycle APIs used by the CLI and Studio. A Readio source checkout is not
 required for a normal installation.
@@ -59,7 +59,7 @@ with the selected port; server diagnostics go to stderr.
 ## Development installation
 
 For local development, check out TTSForge beside a Readio checkout that provides the
-required `>=0.6.9,<0.7` API, then install both editable:
+required `>=0.6.11,<0.7` API, then install both editable:
 
 ```bash
 python -m venv .venv

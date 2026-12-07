@@ -1,0 +1,33 @@
+schema_version: 1
+object_type: commit_audit_sheet
+versioning:
+  schema_version: 1
+  revision: 1
+release_version: 0.5.4
+git_base_ref: v0.5.3
+git_base_sha: f154925e69d59c1f9347d78c343b1be02c674cf9
+git_head_ref: HEAD
+git_head_sha: 5869275c95aa98ac0ed9277f2218598b112b36fd
+git_range: f154925e69d59c1f9347d78c343b1be02c674cf9..5869275c95aa98ac0ed9277f2218598b112b36fd
+commit_count: 1
+rows:
+  - sha: 5869275c95aa98ac0ed9277f2218598b112b36fd
+    source_ref: git:5869275c95aa98ac0ed9277f2218598b112b36fd
+    short_sha: "5869275"
+    changed_paths:
+      - docs/api/openapi-v1.json
+      - tests/test_server_models.py
+      - tests/test_server_speech.py
+      - ttsforge/server/models.py
+      - ttsforge/server/requests.py
+    stats:
+      files_changed: 5
+      insertions: 2329
+      deletions: 938
+    inspected: false
+    inspected_paths: []
+    observed_behavior: ""
+    public_impact: unknown
+    decision: needs_review
+    stale: false
+    evidence_subject: "feat: add support for spacy size"
