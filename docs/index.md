@@ -29,6 +29,7 @@ voices
 ssmd
 filename_templates
 testing
+architecture
 application-architecture
 changelog
 Documentation sources <README>

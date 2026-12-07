@@ -1,0 +1,602 @@
+{
+  "directories": {
+    ".": {
+      "file_count": 158,
+      "sha256": "042070e43e86144b42d42c7bb3e83f959631e74c4179760e1cf3144e6b906602"
+    },
+    ".github": {
+      "file_count": 5,
+      "sha256": "d77d947e56575e2fac1c04c5840783f751b41905ca2e343abea822bcd4e26981"
+    },
+    ".github/workflows": {
+      "file_count": 5,
+      "sha256": "61312c15b6667b23bdf60a5fb10e9b19d44638a391c38a4b035beb5a20b0f7b4"
+    },
+    ".repairledger": {
+      "file_count": 19,
+      "sha256": "958a13e102233c68f1b2f7697ac1cb9c6142b79e4dabc42d498d1ec455fb26f8"
+    },
+    ".repairledger/repairs": {
+      "file_count": 18,
+      "sha256": "c8f76006537317a66253e5f6e5a84a63c0248a212e9562bad44f074285c801f8"
+    },
+    ".repairledger/repairs/repair-0001": {
+      "file_count": 18,
+      "sha256": "a63c49c946613b2f899bbf87728d5c8297c0d78be4407f2f7d11531b2f535676"
+    },
+    ".repairledger/repairs/repair-0001/components": {
+      "file_count": 8,
+      "sha256": "e9a7e7807cb1203fbb188d1fac60838861cf86bb58246d9b19def4a23b3de93a"
+    },
+    ".repairledger/repairs/repair-0001/versions": {
+      "file_count": 9,
+      "sha256": "02aaff146948921a414757f5d17c868c9893608d20270e2cea5335af932d7b8a"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001": {
+      "file_count": 9,
+      "sha256": "387b23801126affe8ddee069cb65553ebc0cb739f709e98e132369e5fd4d0053"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components": {
+      "file_count": 8,
+      "sha256": "e9a7e7807cb1203fbb188d1fac60838861cf86bb58246d9b19def4a23b3de93a"
+    },
+    "examples": {
+      "file_count": 1,
+      "sha256": "3c6f6092e4090a0890c293a4658e7ca75e9edc497dca6c0d68a481e484bda23c"
+    },
+    "tests": {
+      "file_count": 58,
+      "sha256": "30180fd2a4b8a78bf2d8d4fd7d0b91de631d0fff9cd7df4b765c7c3e8ac377d2"
+    },
+    "tests/fixtures": {
+      "file_count": 3,
+      "sha256": "5961b4ef717e4de82d081ce5eb08a3a03d8e60b18d235ab6a6d8e772221d2a5f"
+    },
+    "ttsforge": {
+      "file_count": 66,
+      "sha256": "91a199713b22b973a30eb61e528983ad9d3ed5625fee1b2519d7fdb300521de5"
+    },
+    "ttsforge/application": {
+      "file_count": 19,
+      "sha256": "f37070a0536ea1c82e0fe59cc0d604faaf385f147a7b3ec283d8c162dca17630"
+    },
+    "ttsforge/cli": {
+      "file_count": 10,
+      "sha256": "47cf1361ba7ca54c6a052dcf83cbea7fb3d21383e2777567e7f66bfe94576141"
+    },
+    "ttsforge/server": {
+      "file_count": 17,
+      "sha256": "92a2a43d889689bccd9d04d3965ce56a59e620991d9ad905ddd0352be0fed347"
+    },
+    "ttsforge/server/routers": {
+      "file_count": 6,
+      "sha256": "fc58a9550e1bb77b9f0094719a6c5ac1cf07367335738ba0d03c42b211c81785"
+    },
+    "ttsforge/skills": {
+      "file_count": 5,
+      "sha256": "62d080d6f162a1c1c54f68f8d29c846d5ce338f4e81d2fce8a0bec1cb2757e09"
+    },
+    "ttsforge/skills/ttsforge": {
+      "file_count": 5,
+      "sha256": "a8526429afb18902973539501ba925ada2975e969a314898be5eae619da3ef1d"
+    },
+    "ttsforge/skills/ttsforge/references": {
+      "file_count": 4,
+      "sha256": "b0f74e740bfcc5d3dd0751ac43821024520e2bbfd0c698f74c59014f38b353a3"
+    },
+    "ttsforge/ui": {
+      "file_count": 6,
+      "sha256": "d3abf63b64ab56a6bd99607109ce69240a7a5c7e4cb0adc5b9388286c91ca860"
+    }
+  },
+  "files": {
+    ".codecrate.toml": {
+      "sha256": "d4199602281de58a59934a3bb52849e41401c93fa11c3890d422bacbb9ec2307"
+    },
+    ".github/workflows/codecov.yml": {
+      "sha256": "2b7862caa1f845f1ad3f38d02a0e153bd4f65adaa005c30b09a5cf1656a20bce"
+    },
+    ".github/workflows/docs.yml": {
+      "sha256": "296f32f9711bb997ec0f4ec30ecbaa501e399086d5f364a10975aa14485f524b"
+    },
+    ".github/workflows/pre-commit.yml": {
+      "sha256": "c067c96a8f1f03a2f70b66d561ad74bb8a529fcda2cf02bfce94a8c93649dfe0"
+    },
+    ".github/workflows/python-publish.yml": {
+      "sha256": "4167708f9791d2bfb1b5e16e64873a1c2a28d82d433b3461256f33f1ac37d79e"
+    },
+    ".github/workflows/tests.yml": {
+      "sha256": "fecb8fd85c846d6761a1bb2db6b4dc3df2814e413df04672863b41dd0afc465d"
+    },
+    ".pre-commit-config.yaml": {
+      "sha256": "1000ff678f43d4790ff8cad25867a05805966e107cd1c34888f96ff8a1df6829"
+    },
+    ".prettierrc.yml": {
+      "sha256": "eff47e8a83fa7cb7c3d2c47ea72d72aa288588b0851583ec2da08503473c7cc5"
+    },
+    ".readthedocs.yaml": {
+      "sha256": "efe946f04be1758d3ff1d060235ecbd515996572baa4205ad3753a1fa8988a28"
+    },
+    ".repairledger/repairs/repair-0001/components/00-summary.md": {
+      "sha256": "f61c6ab08167b822ed108e39ab92f917ca65d4534a5b26a5f6912b1a2fa56f07"
+    },
+    ".repairledger/repairs/repair-0001/components/10-context.md": {
+      "sha256": "dc3ee8eaea88fab918a5c108b4e582d392627e45e138a1d0b7d2c8e00914a4ed"
+    },
+    ".repairledger/repairs/repair-0001/components/20-tool-call.md": {
+      "sha256": "53c841c6c3530831a548232bbc55bd76ae6a86307607e4456c0e5f16e3c44420"
+    },
+    ".repairledger/repairs/repair-0001/components/30-expected-behavior.md": {
+      "sha256": "6c6072a01c9ed35701219b5212866292da4842684aaa7925181b51c3b6d3086c"
+    },
+    ".repairledger/repairs/repair-0001/components/40-actual-behavior.md": {
+      "sha256": "ff1b9460d975d1d3d2bb030185032b7699b28e85c4b9422a09e0a715f8ac9e17"
+    },
+    ".repairledger/repairs/repair-0001/components/50-reproduction.md": {
+      "sha256": "ab767c3ba38354195acf4734033b7b104c27bdf66712f52bf4d70cdff88407f9"
+    },
+    ".repairledger/repairs/repair-0001/components/60-impact.md": {
+      "sha256": "76976f6a13f7cb8cebf292dea88764ba6257bd2f33903e42efa61f827b48ea24"
+    },
+    ".repairledger/repairs/repair-0001/components/90-suggested-fix.md": {
+      "sha256": "f24b57faec0a36721cc623d5d954ce7ed691f6a9caf6a62738657010ec59ef97"
+    },
+    ".repairledger/repairs/repair-0001/repair.yaml": {
+      "sha256": "6c487331ec79458a731842d08c5b6b146c8c48c0f912dfc0c6ddf278278f848c"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/00-summary.md": {
+      "sha256": "f61c6ab08167b822ed108e39ab92f917ca65d4534a5b26a5f6912b1a2fa56f07"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/10-context.md": {
+      "sha256": "dc3ee8eaea88fab918a5c108b4e582d392627e45e138a1d0b7d2c8e00914a4ed"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/20-tool-call.md": {
+      "sha256": "53c841c6c3530831a548232bbc55bd76ae6a86307607e4456c0e5f16e3c44420"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/30-expected-behavior.md": {
+      "sha256": "6c6072a01c9ed35701219b5212866292da4842684aaa7925181b51c3b6d3086c"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/40-actual-behavior.md": {
+      "sha256": "ff1b9460d975d1d3d2bb030185032b7699b28e85c4b9422a09e0a715f8ac9e17"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/50-reproduction.md": {
+      "sha256": "ab767c3ba38354195acf4734033b7b104c27bdf66712f52bf4d70cdff88407f9"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/60-impact.md": {
+      "sha256": "76976f6a13f7cb8cebf292dea88764ba6257bd2f33903e42efa61f827b48ea24"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/components/90-suggested-fix.md": {
+      "sha256": "f24b57faec0a36721cc623d5d954ce7ed691f6a9caf6a62738657010ec59ef97"
+    },
+    ".repairledger/repairs/repair-0001/versions/v0001/repair.yaml": {
+      "sha256": "6c487331ec79458a731842d08c5b6b146c8c48c0f912dfc0c6ddf278278f848c"
+    },
+    ".repairledger/storage.yaml": {
+      "sha256": "10899bc77eb8450e8c414cba55abe6e2baf45608571993ee829f22285cd8ea6a"
+    },
+    ".ruff.toml": {
+      "sha256": "e42c15b648a595580a070bbe8ae512b4ac7878d1e93798f133e95f94f9d59991"
+    },
+    "README.md": {
+      "sha256": "bb4ff4da0704f5910e50180f01cf5216831ca95a562575b6c9f00d0a09a6b318"
+    },
+    "examples/README.md": {
+      "sha256": "1e587727aeb2c2ca55477ca686f7b1cd829a461007c2673d409373183cf91f16"
+    },
+    "pyproject.toml": {
+      "sha256": "fc1cf23b7727f27bd300ba08255241e86bf2122336d72ace0ec7ea7ddf70f1c5"
+    },
+    "repairledger.toml": {
+      "sha256": "57e87c378a860df956a06288f1e66ee4686b1cbd3da492f0e7669dfca55469c7"
+    },
+    "setup.py": {
+      "sha256": "d6fde81e904527b8ab5e3669b3c09d73ea47baa904dc3bd532b4426490e8b291"
+    },
+    "tests/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests/fixtures/desktop_acceptance.speech.toml": {
+      "sha256": "d0b29b25d306435cb4e25d493310ac4283be61ddf9b7a672d2b9fdfc02523cdd"
+    },
+    "tests/fixtures/desktop_acceptance.ssmd.md": {
+      "sha256": "64475ea1d8f3b3f14bbf146663a4f6e4c893ce3166ecb65b0a420157812a812b"
+    },
+    "tests/fixtures/studio_job_contract.json": {
+      "sha256": "12d49e892dd79886c9911840df70a64bc9abbde3dde4bfb3031ac543308f1fad"
+    },
+    "tests/test_application_catalog_service.py": {
+      "sha256": "ad08c37af5f26e7c6254f8272cecf0523bb3f3ba47b2125cd34d48bb475a0c26"
+    },
+    "tests/test_application_chapters.py": {
+      "sha256": "4364eed9a447456cdaa5cf5a0619dff0c0e233cdc1b9ff3b4b2752ac6396c671"
+    },
+    "tests/test_application_conversion.py": {
+      "sha256": "c23b8cc87887ade46a8a0f744cd1bcbb89643449ddaf70be4bbdc043541a5b2e"
+    },
+    "tests/test_application_events.py": {
+      "sha256": "ed4d6cc4833d92f56f72679f8ec2619f0cccd034790e0d29e17e01df20f599fa"
+    },
+    "tests/test_application_library.py": {
+      "sha256": "b902f973c4a32e17f20c2c1e80867041793417aa4304cf82f49959199e038b4c"
+    },
+    "tests/test_application_metadata.py": {
+      "sha256": "ff7e7a4fed31546ff3406131cf83e2999c06b8c05b2828c99bbcadcdd65edace"
+    },
+    "tests/test_application_models.py": {
+      "sha256": "eb1ab97a2d39b2c3c9ca3bd676608e1703f2df76e235247dba99a60bbfff55b3"
+    },
+    "tests/test_application_narrations.py": {
+      "sha256": "8ce2de2ff46fdc47ae30b78a6bed2112af6a932958a61498411f3e26f6632751"
+    },
+    "tests/test_application_preview.py": {
+      "sha256": "b999ac5dd676aaaabe036884ae222e1109d75c41a7af0e861d8c6fe5344980a9"
+    },
+    "tests/test_application_qc.py": {
+      "sha256": "666b264d115acc257b8a62e9f7e158a728841daef63b3663e4d5bdfc804735cb"
+    },
+    "tests/test_application_resource_service.py": {
+      "sha256": "040dc60055552ba16933bc3e1989dd6efe1a72d1055cb0265ee3df0b3a1aa6a5"
+    },
+    "tests/test_application_serialization.py": {
+      "sha256": "f383487d855f329d9de47516415d1c6a91dc92ce3395cba11662b0f6c6c412a8"
+    },
+    "tests/test_application_service.py": {
+      "sha256": "549d7f66a8b5b3ea9c267af514a2e55a8a9dd36b47804168d88439508536382e"
+    },
+    "tests/test_application_setup.py": {
+      "sha256": "3a5deccb0248f65faadb115e9b609b1572d5fa693739d7c05104eb0c3d8b72f6"
+    },
+    "tests/test_audiobook_public_integration.py": {
+      "sha256": "64d9557603c7b449678120e34085f4cf503d66859b725e7fa588bf34d9203457"
+    },
+    "tests/test_audiobook_workflow.py": {
+      "sha256": "36da3e8fbeec8c5e92a92eb618cb5cf7ceff9ed90dc834b7817cb212c27a4e84"
+    },
+    "tests/test_catalog_config_ssmd_cli.py": {
+      "sha256": "5ff6ccc85a25d4b88fd8fa171712954a986a7e5e481cbebccacd9d07667cc9e1"
+    },
+    "tests/test_chapter_selection.py": {
+      "sha256": "691e7f99e4d392a2b545a888793ddecb6eda65f68fe7cafa0528bcb414f0852f"
+    },
+    "tests/test_ci_configuration.py": {
+      "sha256": "ae830fb1601913ba0b260ae01bf547f6b72be8d40cf050fd6fd5d8b114208ba8"
+    },
+    "tests/test_cli_app.py": {
+      "sha256": "126285bf14d57fc4b4ffd2d3ad2793e77aea8452af5cb2d12cd16dec3981aaf2"
+    },
+    "tests/test_cli_library.py": {
+      "sha256": "4b6b99424bc9173226d287b54f2823f5c45e817bfede868c4cf2ed4311cdd65b"
+    },
+    "tests/test_cli_preview.py": {
+      "sha256": "5b4d121afd1fcf32bdcb9cccacc8760be9530024db6db949b206f00878e8cb1a"
+    },
+    "tests/test_dependency_contract.py": {
+      "sha256": "e1d63a7901766abb579fc539f29bef7c7ffb0d21d7aa94bb3c81995ab46ce1a7"
+    },
+    "tests/test_docs_markdown.py": {
+      "sha256": "d4b0499d55ad8f1c67ba0f4b93913cef7e1a215f6a2c91abd4b2af635e4f7aa8"
+    },
+    "tests/test_import_boundaries.py": {
+      "sha256": "25317fe2828e3ef67ecce23a4a99daac6808423f9f87b4d3438e809e575cc995"
+    },
+    "tests/test_interaction.py": {
+      "sha256": "2d4d30d8844d22d18ecc81261867adb759f7e6838732f3ee83e87e5abbfd468a"
+    },
+    "tests/test_packaging.py": {
+      "sha256": "40b438d328af5e6c11b1ca26fa7d8334cfcb9d6f1d4e201e4dd64c17aea3fb83"
+    },
+    "tests/test_readio_api_contract.py": {
+      "sha256": "d97ce40de5a14ae2ae32ed07601d1004c478526e430b82e1d58208e296c683cb"
+    },
+    "tests/test_readio_backend.py": {
+      "sha256": "f448a6f497eded8cc599f71c2c7f02ce917613e670fe1329f29fd969af048f51"
+    },
+    "tests/test_readio_cli.py": {
+      "sha256": "f31f45920a8726e30e9868a1604aeffb17a5f14b21d7b253d8d5e7bea5ecc484"
+    },
+    "tests/test_readio_event_adapter.py": {
+      "sha256": "f9075c9122d22a8ae4eef81a0a86a68e110d6f636f679e94174c60d1d3184697"
+    },
+    "tests/test_readio_preview_adapter.py": {
+      "sha256": "f8f704b2af07b0e5364421b231669c41a5198d862a20638e1bc04fe75efa828e"
+    },
+    "tests/test_readio_progress.py": {
+      "sha256": "e1eec23205e74a22b7a268f1656255922625118aabf68c4a21f79895e6caa27b"
+    },
+    "tests/test_server_api.py": {
+      "sha256": "8d7fcfd8de70d9810b51f2612b92a426f566d48576b7770f05fb870d47b9f3a1"
+    },
+    "tests/test_server_auth.py": {
+      "sha256": "d37cb4c106f11cc8bdfe47a0fa63310be94346d55a1bdea84f92b7d8c42476a9"
+    },
+    "tests/test_server_contract.py": {
+      "sha256": "00cd7a2297fc197496f66eb2fbabb5733dbd931e7fd042c676b68a211ba32031"
+    },
+    "tests/test_server_desktop_acceptance.py": {
+      "sha256": "fd7e47c4a50240ab2b93bbd8227b1087eb7d7fc1b684e490d296a4d3ef673edb"
+    },
+    "tests/test_server_document_jobs.py": {
+      "sha256": "d361c1cf1fdf7ad8ff6e3fc40d8b51bf076dede391c790c4b14cdd22a6d2b6ae"
+    },
+    "tests/test_server_documents.py": {
+      "sha256": "893b9f3401dfe892bf9c1b919bd79abc68b6a2b0f7aa1162e83461c7764335e0"
+    },
+    "tests/test_server_job_api.py": {
+      "sha256": "8f5aa8a83ba00005452a3f7b4a55fc3d44458ecd8e64d56b9cac9b7217b968fa"
+    },
+    "tests/test_server_job_store.py": {
+      "sha256": "2c5431f12c0e7c0f859c137eb3a903f8b906c0256e053c0f448d2f58a244e01a"
+    },
+    "tests/test_server_jobs.py": {
+      "sha256": "bb121d4e423c9d2ebaccb833c2f28441da13bb41cc6468add5b5a8e3b55a2836"
+    },
+    "tests/test_server_launcher.py": {
+      "sha256": "df0542dfdbc0244c51acf9e69e9c1cb39d8926be8f43589891af4ee27cc9bf9e"
+    },
+    "tests/test_server_models.py": {
+      "sha256": "b11cc37a879226eaaf8f3dbb780d462d495963925eb85136999c0fb388624af9"
+    },
+    "tests/test_server_preview.py": {
+      "sha256": "af371d1728a5b3de2d267a46b4ae16726419f79ed820431f537b70ccb342a5c3"
+    },
+    "tests/test_server_profiles.py": {
+      "sha256": "196cd43dbaacc1ef6031157b05311a119040de573b69267785498f9e140a1569"
+    },
+    "tests/test_server_qc.py": {
+      "sha256": "60d56d8550f0834344da7928c2632526b14da4fd167de4670947f1977357c1ab"
+    },
+    "tests/test_server_resource_operations.py": {
+      "sha256": "f44c9debf1ae502d203098c351892b4c1ff2578aefefa75a005a9ebde8718907"
+    },
+    "tests/test_server_speech.py": {
+      "sha256": "a42e5b1503adff7adbe2592c8b48760e6799b953e4619cae362422cfa2d1f8eb"
+    },
+    "tests/test_server_worker.py": {
+      "sha256": "39c21e49a092631c34a69e230333e42e732f813607a026cc0e310b8acf08f8da"
+    },
+    "tests/test_skill_resource.py": {
+      "sha256": "87743c99743a6456c3a4bfa5612117b65b79ee93dd575d3cbf7dbec373990d76"
+    },
+    "tests/test_speech_profiles.py": {
+      "sha256": "43e56bbf3ad772ec774ff19f80743ecbcde3282168e82658f46018a1758e76a6"
+    },
+    "tests/test_synthesis_setup.py": {
+      "sha256": "84d6af048e19c4487aa83ed6175467e2b3b14414b0091939e07a777c2ec6cec9"
+    },
+    "tests/test_warning_policy.py": {
+      "sha256": "3ac4342411883fc2216fc0996ec2cf4dd47c502f6354db304b819f6a77de421a"
+    },
+    "ttsforge/__init__.py": {
+      "sha256": "380200cbedc09a7c4ed8f5e80413bb51448be6e0356c0f5514a130dc540f39b4"
+    },
+    "ttsforge/__main__.py": {
+      "sha256": "bcaaeb5f2b3687ecfa24cc8ccce23fb751294f7ad8020c33a18f7df1a013dabf"
+    },
+    "ttsforge/application/__init__.py": {
+      "sha256": "454593382ca8e6eee660165b3cedc942edd0f5118ec3a789427c22cfa04b436b"
+    },
+    "ttsforge/application/catalog.py": {
+      "sha256": "aa1595f9d3efa878f1de798a212e51ae3514af4bbf293e48d2358625c77024c3"
+    },
+    "ttsforge/application/catalog_service.py": {
+      "sha256": "853048f2e5dd01685d58b5d49481ee9404507880406bc32aa248c35ae47798b0"
+    },
+    "ttsforge/application/chapters.py": {
+      "sha256": "1320fc7c68bf09a2682d32d3b88829ca68af88b4900464199b4d19f5d3eb1c3b"
+    },
+    "ttsforge/application/conversion.py": {
+      "sha256": "e633073cb826f6e1b4e4f0a7974ee67aca6cb20601474781a97a501eee5c0989"
+    },
+    "ttsforge/application/errors.py": {
+      "sha256": "dfd0ee45b545c1a4611200650c84b86a6187bbc00ecb5016a36abff97d95182c"
+    },
+    "ttsforge/application/errors_view.py": {
+      "sha256": "d5ad8bd3d1385f7108b47983c8ed4e43322f619c138baaca073ea375e59a0909"
+    },
+    "ttsforge/application/events.py": {
+      "sha256": "90d7fbf669aba887d4319539b439b25ff11adffc7d0a07efa992c7eede5f4f00"
+    },
+    "ttsforge/application/library.py": {
+      "sha256": "6482116287b4289cc88d9d86296940618c5dca04e1c92f23e4a4704547303783"
+    },
+    "ttsforge/application/metadata.py": {
+      "sha256": "40ea3c18ba433cb45e007c71d447bc0191298d06ea9b88fcf4c14a3af69957ab"
+    },
+    "ttsforge/application/models.py": {
+      "sha256": "e2290ae52e293432a4af2a26eb19c24edf5c77385c725aefaf296a7a4f6dbffe"
+    },
+    "ttsforge/application/narrations.py": {
+      "sha256": "dd785b5b8320ddce9fea7f7e9af311aa40cca1e5a7f5232155b0d49924951608"
+    },
+    "ttsforge/application/preview.py": {
+      "sha256": "2f099fe0ac4e67bee919c1df3ea614615958dc118d3b946e77e34441c00d2114"
+    },
+    "ttsforge/application/qc.py": {
+      "sha256": "f7d3c12639adef11746e7d6628852fe32f61d2b55046d41ad876eba980bbe087"
+    },
+    "ttsforge/application/resources.py": {
+      "sha256": "a7ca89ab0388fe66d678bfaa3f1fb3ec61e5acdedb0dea58ddd69e1c2209758a"
+    },
+    "ttsforge/application/serialization.py": {
+      "sha256": "caff9198d002d51c89fe982ccbc4f0c82019e83c77d7390017474ec289c28214"
+    },
+    "ttsforge/application/service.py": {
+      "sha256": "d53f2dba3e343dac49a316904936a510aa51f5bd33dc3f4e07128ca8b5082218"
+    },
+    "ttsforge/application/setup.py": {
+      "sha256": "9c5b3da42d4a86df845249479d624a66228dd3f0f540e27d7b9f958ac910cc25"
+    },
+    "ttsforge/application/speech_profiles.py": {
+      "sha256": "5b471d2b03b227d7a17c47be12979b22fae0e7bae2c27d7555ac65cecae90d2a"
+    },
+    "ttsforge/audiobook.py": {
+      "sha256": "212191e4fd1dc79e1d8de5e19937f20b370ace27e4b6affb4eeb15dc4b15543b"
+    },
+    "ttsforge/chapter_selection.py": {
+      "sha256": "d4e80ea58cc091604e97eaea0f61f8e32bea7fd3b14986facb8658fd54b6bd04"
+    },
+    "ttsforge/cli/__init__.py": {
+      "sha256": "2d444b8741c94492d3e63e3c71653700c7014c1f147eb41888378ad4c8086dfb"
+    },
+    "ttsforge/cli/app.py": {
+      "sha256": "6b9e98c9cb969578ff22ae89052ba0596f53f1f016cf73a3f74f1622cfa2e4e0"
+    },
+    "ttsforge/cli/catalog.py": {
+      "sha256": "6c6a70a33656584d2b3b798ec42f575fa488a183bf99d67cfb28d0e820899fbf"
+    },
+    "ttsforge/cli/chapters.py": {
+      "sha256": "1bc4d44e5332bd8edfa1d711dd6f8ca411cf736caf0039d2ac21751b589e0d0a"
+    },
+    "ttsforge/cli/interaction.py": {
+      "sha256": "1cd4985b2c78b67bf02f1a4c51e4262164bebbc3a9f00095a35b5512595b0721"
+    },
+    "ttsforge/cli/preflight.py": {
+      "sha256": "556155f4e599b0835cfe5fb7af7afb3cf0836f18b13667c6922cf03c9526ad47"
+    },
+    "ttsforge/cli/presenters.py": {
+      "sha256": "52c7d8e1030e7c6caaeed6c6eaf3a110ef7734dec8477bb7c1200443a28528b7"
+    },
+    "ttsforge/cli/progress.py": {
+      "sha256": "5cfdc15f89e6a2d1a76cc065fee13fec90e82572526f99ad02a384b8d8626d45"
+    },
+    "ttsforge/cli/speech_profiles.py": {
+      "sha256": "babf6ff361701f5ee094dfe1006d10144eac1476ef88a09ae98d9fcbb443f63e"
+    },
+    "ttsforge/cli/synthesis.py": {
+      "sha256": "463b0ba5529a1fcd7218729ab837d8f40f04f8496ab79ff93ed4ecd5f68037bb"
+    },
+    "ttsforge/launcher.py": {
+      "sha256": "9214509c38a730b372436c3ee56ded06f44ee9dca8e461a7c8cdb8efea985321"
+    },
+    "ttsforge/options.py": {
+      "sha256": "ba0f890f892d45be0a0e1a298a9d3ba05e57355e213beb8cb7e712b4b4b12063"
+    },
+    "ttsforge/progress.py": {
+      "sha256": "ccd8b22d527ff1c2237278a68eda46be21b65d784409f87bf95cb2e8f4431b53"
+    },
+    "ttsforge/readio_backend.py": {
+      "sha256": "449393fe4d00a1df3ed8be873591594440d68637c52c095ea0b256efde7d1902"
+    },
+    "ttsforge/server/__init__.py": {
+      "sha256": "fbd03a52c2bf20f096b9c3fc646b68e20f770e8b329674f0aaff639b7a283c8b"
+    },
+    "ttsforge/server/__main__.py": {
+      "sha256": "76009d7e07f0e68b386447353f48c31fe381251a069b82c29c9ccd5281d57a44"
+    },
+    "ttsforge/server/app.py": {
+      "sha256": "3b0eae2db748701a27b75eb310ac0153051e4b3384e69495fddcc8c38dc70554"
+    },
+    "ttsforge/server/auth.py": {
+      "sha256": "6baadca83f5d8a0e4b2e92e894b0fe4a7dea00a3b583abfea256fe6feb65c2c3"
+    },
+    "ttsforge/server/job_store.py": {
+      "sha256": "981e845daafbf07832f223ad93476fc035acb9a3af9250d679acd637b998d050"
+    },
+    "ttsforge/server/jobs.py": {
+      "sha256": "899d31578f97b85e98ec76c5ac51381a554733a59dda60c29c00b529be72466d"
+    },
+    "ttsforge/server/launcher.py": {
+      "sha256": "2bb6b055aaf31c02af24b8123a4b28a8d797164458036014f2bf65ccfd0b8ab9"
+    },
+    "ttsforge/server/models.py": {
+      "sha256": "3dfd8147f9fcc8c359d97464ea283d36b726cf371814c3d142a1f035697501e3"
+    },
+    "ttsforge/server/requests.py": {
+      "sha256": "91669dbf8fcb9cf9192f707a18fdca2067e9100c8c3ee52679c5ef32442349f1"
+    },
+    "ttsforge/server/resource_operations.py": {
+      "sha256": "a779764e8e723520f3e5fe6863fd8477231df8ec80f50d5e3bbaa2058384b5a2"
+    },
+    "ttsforge/server/routers/__init__.py": {
+      "sha256": "345c5489c8b9a11996dc09fcd7284c44ca3714132dce216039eddff2bf34c995"
+    },
+    "ttsforge/server/routers/catalogs.py": {
+      "sha256": "894938a17160d21e5dc5668249d21e77bbe02f263c663d6ea8ac09b13fc87a67"
+    },
+    "ttsforge/server/routers/documents.py": {
+      "sha256": "a5b63bf21686c692c285b7518d3e15961a2a74e259da2ca65619f64aba20e12d"
+    },
+    "ttsforge/server/routers/profiles.py": {
+      "sha256": "a2a725291226c1b31b391e0e46e8e12cda3b38ba37fd80bfce1ef58855bca14e"
+    },
+    "ttsforge/server/routers/speech.py": {
+      "sha256": "e7fdeb723f1de4147adb988ca34755c167e715acb8929bfa1760a5e6892811bf"
+    },
+    "ttsforge/server/routers/system.py": {
+      "sha256": "91c191366790a2460b860e139eaeddad4c518b552c6d7f44db49aa797ce071a3"
+    },
+    "ttsforge/server/worker.py": {
+      "sha256": "23bee8e9527e341c92817b2d6da6b61e31d971c439bf06268cbcb9af51b5ce50"
+    },
+    "ttsforge/skills/ttsforge/SKILL.md": {
+      "sha256": "56a166d0c59a694959ed9ebb212198739d65b634e8188d68ba5da85cdd8bafb5"
+    },
+    "ttsforge/skills/ttsforge/references/cli.md": {
+      "sha256": "3732119841eca71ad6622a252a9b224f9d1004bbaa984d84ae0a14413e80bc6f"
+    },
+    "ttsforge/skills/ttsforge/references/narrations.md": {
+      "sha256": "dd47062f843104f2562326eb40ce04b3570c94080d13c1acc4d434571894fcc8"
+    },
+    "ttsforge/skills/ttsforge/references/projects.md": {
+      "sha256": "7454e4265debbbd4d2494c7b5117166ead6fed8465ea95c1c36ed1f534407d7d"
+    },
+    "ttsforge/skills/ttsforge/references/qc.md": {
+      "sha256": "4e26591eea701f219ef5e048327ae740ba5583c0fbafcd77434d2ad17e36596a"
+    },
+    "ttsforge/synthesis_setup.py": {
+      "sha256": "7e26133774728ee1cb3223a0997e50a9ecbe77132c9cdbe22b26a513351e823c"
+    },
+    "ttsforge/ui/__init__.py": {
+      "sha256": "be5b0d6cbc3150793ddd23c4d721f59570cf65ec048d980d0edb7bd821ca72b5"
+    },
+    "ttsforge/ui/catalog.py": {
+      "sha256": "a8ec0738aada26518857a8ce8b07dfd28f8fe9ef4d2d5a63bbef6fefb798876e"
+    },
+    "ttsforge/ui/chapters.py": {
+      "sha256": "9db9b8cb2ca2be7ec9e8f6edfe62b4e6177d49c92e11f28364a2fdd4362b0de9"
+    },
+    "ttsforge/ui/interaction.py": {
+      "sha256": "785417e0ee7278730c22cd2925180da73c09679aaad2081bb1ad8894fc0b1dca"
+    },
+    "ttsforge/ui/preflight.py": {
+      "sha256": "67168e94323d630351f3061361140dd6389767351bca29227251d34b54741699"
+    },
+    "ttsforge/ui/synthesis.py": {
+      "sha256": "ea11e1e20a0f9f61d249990ccd2dbe38673f933d55860c9ca78ef3009e704178"
+    }
+  },
+  "project_name": "ttsforge",
+  "project_uuid": "5ea3dd12-693b-473f-9a48-66ba85bfe839",
+  "reason": "after-archledger-update",
+  "scanner": {
+    "exclude": [
+      ".git/**",
+      ".venv/**",
+      "**/__pycache__/**",
+      ".mypy_cache/**",
+      ".pytest_cache/**",
+      ".ruff_cache/**",
+      "dist/**",
+      "build/**",
+      ".ledger/**"
+    ],
+    "hash_algorithm": "sha256",
+    "hash_content": "utf8-surrogateescape-lf-normalized",
+    "include": [
+      "**/*.py",
+      "**/*.toml",
+      "**/*.md",
+      "**/*.adoc",
+      "**/*.rst",
+      "**/*.j2",
+      "**/*.yaml",
+      "**/*.yml",
+      "**/*.json"
+    ],
+    "max_file_bytes": 1000000,
+    "mode": "auto",
+    "used": "git"
+  },
+  "schema": "archledger.source-state.v3",
+  "version": 1
+}
