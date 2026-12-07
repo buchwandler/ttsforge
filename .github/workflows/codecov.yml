@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: buchwandler/readio
-          ref: main
+          ref: 7cd330f1e4f30025f2895c1de12650c986d0992a
           path: readio
       - uses: actions/setup-python@v5
         with:

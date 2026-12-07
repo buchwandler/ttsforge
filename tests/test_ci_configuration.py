@@ -13,6 +13,7 @@ def test_test_workflow_uses_readio_source_without_backend_extras() -> None:
     )
     assert "repository: buchwandler/readio" in workflow
     assert "path: readio" in workflow
+    assert "ref: 7cd330f1e4f30025f2895c1de12650c986d0992a" in workflow
     assert "python -m pip install -e ../readio" in workflow
     assert '".[cpu]"' not in workflow
     assert "pykokoro[" not in workflow
@@ -20,6 +21,8 @@ def test_test_workflow_uses_readio_source_without_backend_extras() -> None:
     for name in ("codecov.yml", "docs.yml"):
         auxiliary = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
         assert "python -m pip install -e ../readio" in auxiliary
+        if name == "codecov.yml":
+            assert "ref: 7cd330f1e4f30025f2895c1de12650c986d0992a" in auxiliary
         assert "pykokoro[" not in auxiliary
         assert "espeak-ng" not in auxiliary
 
