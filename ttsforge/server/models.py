@@ -232,6 +232,7 @@ class SpeechSynthesizeRequestModel(StrictModel):
     voice: str | None = None
     speaker: str | int | None = None
     language: str | None = None
+    spacy_model_size: Literal["sm", "md", "lg", "trf"] | None = None
     engine_options: dict[str, JsonValue] = Field(default_factory=dict)
     offline: bool = False
     refresh: bool = False

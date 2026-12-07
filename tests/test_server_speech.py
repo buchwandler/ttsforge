@@ -194,6 +194,7 @@ def test_synthesis_returns_pcm_wav_and_maps_profile_selectors(
             "text": text,
             "profile": str(tmp_path / "profile.toml"),
             "role": "narrator",
+            "spacy_model_size": "lg",
         },
     )
 
@@ -211,6 +212,8 @@ def test_synthesis_returns_pcm_wav_and_maps_profile_selectors(
     assert readio.request is not None
     assert readio.request.profile == tmp_path / "profile.toml"
     assert readio.request.role == "narrator"
+
+    assert readio.request.spacy_model_size == "lg"
 
 
 def test_synthesis_rejects_empty_and_mutually_exclusive_selectors(

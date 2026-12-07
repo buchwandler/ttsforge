@@ -153,6 +153,7 @@ def readio_speak_request(
         voice=model.voice,
         speaker=model.speaker,
         language=model.language,
+        spacy_model_size=model.spacy_model_size,
         engine_options=model.engine_options,
         offline=model.offline,
         refresh=model.refresh,
