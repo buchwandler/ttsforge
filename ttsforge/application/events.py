@@ -42,6 +42,19 @@ def _optional_int(value: object) -> int | None:
     return None
 
 
+def _valid_counter_pair(
+    current: int | None, total: int | None
+) -> tuple[int | None, int | None]:
+    if (
+        type(current) is int
+        and type(total) is int
+        and total > 0
+        and 0 <= current <= total
+    ):
+        return current, total
+    return None, None
+
+
 @dataclass(slots=True)
 class ProgressState:
     """Latest normalized workflow event for a terminal progress renderer."""
@@ -60,21 +73,43 @@ class ProgressState:
     chapter_title: str | None = None
     reused: bool = False
     completed: bool = False
+    failed: bool = False
 
     def reduce(self, event: ApplicationEvent) -> None:
         previous_stage = self.stage
+        stage_changed = event.stage != previous_stage or event.kind == "stage.started"
         self.stage = event.stage
         self.kind = event.kind
-        self.message = event.message
-        self.package = event.package
-        self.selector = event.selector
-        self.current = event.current
-        self.total = event.total
-        self.elapsed_seconds = event.elapsed_seconds
         details = dict(event.details)
         self.details = details
+        self.package = event.package
+        self.selector = event.selector
+        self.elapsed_seconds = event.elapsed_seconds
         self.reused = event.kind == "stage.reused"
         self.completed = event.kind in {"stage.completed", "stage.reused"}
+
+        is_failure = "failed" in event.kind or details.get("status") == "failed"
+        if is_failure:
+            error_message = details.get("error_message")
+            self.message = (
+                error_message
+                if isinstance(error_message, str) and error_message
+                else event.message
+            )
+        elif stage_changed or not self.failed:
+            self.message = event.message
+        current = _optional_int(event.current)
+        total = _optional_int(event.total)
+        if not stage_changed:
+            if event.current is None:
+                current = self.current
+            if event.total is None:
+                total = self.total
+        if self.completed and type(total) is int and total > 0:
+            current = total
+        self.current, self.total = _valid_counter_pair(current, total)
+
+        self.failed = is_failure if stage_changed else self.failed or is_failure
 
         chapter_id = _optional_str(details.get("chapter_id"))
         chapter_number = _optional_int(details.get("chapter_number"))

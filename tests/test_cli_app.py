@@ -212,9 +212,11 @@ class _ProgressSpy:
         *,
         chapters: tuple[BookChapterView, ...] = (),
         selected_chapters: str | None = None,
+        workflow: WorkflowPlanView | None = None,
     ) -> None:
         self.chapters = chapters
         self.selected_chapters = selected_chapters
+        self.workflow = workflow
         self.elapsed_seconds = 125.0
         self.close_calls: list[bool] = []
         self.__class__.instances.append(self)
@@ -944,14 +946,37 @@ def test_cli_displays_structured_readio_stage_errors(
     source = tmp_path / "book.epub"
     source.touch()
     backend = _Backend()
+    diagnostics = tmp_path / "render-diagnostics.json"
+    project = tmp_path / "book.ttsforge"
     backend.render_error = WorkflowStageError(
         "render",
-        "The engine runtime is unavailable.",
+        "Engine returned invalid rendered speech: "
+        "audio exceeds PCM full-scale range [-1, 1] (peak=1.074020)",
         package="voicerender",
-        selector="chapter-2",
-        code="engine_unavailable",
-        cause=RuntimeError("missing runtime"),
-        details={"retryable": True},
+        selector="speech 29",
+        code="stage_failed",
+        cause=RuntimeError("invalid sample"),
+        details={
+            "specialist_code": "synthesis.backend_error",
+            "specialist_error_type": "EngineBackendError",
+            "specialist_error_message": (
+                "The synthesis backend rejected rendered audio."
+            ),
+            "error_engine": "kokoro",
+            "error_segment_number": 29,
+            "error_segment_id": "speech-29",
+            "chapter_source_number": 10,
+            "chapter_id": "chapter-10",
+            "render_diagnostics": str(diagnostics),
+            "error_root_cause_type": "ValueError",
+            "error_root_cause_message": "PCM peak exceeds 1.0.",
+            "saved_setup": {
+                "project": str(project),
+                "intent": str(project / "render.readio.toml"),
+                "profile": str(project / "narrator.renderprofile.toml"),
+            },
+            "attempt": 2,
+        },
     )
 
     result = _invoke(
@@ -972,11 +997,38 @@ def test_cli_displays_structured_readio_stage_errors(
 
     assert result.exit_code == 1
     assert "Error (render-stage failure)" in result.output
+    assert "Engine returned invalid rendered speech:" in result.output
     assert "Stage: render" in result.output
     assert "Package: voicerender" in result.output
-    assert "Selector: chapter-2" in result.output
-    assert "Code: engine_unavailable" in result.output
-
+    assert "Selector: speech 29" in result.output
+    assert "Code: stage_failed" in result.output
+    assert "Specialist code: synthesis.backend_error" in result.output
+    assert "Error type: EngineBackendError" in result.output
+    assert (
+        "Specialist message: The synthesis backend rejected rendered audio."
+        in result.output
+    )
+    assert "Engine: kokoro" in result.output
+    assert "Speech: 29" in result.output
+    assert "Speech ID: speech-29" in result.output
+    assert "Chapter: 10" in result.output
+    assert "Chapter ID: chapter-10" in result.output
+    assert f"Diagnostics: {diagnostics}" in result.output
+    assert "Root cause type: ValueError" in result.output
+    assert "Root cause: PCM peak exceeds 1.0." in result.output
+    assert f"Saved setup remains available in {project}." in result.output
+    assert f"Intent: {project / 'render.readio.toml'}" in result.output
+    assert f"Profile: {project / 'narrator.renderprofile.toml'}" in result.output
+    assert (
+        "Resolve the renderer issue, then rerun the same convert command."
+        in result.output
+    )
+    assert 'Details: {"attempt": 2}' in result.output
+    assert "specialist_code" not in result.output
+    assert "saved_setup" not in result.output
+    assert "render_diagnostics" not in result.output
+    assert "reused" not in result.output
+    assert "Error (workflow preflight failure)" not in result.output
 
 def test_interactive_setup_confirms_derived_language_and_filters_discovery(
     monkeypatch, tmp_path: Path
@@ -1934,6 +1986,8 @@ def test_convert_passes_chapter_context_and_completion_elapsed(
     assert len(progress.chapters) == 4
     assert progress.chapters[1].title == "Arrival"
     assert progress.selected_chapters == "2-4"
+    if live_progress:
+        assert progress.workflow is not None
     assert progress.close_calls == [True]
     assert "Elapsed: 02:05" in output.getvalue()
 

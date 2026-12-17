@@ -134,6 +134,32 @@ def _is_expected_error(error: Exception) -> bool:
     return isinstance(error, (ApplicationError, ValueError, OSError, ImportError))
 
 
+_WORKFLOW_FAILURE_DETAIL_LABELS = (
+    ("specialist_code", "Specialist code"),
+    ("specialist_error_type", "Error type"),
+    ("specialist_error_message", "Specialist message"),
+    ("error_engine", "Engine"),
+    ("error_segment_number", "Speech"),
+    ("error_segment_id", "Speech ID"),
+    ("chapter_source_number", "Chapter"),
+    ("chapter_id", "Chapter ID"),
+    ("render_diagnostics", "Diagnostics"),
+    ("error_root_cause_type", "Root cause type"),
+    ("error_root_cause_message", "Root cause"),
+)
+
+
+def _workflow_failure_summary(
+    failure: WorkflowFailureError,
+) -> tuple[tuple[str, object], ...]:
+    summary = []
+    for key, label in _WORKFLOW_FAILURE_DETAIL_LABELS:
+        value = failure.details.get(key)
+        if value is not None and value != "":
+            summary.append((label, value))
+    return tuple(summary)
+
+
 def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
     try:
         return action()
@@ -158,6 +184,15 @@ def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
             ):
                 if value:
                     typer.echo(f"{label}: {value}", err=True)
+            specialist_summary = _workflow_failure_summary(expected)
+            for label, value in specialist_summary:
+                typer.echo(f"{label}: {value}", err=True)
+            specialist_labels = {label for label, _ in specialist_summary}
+            presented_fields = {
+                key
+                for key, label in _WORKFLOW_FAILURE_DETAIL_LABELS
+                if label in specialist_labels
+            }
             saved_setup = expected.details.get("saved_setup")
             if isinstance(saved_setup, Mapping):
                 project = saved_setup.get("project")
@@ -172,22 +207,35 @@ def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
                     typer.echo(f"  Intent: {intent}", err=True)
                 if profile:
                     typer.echo(f"  Profile: {profile}", err=True)
-                if expected.category == "output collision":
-                    typer.echo(
-                        "Pass --replace-output only when replacing the "
-                        "existing M4B is intentional.",
-                        err=True,
-                    )
-                else:
-                    typer.echo(
-                        "Resolve the issue, then rerun the same convert command.",
-                        err=True,
-                    )
-            if expected.details:
+            if expected.category == "output collision":
                 typer.echo(
-                    json.dumps(expected.details, ensure_ascii=False, default=str),
+                    "Pass --replace-output only when replacing the "
+                    "existing M4B is intentional.",
                     err=True,
                 )
+            elif expected.category == "render-stage failure":
+                typer.echo(
+                    "Resolve the renderer issue, then rerun the same "
+                    "convert command.",
+                    err=True,
+                )
+            elif isinstance(saved_setup, Mapping):
+                typer.echo(
+                    "Resolve the issue, then rerun the same convert command.",
+                    err=True,
+                )
+            remaining_details = {
+                key: value
+                for key, value in expected.details.items()
+                if key != "saved_setup" and key not in presented_fields
+            }
+            if remaining_details:
+                details_json = json.dumps(
+                    remaining_details,
+                    ensure_ascii=False,
+                    default=str,
+                )
+                typer.echo(f"Details: {details_json}", err=True)
             typer.echo("Use --debug for a traceback.", err=True)
         else:
             typer.echo(f"Error: {expected}", err=True)
@@ -1076,6 +1124,7 @@ def convert(
             else LiveReadioProgress(
                 chapters=preparation.inspection.chapters,
                 selected_chapters=resolved.request.chapters,
+                workflow=preflight.workflow,
             )
             if interaction.live_progress
             else LineReadioProgress(

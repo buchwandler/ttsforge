@@ -924,14 +924,27 @@ def test_inspect_and_render_map_public_gateway_results() -> None:
 
 
 def test_normalize_workflow_error_retains_public_stage_context() -> None:
+    details = {
+        "specialist_code": "synthesis.backend_error",
+        "specialist_error_type": "EngineBackendError",
+        "specialist_error_message": "The synthesis backend rejected rendered audio.",
+        "error_engine": "kokoro",
+        "error_segment_number": 29,
+        "error_segment_id": "speech-29",
+        "chapter_source_number": 10,
+        "chapter_id": "chapter-10",
+        "render_diagnostics": "/tmp/render-diagnostics.json",
+        "error_root_cause_type": "ValueError",
+        "error_root_cause_message": "PCM peak exceeds 1.0.",
+    }
     error = WorkflowStageError(
         "render",
-        "The engine runtime is unavailable.",
+        "Engine returned invalid rendered speech.",
         package="voicerender",
-        selector="chapter-2",
-        code="engine_unavailable",
-        cause=RuntimeError("missing runtime"),
-        details={"retryable": True},
+        selector="speech 29",
+        code="stage_failed",
+        cause=RuntimeError("invalid sample"),
+        details=details,
     )
 
     normalized = backend_module.normalize_readio_error(error)
@@ -940,10 +953,9 @@ def test_normalize_workflow_error_retains_public_stage_context() -> None:
     assert normalized.category == "render-stage failure"
     assert normalized.stage == "render"
     assert normalized.package == "voicerender"
-    assert normalized.selector == "chapter-2"
-    assert normalized.code == "engine_unavailable"
-    assert normalized.details == {"retryable": True}
-
+    assert normalized.selector == "speech 29"
+    assert normalized.code == "stage_failed"
+    assert normalized.details == details
 
 def test_readio_error_codes_map_to_stable_categories() -> None:
     api = backend_module.readio_api
