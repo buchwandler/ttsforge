@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1.7
+FROM python:3.13-slim-bookworm@sha256:2250ab58be81eeb3fc8bf1aed26c0cf3f3067a82646d2d769e032613e7432d7f AS runtime-base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HOME=/home/ttsforge
+
+# hadolint ignore=DL3008
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+    && printf '%s\n' \
+        'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20261220T000000Z bookworm main' \
+        'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20261220T000000Z bookworm-security main' \
+        > /etc/apt/sources.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 ttsforge \
+    && useradd --system --uid 10001 --gid 10001 --home-dir /home/ttsforge --create-home ttsforge \
+    && install -d -o 10001 -g 10001 /work /models /cache
+
+FROM runtime-base AS build
+WORKDIR /src
+COPY pyproject.toml uv.lock README.md LICENSE ./
+COPY ttsforge/ ./ttsforge/
+RUN python -m venv /opt/build-tools \
+    && /opt/build-tools/bin/python -m pip install --no-cache-dir uv==0.11.21
+ENV UV_PROJECT_ENVIRONMENT=/opt/ttsforge/.venv
+RUN /opt/build-tools/bin/uv sync --locked --no-dev --no-editable
+
+FROM runtime-base AS final
+RUN python -m pip uninstall --yes pip
+COPY --from=build --chown=10001:10001 /opt/ttsforge/.venv /opt/ttsforge/.venv
+ENV PATH=/opt/ttsforge/.venv/bin:${PATH} \
+    XDG_CACHE_HOME=/cache
+WORKDIR /work
+USER 10001:10001
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["ttsforge"]
+CMD ["worker", "--protocol", "jsonl"]

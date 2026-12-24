@@ -231,11 +231,30 @@ Wildcard origins are rejected. The command also accepts `--state-dir`, `--log-le
 and `--debug`. `python -m ttsforge.server` provides the same options and launcher. See
 the [server guide](server.md) and [Studio API reference](studio-api.md).
 
+## `runtime` and `worker`
+
+Inspect the installed runtime and start the machine-facing JSONL worker:
+
+```bash
+ttsforge runtime status --json
+ttsforge runtime doctor --json
+ttsforge runtime capabilities --json
+ttsforge runtime verify --lock PATH --json
+ttsforge worker --protocol jsonl
+```
+
+The runtime CLI currently provides `status`, `doctor`, `capabilities`, and `verify`. It
+does not expose plan, lock, sync, or rollback commands. The worker uses stdin/stdout and
+does not start an HTTP listener. See
+[Runtime and worker protocol](runtime-worker-protocol.md) for schemas, frames, mutation
+authorization, image limits, and Hub integration.
+
 ## Removed commands
 
 The TTSForge 0.5 CLI focuses on `convert`, `narration`, `preview`, `metadata`,
 `chapters`, `check`, `list`, `info`, `status`, `engines`, `targets`, `voices`, and
-optional `serve`. Earlier commands such as `plan`, `config`, `models`, `formats`,
-`doctor`, and `ssmd` are not registered in this workflow. The former backend-specific
-`read`, `sample`, `demo`, `download`, and `phonemes` commands are also removed. See the
+optional `serve`. Earlier root-level commands such as `plan`, `config`, `models`,
+`formats`, `doctor`, and `ssmd` are not registered. Runtime diagnostics are exposed
+under `ttsforge runtime`. The former backend-specific `read`, `sample`, `demo`,
+`download`, and `phonemes` commands are also removed. See the
 [migration guide](migration-readio.md).

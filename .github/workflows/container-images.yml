@@ -1,0 +1,97 @@
+name: Container image verification
+
+on:
+  pull_request:
+    paths:
+      - ".dockerignore"
+      - ".github/workflows/container-images.yml"
+      - "images/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "ttsforge/**"
+  push:
+    branches: [main]
+    paths:
+      - ".dockerignore"
+      - ".github/workflows/container-images.yml"
+      - "images/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "ttsforge/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: cpu
+            dockerfile: images/Dockerfile.cpu
+          - variant: cuda
+            dockerfile: images/Dockerfile.cuda
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build pinned image and request SBOM/provenance
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          tags: ttsforge-worker:${{ matrix.variant }}-ci
+          push: false
+          load: true
+          sbom: true
+          provenance: mode=max
+      - name: Scan image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: ttsforge-worker:${{ matrix.variant }}-ci
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: json
+          output: trivy-results.json
+          exit-code: "1"
+      - name: Smoke-test unprivileged JSONL worker
+        env:
+          IMAGE: ttsforge-worker:${{ matrix.variant }}-ci
+        run: |
+          test "$(docker run --rm --entrypoint sh "$IMAGE" -c 'id -u')" = "10001"
+          docker run --rm --entrypoint ffprobe "$IMAGE" -version >/dev/null
+          docker run --rm --entrypoint ffmpeg "$IMAGE" -version >/dev/null
+          printf '%s\n' '{"v":1,"type":"request","id":"smoke","method":"hello","params":{"supported_versions":[1]}}' \
+            | docker run --rm -i "$IMAGE" > worker-response.jsonl
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          frames = [json.loads(line) for line in Path("worker-response.jsonl").read_text().splitlines()]
+          assert len(frames) == 1
+          frame = frames[0]
+          assert frame["type"] == "response"
+          assert frame["id"] == "smoke"
+          assert frame["result"]["version"] == 1
+          PY
+      - name: Write build metadata
+        if: always()
+        env:
+          BUILD_METADATA: ${{ steps.build.outputs.metadata }}
+        run: printf '%s\n' "$BUILD_METADATA" > image-metadata.json
+      - name: Retain image verification metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: image-verification-${{ matrix.variant }}
+          path: |
+            image-metadata.json
+            trivy-results.json
+          if-no-files-found: warn
+          retention-days: 14

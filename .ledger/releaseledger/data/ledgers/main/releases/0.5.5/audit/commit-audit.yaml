@@ -1,0 +1,47 @@
+schema_version: 1
+object_type: commit_audit_sheet
+versioning:
+  schema_version: 1
+  revision: 3
+release_version: 0.5.5
+git_base_ref: v0.5.4
+git_base_sha: d3f0e103e9b2b013fbcd0854023a32b8b3151e21
+git_head_ref: HEAD
+git_head_sha: fe64c7909bfde86925fc91054d79053cbb7147d1
+git_range: d3f0e103e9b2b013fbcd0854023a32b8b3151e21..fe64c7909bfde86925fc91054d79053cbb7147d1
+commit_count: 1
+rows:
+  - sha: fe64c7909bfde86925fc91054d79053cbb7147d1
+    source_ref: git:fe64c7909bfde86925fc91054d79053cbb7147d1
+    short_sha: fe64c79
+    changed_paths:
+      - tests/test_application_events.py
+      - tests/test_cli_app.py
+      - tests/test_readio_backend.py
+      - tests/test_readio_progress.py
+      - ttsforge/application/events.py
+      - ttsforge/cli/app.py
+      - ttsforge/cli/progress.py
+    stats:
+      files_changed: 7
+      insertions: 792
+      deletions: 160
+    inspected: true
+    inspected_paths:
+      - tests/test_application_events.py
+      - tests/test_cli_app.py
+      - tests/test_readio_backend.py
+      - tests/test_readio_progress.py
+      - ttsforge/application/events.py
+      - ttsforge/cli/app.py
+      - ttsforge/cli/progress.py
+    observed_behavior:
+      CLI progress shows workflow stage and chapter context with validated counters,
+      freezes on render failure, and conversion errors expose specialist, engine,
+      speech, chapter, diagnostics, and root-cause details.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: failure rendering"
+    target_entry_id: entry-0001
+    notes: Public CLI progress and failure diagnostics

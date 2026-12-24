@@ -10,7 +10,16 @@ services with the CLI without making the HTTP server depend on CLI code. The ver
 OpenAPI 3.1 contract is checked in as [openapi-v1.json](api/openapi-v1.json). Runtime
 Swagger UI and ReDoc are disabled. `GET /openapi.json` still serves the runtime schema
 publicly as contract metadata. The checked-in, versioned copy is used for Studio tooling
-and source documentation.
+and source documentation. Version numbers and tool paths in the response examples are
+illustrative snapshots, not current minimums or a support matrix. See
+[installation](installation.md) for the current package constraints.
+
+## Separate machine worker
+
+The JSONL worker is a separate stdio interface, not an `/api/v1` route, and is not
+included in the Studio OpenAPI schema. The local HTTP API remains a loopback-only Studio
+contract. Use [Runtime and worker protocol](runtime-worker-protocol.md) for worker
+bootstrap and Hub handoff; do not expose the local-file API to remote clients.
 
 ## Authentication and errors
 
@@ -194,11 +203,11 @@ paths.
 
 Poll with `GET /api/v1/resources/model-operations/{operation_id}`. Operations move
 through `queued`, `running`, and either `completed` or `failed`. The server uses one
-worker to serialize model operations. Readio 0.6.9 exposes no operation progress
-callback, so `current`, `total`, and `message` remain `null`; no percentage is
-synthesized. Model operation cancellation is not supported. Operation records are
-process-local and are lost on restart; query inventory or status to recover the
-authoritative model state.
+worker to serialize model operations. The current TTSForge adapter exposes no
+model-operation progress callback, so `current`, `total`, and `message` remain `null`;
+no percentage is synthesized. Model operation cancellation is not supported. Operation
+records are process-local and are lost on restart; query inventory or status to recover
+the authoritative model state.
 
 Install, update, and remove return HTTP 409 with code `resource_operation_conflict`
 while an audiobook job is queued, preparing, running, or cancelling. Inventory and

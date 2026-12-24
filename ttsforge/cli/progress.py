@@ -336,6 +336,7 @@ class _FailureSpinnerColumn(SpinnerColumn):
             return Text("✓", style="green")
         return super().render(task)
 
+
 class _StageEtaColumn(TimeRemainingColumn):
     def __init__(self, eligible: Callable[[], bool]) -> None:
         super().__init__(compact=True)
@@ -345,6 +346,7 @@ class _StageEtaColumn(TimeRemainingColumn):
         if not self._eligible() or task.finished or task.time_remaining is None:
             return Text("")
         return Text.assemble("ETA ", super().render(task))
+
 
 class ProgressRenderer(Protocol):
     def __call__(self, event: ApplicationEvent) -> None: ...
@@ -413,11 +415,15 @@ class LineReadioProgress:
         chapter = _chapter_key(self.state, self._chapter_context)
         chapter_changed = chapter != previous_chapter
         bucket = _progress_bucket(event.current, event.total)
-        lifecycle = event.kind in {
-            "stage.started",
-            "stage.completed",
-            "stage.reused",
-        } or self.state.failed
+        lifecycle = (
+            event.kind
+            in {
+                "stage.started",
+                "stage.completed",
+                "stage.reused",
+            }
+            or self.state.failed
+        )
         bucket_advanced = bucket is not None and (
             self._last_bucket is None or bucket > self._last_bucket
         )
@@ -654,6 +660,7 @@ class LiveReadioProgress:
             self._progress.refresh()
             self._progress.stop()
             self._progress_started = False
+
 
 class RichReadioProgress(LineReadioProgress):
     """Compatibility name for the milestone progress renderer."""

@@ -1,0 +1,660 @@
+schema: documentledger.doc_record.v5
+doc_path: docs/architecture.md
+linked_sources:
+  - ttsforge/audiobook.py
+  - ttsforge/readio_backend.py
+  - ttsforge/server/auth.py
+  - ttsforge/server/job_store.py
+  - ttsforge/server/jobs.py
+  - ttsforge/server/resource_operations.py
+sections:
+  - section_id: md:section:docs/architecture.md::architecture-documentation
+    doc_path: docs/architecture.md
+    heading_path:
+      - Architecture Documentation
+    heading_slug: architecture-documentation
+    line_span:
+      - 8
+      - 11
+    section_hash: 6e8d115551eeedeb145bbefd3ee05c9ed295bcd35a7a27f8756b7f0b8e58b3d2
+    body_hash: 4955104a887068f7cc783e318d7865c1faefe2f178bec7ff513cb29163ca7cca
+    body_length: 76
+    summary: Architecture Documentation
+    text: "# Architecture Documentation
+
+
+      Generated from archledger records. Do not edit this generated file directly."
+    links: []
+  - section_id: md:section:docs/architecture.md::introduction-and-goals
+    doc_path: docs/architecture.md
+    heading_path:
+      - Introduction and Goals
+    heading_slug: introduction-and-goals
+    line_span:
+      - 12
+      - 20
+    section_hash: b521ebb0c3827f0605cc23aaf4c4574b25b302ed787237c9c22882a38588acbc
+    body_hash: ade52211ccb1b7c2c55c0651397c0f54c765260b140f8fa26f3af6e46c0a86f1
+    body_length: 384
+    summary: Introduction and Goals
+    text: "# Introduction and Goals
+
+
+      TTSForge provides an audiobook workflow for EPUB and document users through a CLI
+      and a
+
+      local HTTP API for Studio. It resolves project setup and delegates planning and
+      audio
+
+      rendering to Readio. The supported product interfaces are the CLI and the
+      versioned
+
+      Studio API, not the internal Python services.
+
+
+      Sources: `README.md`, `docs/application-architecture.md`, `docs/studio-api.md`."
+    links: []
+  - section_id: md:section:docs/architecture.md::requirements-overview
+    doc_path: docs/architecture.md
+    heading_path:
+      - Introduction and Goals
+      - Requirements Overview
+    heading_slug: requirements-overview
+    line_span:
+      - 21
+      - 24
+    section_hash: 3be1875ce3a3f50220e0dab229b7ccb0a5618de4393664b5537b8574853f7ad2
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Requirements Overview
+    text: "## Requirements Overview
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::quality-goals
+    doc_path: docs/architecture.md
+    heading_path:
+      - Introduction and Goals
+      - Quality Goals
+    heading_slug: quality-goals
+    line_span:
+      - 25
+      - 28
+    section_hash: c96cb0352c5ea0e1254e2ad2a02ff763696e4b967cb9757a13bcd6f7694bc41a
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Quality Goals
+    text: "## Quality Goals
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::stakeholders
+    doc_path: docs/architecture.md
+    heading_path:
+      - Introduction and Goals
+      - Stakeholders
+    heading_slug: stakeholders
+    line_span:
+      - 29
+      - 32
+    section_hash: 5bf2c464abc0e9d6bb929ccbab059f3fd1ba72adeba8b125affe5918bd7b9f89
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Stakeholders
+    text: "## Stakeholders
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::architecture-constraints
+    doc_path: docs/architecture.md
+    heading_path:
+      - Architecture Constraints
+    heading_slug: architecture-constraints
+    line_span:
+      - 33
+      - 43
+    section_hash: 7863984693b403fc07c04c6e9fbcef8e47ff05c5684d3e7a5d660d685ef897bb
+    body_hash: ff927fba591171bb9b009adf4d6f3c424e9a9b56cfed2eff5a7c667550c4864e
+    body_length: 417
+    summary: Architecture Constraints
+    text: "# Architecture Constraints
+
+
+      The package requires Python 3.10 or later and Readio `>=0.6.11,<0.7`. The base
+
+      installation is provider-neutral; server dependencies are optional. The local
+      server is
+
+      limited to loopback and uses bearer authentication. Readio's public API is the
+
+      production integration boundary.
+
+
+      Sources: `pyproject.toml`, `ttsforge/readio_backend.py`, `docs/server.md`.
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links:
+      - source_id: py:module:ttsforge/readio_backend.py
+        source_path: ttsforge/readio_backend.py
+        coverage: cli-command
+        impact: behavior
+        reason: Evidence documents a CLI command or option.
+        tracked_hashes:
+          signature_hash: 22a8dd3539d91a0c3dfe732f8ab4f35e5f3a883c6903b2428810851dc285a441
+          decorator_hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+          public_contract_hash: ad5e9e601494ce0a0621cd974124376454bd46b4ca04137db9969ad77252629d
+  - section_id: md:section:docs/architecture.md::context-and-scope
+    doc_path: docs/architecture.md
+    heading_path:
+      - Context and Scope
+    heading_slug: context-and-scope
+    line_span:
+      - 44
+      - 52
+    section_hash: 820a9886b6872e4bac663dcdf15add19c271adb1b7f8d98085afe136b4fc8de2
+    body_hash: 9626d9240c11855aa8632d89789de20c6cd4a94a2b9e2f9089cdd7d5d74729ba
+    body_length: 396
+    summary: Context and Scope
+    text: "# Context and Scope
+
+
+      Users interact with the CLI; Studio interacts with the local `/api/v1` HTTP
+      interface.
+
+      TTSForge accesses local source files, project directories, outputs and server
+      state.
+
+      Readio handles workflow execution, persistent intent and profile formats, engine
+
+      integrations, stage reuse and export. TTSForge does not ship a Studio frontend.
+
+
+      Sources: `docs/application-architecture.md`, `docs/server.md`."
+    links: []
+  - section_id: md:section:docs/architecture.md::business-context
+    doc_path: docs/architecture.md
+    heading_path:
+      - Context and Scope
+      - Business Context
+    heading_slug: business-context
+    line_span:
+      - 53
+      - 56
+    section_hash: 192e6f8f23e13bb25a7e3d93211002aa48a30ec4fab5863449c28ecca403029f
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Business Context
+    text: "## Business Context
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::technical-context
+    doc_path: docs/architecture.md
+    heading_path:
+      - Context and Scope
+      - Technical Context
+    heading_slug: technical-context
+    line_span:
+      - 57
+      - 60
+    section_hash: 5b91554f689baf6bcc85dfa374c35a9f3ff4e2dc636eb9ae39236411eb130aa1
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Technical Context
+    text: "## Technical Context
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::solution-strategy
+    doc_path: docs/architecture.md
+    heading_path:
+      - Solution Strategy
+    heading_slug: solution-strategy
+    line_span:
+      - 61
+      - 70
+    section_hash: bb2879c1fe3893c31fa25dc980da75b8fb0572cc758dfbdd1836fa7114d2ae15
+    body_hash: 3388427c02dfd445fcc5b8ec93f288b71767f4e28e98c810318cdaf5b3397d78
+    body_length: 383
+    summary: Solution Strategy
+    text: "# Solution Strategy
+
+
+      Separate frontend-specific presentation and transport from synchronous application
+
+      services. Normalize Readio requests, events, results and errors at one adapter
+      boundary.
+
+      Keep rendering and workflow state owned by Readio. Run long conversions in child
+
+      processes supervised by the local API.
+
+
+      Sources: `ttsforge/application/`, `ttsforge/readio_backend.py`,
+
+      `ttsforge/server/jobs.py`."
+    links:
+      - source_id: py:module:ttsforge/readio_backend.py
+        source_path: ttsforge/readio_backend.py
+        coverage: troubleshooting
+        impact: behavior
+        reason: Evidence appears in troubleshooting or error-contract documentation.
+        tracked_hashes:
+          public_contract_hash: ad5e9e601494ce0a0621cd974124376454bd46b4ca04137db9969ad77252629d
+      - source_id: py:module:ttsforge/server/jobs.py
+        source_path: ttsforge/server/jobs.py
+        coverage: troubleshooting
+        impact: behavior
+        reason: Evidence appears in troubleshooting or error-contract documentation.
+        tracked_hashes:
+          public_contract_hash: bce8316bb1bf997dd81e9a1e58f75c2d616411af4dcc7943684d0d75625cc833
+  - section_id: md:section:docs/architecture.md::strategy-items
+    doc_path: docs/architecture.md
+    heading_path:
+      - Solution Strategy
+      - Strategy Items
+    heading_slug: strategy-items
+    line_span:
+      - 71
+      - 74
+    section_hash: e31c139a95abf895c0a65f82aeed6b073a7cf0e66ea24d13f953476d66233d9e
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Strategy Items
+    text: "## Strategy Items
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::building-block-view
+    doc_path: docs/architecture.md
+    heading_path:
+      - Building Block View
+    heading_slug: building-block-view
+    line_span:
+      - 75
+      - 89
+    section_hash: e82bba900cafabe4bdd34c3d6b66a66d671c2dadea4c025c653b40e9802c8aad
+    body_hash: c946937e11cf745fbd354d4027349a14b5ab8e077dd590a1f65c75ae6e6b7f0f
+    body_length: 735
+    summary: Building Block View
+    text: "# Building Block View\n\n- `ttsforge/cli/`: command handling, interactive\
+      \ setup and terminal presentation.\n- `ttsforge/application/`: shared setup,
+      conversion,\
+      \ catalog, preview, library,\n  narration, quality control and resource services,\
+      \ plus models and errors.\n- `ttsforge/readio_backend.py`: adapter to
+      `readio.api`.\n\
+      - `ttsforge/server/`: FastAPI transport, authentication, request models, job
+      storage\
+      \ and\n  supervision, resource operations and routers.\n- `ttsforge/audiobook.py`\
+      \ and setup helpers: audiobook workflow coordination.\n\nThe CLI and server use\
+      \ application services; the server does not depend on the CLI.
+      See\n`tests/test_import_boundaries.py`\
+      \ and `docs/application-architecture.md`.\n\n<!-- archledger: no accepted records\
+      \ for this section yet -->"
+    links:
+      - source_id: py:module:ttsforge/audiobook.py
+        source_path: ttsforge/audiobook.py
+        coverage: troubleshooting
+        impact: behavior
+        reason: Evidence appears in troubleshooting or error-contract documentation.
+        tracked_hashes:
+          public_contract_hash: 6e9eaafdf870e1b42d5b330b31eaf21e153577dd312d6812d3dc6282a9956b58
+      - source_id: py:module:ttsforge/readio_backend.py
+        source_path: ttsforge/readio_backend.py
+        coverage: troubleshooting
+        impact: behavior
+        reason: Evidence appears in troubleshooting or error-contract documentation.
+        tracked_hashes:
+          public_contract_hash: ad5e9e601494ce0a0621cd974124376454bd46b4ca04137db9969ad77252629d
+  - section_id: md:section:docs/architecture.md::runtime-view
+    doc_path: docs/architecture.md
+    heading_path:
+      - Runtime View
+    heading_slug: runtime-view
+    line_span:
+      - 90
+      - 106
+    section_hash: 168ec632c621e2d87198cf2a8b5fa2887f8f8f7cd333a70b04619e3ae1d8f114
+    body_hash: 9f1c615a8c2c46b7dfd0560efb774259352e1d363886c0de90bde0d1f48f4b2e
+    body_length: 774
+    summary: Runtime View
+    text: "# Runtime View
+
+
+      For a conversion, TTSForge inspects the source, resolves project paths and
+      settings,
+
+      validates setup, persists requested setup and asks Readio for a workflow plan.
+      After
+
+      confirmation, Readio executes the render and supplies progress events. Server
+      preflight
+
+      may provision spaCy, claim an imported source and create an output parent, but
+      does not
+
+      render. A submitted server job runs in an isolated worker process.
+
+
+      Model inventory and lifecycle operations pass through the resource service and
+      Readio.
+
+      The server serializes model operations and restricts mutations while audiobook
+      jobs are
+
+      active.
+
+
+      Sources: `docs/application-architecture.md`, `ttsforge/server/jobs.py`,
+
+      `ttsforge/server/resource_operations.py`.
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links:
+      - source_id: py:module:ttsforge/server/jobs.py
+        source_path: ttsforge/server/jobs.py
+        coverage: workflow
+        impact: behavior
+        reason: Evidence documents a user workflow.
+        tracked_hashes:
+          public_contract_hash: bce8316bb1bf997dd81e9a1e58f75c2d616411af4dcc7943684d0d75625cc833
+      - source_id: py:module:ttsforge/server/resource_operations.py
+        source_path: ttsforge/server/resource_operations.py
+        coverage: workflow
+        impact: behavior
+        reason: Evidence documents a user workflow.
+        tracked_hashes:
+          public_contract_hash: 40cb54c98749fd1f581473b980847b018ff557dad70b868ba535d060d0a6922c
+  - section_id: md:section:docs/architecture.md::deployment-view
+    doc_path: docs/architecture.md
+    heading_path:
+      - Deployment View
+    heading_slug: deployment-view
+    line_span:
+      - 107
+      - 117
+    section_hash: ed30d8fbd482c848e53f0d2790845cc8236c0fff24bede028579c4a7d363c97d
+    body_hash: 04a6d92a3817e34eeab55b826d771d6e516e7a4b5b570687e01672a055f077e8
+    body_length: 455
+    summary: Deployment View
+    text: "# Deployment View
+
+
+      Install the Python package for the CLI. The optional `server` extra installs the
+      HTTP
+
+      stack; `desktop` and `studio` also include Readio document and spaCy extras. The
+      local
+
+      API binds to loopback, normally port 8765, and publishes a readiness record. Its
+      state
+
+      directory holds imported sources and a SQLite job store. Studio is an external
+      client.
+
+
+      Sources: `pyproject.toml`, `docs/server.md`.
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::cross-cutting-concepts
+    doc_path: docs/architecture.md
+    heading_path:
+      - Cross-cutting Concepts
+    heading_slug: cross-cutting-concepts
+    line_span:
+      - 118
+      - 130
+    section_hash: d4e2de90d3712ac95750445bcf934726793573f417349a392446bfe5bcd04d66
+    body_hash: afccba0c0783745c15af45164c669bd5040a492708fafa476d18c97b57440476
+    body_length: 605
+    summary: Cross-cutting Concepts
+    text: "# Cross-cutting Concepts
+
+
+      The HTTP API uses strict transport models and a versioned OpenAPI contract. Except
+      for
+
+      health, `/api/v1` endpoints require a bearer token. Origins are restricted and
+      wildcard
+
+      origins are rejected. Job state and bounded event history are persisted in SQLite;
+
+      queued jobs resume after restart, while interrupted running jobs are marked
+      failed.
+
+      Readio errors and progress events are mapped to application-facing
+      representations.
+
+
+      Sources: `docs/server.md`, `ttsforge/server/auth.py`,
+      `ttsforge/server/job_store.py`,
+
+      `ttsforge/readio_backend.py`.
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links:
+      - source_id: py:module:ttsforge/readio_backend.py
+        source_path: ttsforge/readio_backend.py
+        coverage: troubleshooting
+        impact: behavior
+        reason: Evidence appears in troubleshooting or error-contract documentation.
+        tracked_hashes:
+          public_contract_hash: ad5e9e601494ce0a0621cd974124376454bd46b4ca04137db9969ad77252629d
+      - source_id: py:module:ttsforge/server/auth.py
+        source_path: ttsforge/server/auth.py
+        coverage: troubleshooting
+        impact: behavior
+        reason: Evidence appears in troubleshooting or error-contract documentation.
+        tracked_hashes:
+          public_contract_hash: 44a204800a9eb52f7fe1bb1e2ad8d74d417a784c70828d141c30f5ef1048e8b7
+      - source_id: py:module:ttsforge/server/job_store.py
+        source_path: ttsforge/server/job_store.py
+        coverage: troubleshooting
+        impact: behavior
+        reason: Evidence appears in troubleshooting or error-contract documentation.
+        tracked_hashes:
+          public_contract_hash: 7ad9f561107e81e186ccbbf5cbc0a99c169ea3a4e11b2ce7d121dd76cf046ccb
+  - section_id: md:section:docs/architecture.md::architecture-decisions
+    doc_path: docs/architecture.md
+    heading_path:
+      - Architecture Decisions
+    heading_slug: architecture-decisions
+    line_span:
+      - 131
+      - 142
+    section_hash: 03d673dddc4f8c41203ce2936ca92c6717f2fd13f1f89d25e6055efea8345d02
+    body_hash: dacdff52a1085caa18fa49b01ce5ced13eaccf2c958e0dbbd222d3e9f743391e
+    body_length: 481
+    summary: Architecture Decisions
+    text: "# Architecture Decisions
+
+
+      Observed architectural choices include using Readio's public API as the sole
+      integration
+
+      seam, sharing application services between CLI and server, keeping HTTP
+      dependencies
+
+      optional, and isolating server conversion jobs in child processes. These are
+
+      descriptions of the current implementation, not historical decision records.
+
+
+      Sources: `docs/application-architecture.md`, `pyproject.toml`,
+
+      `ttsforge/server/jobs.py`.
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links:
+      - source_id: py:module:ttsforge/server/jobs.py
+        source_path: ttsforge/server/jobs.py
+        coverage: cli-command
+        impact: behavior
+        reason: Evidence documents a CLI command or option.
+        tracked_hashes:
+          signature_hash: 4e8b2ff4f017290722932392c9f37677f5fad3450b13a47774073965242b9f2e
+          decorator_hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+          public_contract_hash: bce8316bb1bf997dd81e9a1e58f75c2d616411af4dcc7943684d0d75625cc833
+  - section_id: md:section:docs/architecture.md::quality-requirements
+    doc_path: docs/architecture.md
+    heading_path:
+      - Quality Requirements
+    heading_slug: quality-requirements
+    line_span:
+      - 143
+      - 152
+    section_hash: 120dabbfe4339197a00f354a9423c31439bfd91294d63b70f2d834242472fd07
+    body_hash: 7a7316959a04b3293678f671e794e7a9976b96e8f8a2c97ed80924aace7ed8f1
+    body_length: 468
+    summary: Quality Requirements
+    text: "# Quality Requirements
+
+
+      The repository checks the API contract, dependency and import boundaries,
+      packaging,
+
+      conversion workflows, server authentication and job handling with pytest.
+      Documentation
+
+      builds and CI configuration provide additional checks. These tests are evidence of
+
+      intended behavior, not quantitative performance targets.
+
+
+      Sources: `tests/test_import_boundaries.py`, `tests/test_server_contract.py`,
+
+      `tests/test_server_jobs.py`, `tests/test_packaging.py`, `.github/workflows/`."
+    links: []
+  - section_id: md:section:docs/architecture.md::quality-requirements-overview
+    doc_path: docs/architecture.md
+    heading_path:
+      - Quality Requirements
+      - Quality Requirements Overview
+    heading_slug: quality-requirements-overview
+    line_span:
+      - 153
+      - 156
+    section_hash: e4fcba446f1815baef2891cdcd035305de881546ee296ca1f1e16acaa478cd6e
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Quality Requirements Overview
+    text: "## Quality Requirements Overview
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::quality-scenarios
+    doc_path: docs/architecture.md
+    heading_path:
+      - Quality Requirements
+      - Quality Scenarios
+    heading_slug: quality-scenarios
+    line_span:
+      - 157
+      - 160
+    section_hash: 5918e1b96bf6890315337575fcda0c066866631fa21b35d215e3de0a6ee771c7
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Quality Scenarios
+    text: "## Quality Scenarios
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::risks-and-technical-debt
+    doc_path: docs/architecture.md
+    heading_path:
+      - Risks and Technical Debt
+    heading_slug: risks-and-technical-debt
+    line_span:
+      - 161
+      - 170
+    section_hash: 2de62ed1c60a0c855ebb51dc15529d7d4f525c552dacea659ea24b5a2a35867c
+    body_hash: a8ce8dcec4132663758fd36aeca3c69bed7ce99cff5e1eb47dd1e7309eb5be10
+    body_length: 473
+    summary: Risks and Technical Debt
+    text: "# Risks and Technical Debt
+
+
+      The application depends on the bounded Readio API version and its workflow and
+      model
+
+      semantics. The local API can access local files, so exposure beyond the intended
+
+      loopback boundary would increase risk. Model operation history is process-local
+      and is
+
+      lost on restart; interrupted conversion jobs require a retry. These are
+      operational
+
+      constraints rather than an exhaustive risk assessment.
+
+
+      Sources: `pyproject.toml`, `docs/server.md`, `docs/application-architecture.md`."
+    links: []
+  - section_id: md:section:docs/architecture.md::risk-overview
+    doc_path: docs/architecture.md
+    heading_path:
+      - Risks and Technical Debt
+      - Risk Overview
+    heading_slug: risk-overview
+    line_span:
+      - 171
+      - 174
+    section_hash: b63ad8bc76454d7710f7779bd73eff44171dc04156e15276a7a483c8dd40e1f1
+    body_hash: add108b1246e78a1fdef02b81c9ca118893083f4cfb871fd38de13db73eab94d
+    body_length: 61
+    summary: Risk Overview
+    text: "## Risk Overview
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+  - section_id: md:section:docs/architecture.md::glossary
+    doc_path: docs/architecture.md
+    heading_path:
+      - Glossary
+    heading_slug: glossary
+    line_span:
+      - 175
+      - 185
+    section_hash: 7a1d589db8ad1adaa2a0d0b5ae0dbf5d2176902afbfd812579941a5576c2f577
+    body_hash: 037a99505037c477794969d00ba8a03988164a4d6d5d39d7f34a1ed61d19e870
+    body_length: 474
+    summary: Glossary
+    text: "# Glossary
+
+
+      - **Readio**: dependency responsible for workflow planning and rendering.
+
+      - **Project**: directory containing persistent audiobook setup and related state.
+
+      - **Preflight**: setup and workflow preparation before rendering.
+
+      - **Studio**: external client of the local HTTP API.
+
+      - **SSMD**: speech-oriented Markdown used in a persistent project bundle.
+
+
+      Sources: `docs/index.md`, `docs/application-architecture.md`.
+
+
+      <!-- archledger: no accepted records for this section yet -->"
+    links: []
+last_fresh_scan_version: 0
+last_fresh_hash: ""
+notes: ""
+coverage_resolution: null
+version: 30

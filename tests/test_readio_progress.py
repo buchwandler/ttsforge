@@ -302,6 +302,7 @@ def test_live_renderer_tracks_workflow_and_stage_clocks() -> None:
     assert "total" in output.getvalue()
     assert "stage" in output.getvalue()
 
+
 def test_live_description_shows_stage_ordinal_and_explicit_chapter() -> None:
     chapters = tuple(
         BookChapterView(number, f"Chapter {number}", f"c{number}")

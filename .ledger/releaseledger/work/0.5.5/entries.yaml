@@ -1,0 +1,32 @@
+schema: releaseledger.entry-batch.v1
+operation: create
+schema_version: 1
+object_type: release_entry_batch
+release_version: 0.5.5
+git_base_ref: d3f0e103e9b2b013fbcd0854023a32b8b3151e21
+git_base_sha: d3f0e103e9b2b013fbcd0854023a32b8b3151e21
+git_head_ref: fe64c7909bfde86925fc91054d79053cbb7147d1
+git_head_sha: fe64c7909bfde86925fc91054d79053cbb7147d1
+git_object_format: sha1
+include_merges: nontrivial
+entries:
+  - kind: changed
+    summary:
+      Improved live conversion progress reporting and renderer failure diagnostics
+    status: accepted
+    source_refs:
+      - git:fe64c7909bfde86925fc91054d79053cbb7147d1
+    paths:
+      - tests/test_application_events.py
+      - tests/test_cli_app.py
+      - tests/test_readio_backend.py
+      - tests/test_readio_progress.py
+      - ttsforge/application/events.py
+      - ttsforge/cli/app.py
+      - ttsforge/cli/progress.py
+    sources:
+      - git:fe64c7909bfde86925fc91054d79053cbb7147d1
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"

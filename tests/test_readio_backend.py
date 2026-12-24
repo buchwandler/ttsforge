@@ -22,7 +22,9 @@ from ttsforge.application.models import (
     AudiobookMetadata,
     AudiobookRequest,
     ProjectPaths,
+    WorkflowArtifactView,
 )
+from ttsforge.application.serialization import json_value
 from ttsforge.readio_backend import ReadioBackend, create_readio
 
 
@@ -810,6 +812,24 @@ def test_inspect_and_render_map_public_gateway_results() -> None:
         suggested_action="Install the selected engine runtime.",
     )
     step = SimpleNamespace(
+        inputs=(
+            SimpleNamespace(
+                kind="source",
+                owner="readio",
+                path=Path("book.epub"),
+                identity="source-id",
+                state="complete",
+            ),
+        ),
+        outputs=(
+            SimpleNamespace(
+                kind="rendered_audio",
+                owner="voicerender",
+                path=Path("book.ssmd-bundle/render.wav"),
+                identity="render-id",
+                state="complete",
+            ),
+        ),
         stage="render",
         package="voicerender",
         action="blocked",
@@ -887,6 +907,31 @@ def test_inspect_and_render_map_public_gateway_results() -> None:
     )
 
     workflow = backend.inspect(request)
+    assert workflow.steps[0].inputs == (
+        WorkflowArtifactView(
+            kind="source",
+            owner="readio",
+            path=Path("book.epub"),
+            identity="source-id",
+            state="complete",
+        ),
+    )
+    assert workflow.steps[0].outputs == (
+        WorkflowArtifactView(
+            kind="rendered_audio",
+            owner="voicerender",
+            path=Path("book.ssmd-bundle/render.wav"),
+            identity="render-id",
+            state="complete",
+        ),
+    )
+    serialized = json_value(workflow)
+    assert isinstance(serialized, dict)
+    serialized_steps = serialized["steps"]
+    assert isinstance(serialized_steps, list)
+    assert isinstance(serialized_steps[0], dict)
+    assert "inputs" not in serialized_steps[0]
+    assert "outputs" not in serialized_steps[0]
     conversion = backend.render(request, on_progress=events.append)
 
     assert workflow.steps[0].stage == "render"
@@ -956,6 +1001,7 @@ def test_normalize_workflow_error_retains_public_stage_context() -> None:
     assert normalized.selector == "speech 29"
     assert normalized.code == "stage_failed"
     assert normalized.details == details
+
 
 def test_readio_error_codes_map_to_stable_categories() -> None:
     api = backend_module.readio_api

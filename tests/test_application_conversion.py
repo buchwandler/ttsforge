@@ -196,6 +196,21 @@ def test_prepare_uses_noninteractive_setup_and_orders_shared_finalization(
     assert prepared.spacy_model is not None and prepared.spacy_model.installed
 
 
+def test_inspect_completion_requeries_readio_workflow_inspection(
+    tmp_path: Path,
+) -> None:
+    backend = FakeBackend()
+    coordinator, _ = _coordinator(backend)
+    prepared = coordinator.prepare(
+        _request(tmp_path / "book.epub", spacy="off"), InputOverrides()
+    )
+
+    completion = coordinator.inspect_completion(prepared)
+
+    assert backend.calls.count("preflight") == 2
+    assert completion.setup is prepared.resolved
+
+
 def test_off_and_auto_spacy_do_not_inspect_or_provision_models(tmp_path: Path) -> None:
     for tier in ("off", "auto"):
         backend = FakeBackend()

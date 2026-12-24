@@ -24,6 +24,7 @@ from .application.models import (
     ProjectPaths,
     SpacyModelView,
     StageExecutionView,
+    WorkflowArtifactView,
     WorkflowBlockerView,
     WorkflowPlanView,
     WorkflowStepView,
@@ -734,6 +735,34 @@ class ReadioBackend:
                             suggested_action=blocker.suggested_action,
                         )
                         for blocker in step.blockers
+                    ),
+                    inputs=tuple(
+                        WorkflowArtifactView(
+                            kind=artifact.kind,
+                            owner=artifact.owner,
+                            path=artifact.path,
+                            identity=artifact.identity,
+                            state=(
+                                _value(artifact.state)
+                                if artifact.state is not None
+                                else None
+                            ),
+                        )
+                        for artifact in step.inputs
+                    ),
+                    outputs=tuple(
+                        WorkflowArtifactView(
+                            kind=artifact.kind,
+                            owner=artifact.owner,
+                            path=artifact.path,
+                            identity=artifact.identity,
+                            state=(
+                                _value(artifact.state)
+                                if artifact.state is not None
+                                else None
+                            ),
+                        )
+                        for artifact in step.outputs
                     ),
                 )
                 for step in plan.steps

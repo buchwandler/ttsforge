@@ -31,7 +31,9 @@ def json_value(value: object) -> JsonValue:
         return value.as_posix()
     if is_dataclass(value) and not isinstance(value, type):
         return {
-            item.name: json_value(getattr(value, item.name)) for item in fields(value)
+            item.name: json_value(getattr(value, item.name))
+            for item in fields(value)
+            if not item.metadata.get("json_exclude", False)
         }
     if isinstance(value, Mapping):
         result: dict[str, JsonValue] = {}

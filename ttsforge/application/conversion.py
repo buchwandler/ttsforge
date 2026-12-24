@@ -94,6 +94,10 @@ class ConversionCoordinator:
         """Render a previously prepared conversion."""
         return self._audiobook.render(prepared.resolved, on_progress=on_progress)
 
+    def inspect_completion(self, prepared: PreparedConversion) -> PreflightView:
+        """Reinspect Readio's public workflow plan after rendering."""
+        return self._audiobook.preflight(prepared.resolved)
+
     def _prepare_spacy(
         self,
         request: AudiobookRequest,

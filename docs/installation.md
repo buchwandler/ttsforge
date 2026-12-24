@@ -81,7 +81,9 @@ ttsforge targets --engine ENGINE
 
 `engines` reports the engines exposed by Readio. `targets` lists the runnable targets
 for one engine. Availability depends on the installed Readio integrations and local
-environment.
+environment. The runtime diagnostic commands, JSONL worker, container build definitions,
+and their unsupported portability and hardware boundaries are documented in
+[Runtime and worker protocol](runtime-worker-protocol.md).
 
 For a real workflow, inspect and convert an EPUB:
 

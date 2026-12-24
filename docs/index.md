@@ -18,6 +18,7 @@ provider-neutral; engine integrations are installed separately. See
 :caption: User Guide
 
 installation
+runtime-worker-protocol
 migration-readio
 Historical migration notes <migration-v0.4>
 quickstart
@@ -30,6 +31,7 @@ ssmd
 filename_templates
 testing
 architecture
+adr/0001-runtime-and-worker-protocol-audit
 application-architecture
 changelog
 Documentation sources <README>

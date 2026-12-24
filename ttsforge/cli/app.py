@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import signal
+import sys
 import traceback
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
@@ -44,6 +45,7 @@ from ..application.preview import PreviewApplicationService, PreviewRequest
 from ..application.qc import QcApplicationService
 from ..application.service import AudiobookApplicationService
 from ..application.speech_profiles import discover_speech_replacement_profiles
+from ..runtime import runtime_doctor, runtime_status, verify_runtime
 from .catalog import (
     CatalogChoiceView,
     TargetChoiceView,
@@ -110,6 +112,8 @@ app.add_typer(chapters_app, name="chapters")
 app.add_typer(metadata_app, name="metadata")
 projects_app = typer.Typer(add_completion=False, no_args_is_help=True)
 app.add_typer(projects_app, name="projects")
+runtime_app = typer.Typer(add_completion=False, no_args_is_help=True)
+app.add_typer(runtime_app, name="runtime")
 
 
 @app.callback()
@@ -215,8 +219,7 @@ def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
                 )
             elif expected.category == "render-stage failure":
                 typer.echo(
-                    "Resolve the renderer issue, then rerun the same "
-                    "convert command.",
+                    "Resolve the renderer issue, then rerun the same convert command.",
                     err=True,
                 )
             elif isinstance(saved_setup, Mapping):
@@ -254,6 +257,146 @@ def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
 
 def _json_dump(payload: object) -> None:
     typer.echo(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
+
+
+@app.command("worker")
+def worker_command(
+    protocol: Annotated[
+        str,
+        typer.Option("--protocol", help="Worker transport protocol (jsonl)."),
+    ] = "jsonl",
+) -> None:
+    """Run the machine-facing worker transport."""
+    if protocol != "jsonl":
+        raise typer.BadParameter("only the jsonl protocol is supported")
+    from ..worker.application import run_application_method
+    from ..worker.server import serve_jsonl_worker
+    from ..worker.transport import reserve_protocol_stdout
+
+    with reserve_protocol_stdout() as protocol_stream:
+        result = serve_jsonl_worker(
+            sys.stdin.buffer,
+            protocol_stream,
+            sys.stderr,
+            workflow_runner=run_application_method,
+        )
+    if result != 0:
+        raise typer.Exit(code=result)
+
+
+@runtime_app.command("status")
+def runtime_status_command(
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    inventory = runtime_status()
+    if json_mode:
+        _json_dump(inventory)
+        return
+    python = cast(dict[str, object], inventory["python"])
+    host = cast(dict[str, object], inventory["platform"])
+    _output.print(
+        f"Python {python['version']} ({python['implementation']}) on "
+        f"{host['os']}/{host['arch']}"
+    )
+    _output.print(f"Runtime fingerprint: {inventory['runtime_fingerprint']}")
+    for name, tool in cast(dict[str, dict[str, object]], inventory["tools"]).items():
+        status = tool.get("version") or "unavailable"
+        _output.print(f"{name}: {status}")
+    _output.print("Hardware and portability claims are not certified.")
+
+
+@runtime_app.command("doctor")
+def runtime_doctor_command(
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    report = runtime_doctor()
+    if json_mode:
+        _json_dump(report)
+    else:
+        _output.print(
+            "Local runtime prerequisites are "
+            f"{'ready' if report['ready'] else 'not ready'}."
+        )
+        for check in cast(list[dict[str, object]], report["checks"]):
+            _output.print(f"{check['status']}: {check['message']}")
+            if check["remediation"]:
+                _output.print(f"  Remediation: {check['remediation']}")
+    if report["ready"] is not True:
+        raise typer.Exit(code=1)
+
+
+@runtime_app.command("capabilities")
+def runtime_capabilities_command(
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    try:
+        _, application = _service()
+        capabilities = application.capabilities()
+    except (ApplicationError, ImportError, OSError) as error:
+        failure = {
+            "schema": "ttsforge-runtime-capabilities",
+            "version": 1,
+            "error": {"type": type(error).__name__, "message": str(error)},
+            "hardware_support_certified": False,
+        }
+        if json_mode:
+            _json_dump(failure)
+        else:
+            _output.print(f"Capability discovery failed: {error}")
+        raise typer.Exit(code=1) from error
+    report = {
+        "schema": "ttsforge-runtime-capabilities",
+        "version": 1,
+        "runtime": runtime_status(),
+        "audiobook": asdict(capabilities),
+        "model_inventory": {
+            "performed": False,
+            "reason": "Capability discovery does not load or enumerate model assets.",
+        },
+        "hardware_support_certified": False,
+    }
+    if json_mode:
+        _json_dump(report)
+        return
+    _output.print("Available audiobook capabilities:")
+    for name, available in asdict(capabilities).items():
+        _output.print(f"{name}: {available}")
+    _output.print("Hardware support is observational and not certified.")
+
+
+@runtime_app.command("verify")
+def runtime_verify_command(
+    lock: Annotated[Path | None, typer.Option("--lock")] = None,
+    smoke_test: Annotated[bool, typer.Option("--smoke-test")] = False,
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    try:
+        report = verify_runtime(lock, smoke_test=smoke_test)
+    except (OSError, ValueError) as error:
+        failure = {
+            "schema": "ttsforge-runtime-verification",
+            "version": 1,
+            "mode": "locked" if lock is not None else "observed-only",
+            "verified": False,
+            "error": {"type": type(error).__name__, "message": str(error)},
+            "checks": [],
+        }
+        if json_mode:
+            _json_dump(failure)
+        else:
+            _output.print(f"Runtime verification failed: {error}")
+        raise typer.Exit(code=1) from error
+    if json_mode:
+        _json_dump(report)
+    else:
+        _output.print(
+            f"Runtime verification {'passed' if report['verified'] else 'failed'} "
+            f"({report['mode']} mode)."
+        )
+        for check in cast(list[dict[str, object]], report["checks"]):
+            _output.print(f"{check['status']}: {check['message']}")
+    if report["verified"] is not True:
+        raise typer.Exit(code=1)
 
 
 def _write_preview_file(path: Path, payload: bytes) -> Path:

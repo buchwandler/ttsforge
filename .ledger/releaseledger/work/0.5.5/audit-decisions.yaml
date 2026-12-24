@@ -1,0 +1,21 @@
+rows:
+  - sha: fe64c7909bfde86925fc91054d79053cbb7147d1
+    inspected: true
+    inspected_paths:
+      - tests/test_application_events.py
+      - tests/test_cli_app.py
+      - tests/test_readio_backend.py
+      - tests/test_readio_progress.py
+      - ttsforge/application/events.py
+      - ttsforge/cli/app.py
+      - ttsforge/cli/progress.py
+    observed_behavior:
+      "CLI progress shows workflow stage and chapter context with validated counters,
+      freezes on render failure, and conversion errors expose specialist, engine,
+      speech, chapter, diagnostics, and root-cause details."
+    public_impact: public
+    decision: accepted
+    target_entry_key: null
+    target_entry_id: null
+    notes: "Public CLI progress and failure diagnostics"
+    stale: false

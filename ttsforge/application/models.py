@@ -358,6 +358,15 @@ class WorkflowBlockerView:
 
 
 @dataclass(frozen=True, slots=True)
+class WorkflowArtifactView:
+    kind: str
+    owner: str
+    path: Path | None = None
+    identity: str | None = None
+    state: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class WorkflowStepView:
     stage: str
     package: str
@@ -368,6 +377,12 @@ class WorkflowStepView:
     reason_code: str = "specialist_state_unknown"
     force: bool = False
     blockers: tuple[WorkflowBlockerView, ...] = ()
+    inputs: tuple[WorkflowArtifactView, ...] = field(
+        default=(), metadata={"json_exclude": True}
+    )
+    outputs: tuple[WorkflowArtifactView, ...] = field(
+        default=(), metadata={"json_exclude": True}
+    )
 
 
 @dataclass(frozen=True, slots=True)

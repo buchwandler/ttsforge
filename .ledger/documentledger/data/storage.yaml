@@ -1,0 +1,14 @@
+schema_version: 5
+project_uuid: 5ea3dd12-693b-473f-9a48-66ba85bfe839
+state_version: 32
+last_scan_version: 4
+last_scan_source_file_count: 141
+last_scan_source_unit_count: 1953
+last_scan_doc_file_count: 22
+last_scan_changed_source_count: 0
+last_scan_affected_section_count: 0
+last_scan_stale_doc_count: 0
+last_scan_unlinked_changed_source_count: 0
+last_scan_source_index_file: source-index.json
+last_scan_source_index_hash: 148e6817b5b29168415719b8ba42c8d31f07779f0684031ed1321f5b1b9dc034
+validation_attestation: null

@@ -60,6 +60,7 @@ assert not loaded.intersection(forbidden)
 """
     subprocess.run([sys.executable, "-c", script], check=True)
 
+
 def test_progress_state_preserves_sparse_counters_and_resets() -> None:
     state = ProgressState()
     state.reduce(

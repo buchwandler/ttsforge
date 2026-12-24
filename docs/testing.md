@@ -28,7 +28,7 @@ APIs.
 
 ## Practical acceptance checks
 
-Before a package release, exercise a real conversion with Readio `>=0.6.9,<0.7` and a
+Before a package release, exercise a real conversion with Readio `>=0.6.11,<0.7` and a
 supported engine integration:
 
 1. Convert a fresh EPUB to the default M4B and verify the `.ttsforge/` intent, profile,
@@ -40,5 +40,13 @@ supported engine integration:
 5. Verify that `--rebuild-from` reaches Readio independently of output replacement.
 6. Verify that a legacy TTSForge/Readio 0.4 project is rejected without mutation.
 
-Tests that require a Readio 0.6.1 installation or a real engine runtime cannot be
+Tests that require a Readio 0.6.11 installation or a real engine runtime cannot be
 established by a lower-version development checkout alone.
+
+The runtime and worker suite also covers strict runtime schemas and lock identities,
+workspace-path rejection, JSONL negotiation and stdout isolation, cancellation,
+authoritative render completion, and referenced-artifact hashing. These tests do not
+certify a Docker build, real CPU conversion, GPU driver compatibility, or cross-machine
+portability. The image workflow builds and scans CPU/CUDA definitions in CI; Docker and
+`nvidia-smi` were unavailable in the implementation environment, so those checks remain
+unverified locally.

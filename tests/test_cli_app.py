@@ -1030,6 +1030,7 @@ def test_cli_displays_structured_readio_stage_errors(
     assert "reused" not in result.output
     assert "Error (workflow preflight failure)" not in result.output
 
+
 def test_interactive_setup_confirms_derived_language_and_filters_discovery(
     monkeypatch, tmp_path: Path
 ) -> None:

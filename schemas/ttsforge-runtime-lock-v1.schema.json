@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ttsforge:runtime-lock:v1",
+  "title": "TTSForge runtime lock v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "spec_hash",
+    "target",
+    "resolver",
+    "packages",
+    "lock_hash"
+  ],
+  "properties": {
+    "schema": {"const": "ttsforge-runtime-lock"},
+    "version": {"const": 1},
+    "spec_hash": {"$ref": "#/$defs/sha256"},
+    "lock_hash": {"$ref": "#/$defs/sha256"},
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "python_version",
+        "python_platform",
+        "os",
+        "arch",
+        "accelerator",
+        "runtime"
+      ],
+      "properties": {
+        "python_version": {
+          "type": "string",
+          "pattern": "^3\\.[0-9]+$"
+        },
+        "python_platform": {
+          "enum": [
+            "x86_64-unknown-linux-gnu",
+            "aarch64-unknown-linux-gnu",
+            "x86_64-pc-windows-msvc",
+            "aarch64-pc-windows-msvc",
+            "x86_64-apple-darwin",
+            "aarch64-apple-darwin"
+          ]
+        },
+        "os": {"enum": ["linux", "windows", "macos"]},
+        "arch": {"enum": ["x86_64", "aarch64"]},
+        "accelerator": {"enum": ["cpu", "cuda", "metal"]},
+        "runtime": {"enum": ["native", "container"]}
+      }
+    },
+    "resolver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"const": "uv"},
+        "version": {"type": "string", "minLength": 1}
+      }
+    },
+    "packages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "sources", "hashes"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "version": {"type": "string", "minLength": 1},
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^https://[^/@?#]+(?::[0-9]+)?$"
+            }
+          },
+          "hashes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"$ref": "#/$defs/sha256"}
+          },
+          "marker": {"type": "string", "minLength": 1},
+          "requires_python": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

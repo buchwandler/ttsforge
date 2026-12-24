@@ -1,0 +1,32 @@
+{
+  "candidate_count": 1,
+  "candidates": [
+    {
+      "additions": 792,
+      "deletions": 160,
+      "patch_file": "fe64c7909bfde86925fc91054d79053cbb7147d1.patch",
+      "patch_sha256": "54b2e20333bfbf2fc1a9366ffe4b3796293ebab0a208779cc50baee1e650ce7a",
+      "paths": [
+        "tests/test_application_events.py",
+        "tests/test_cli_app.py",
+        "tests/test_readio_backend.py",
+        "tests/test_readio_progress.py",
+        "ttsforge/application/events.py",
+        "ttsforge/cli/app.py",
+        "ttsforge/cli/progress.py"
+      ],
+      "sha": "fe64c7909bfde86925fc91054d79053cbb7147d1",
+      "short_sha": "fe64c79",
+      "source_ref": "git:fe64c7909bfde86925fc91054d79053cbb7147d1"
+    }
+  ],
+  "git_base_ref": "d3f0e103e9b2b013fbcd0854023a32b8b3151e21",
+  "git_base_sha": "d3f0e103e9b2b013fbcd0854023a32b8b3151e21",
+  "git_head_ref": "fe64c7909bfde86925fc91054d79053cbb7147d1",
+  "git_head_sha": "fe64c7909bfde86925fc91054d79053cbb7147d1",
+  "git_object_format": "sha1",
+  "include_merges": "nontrivial",
+  "object_type": "git_evidence_manifest",
+  "release_version": "0.5.5",
+  "schema_version": 1
+}
