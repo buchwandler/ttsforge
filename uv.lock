@@ -2102,7 +2102,7 @@ wheels = [
 
 [[package]]
 name = "onnxvoice"
-version = "0.2.17"
+version = "0.2.18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -2111,9 +2111,9 @@ dependencies = [
     { name = "platformdirs", version = "4.12.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "platformdirs", version = "4.16.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/67/20/703d1fff5ac6963b5d3f3b0690813b5345111fb82834769ce000dc863074/onnxvoice-0.2.17.tar.gz", hash = "sha256:aa0d37330e36ff88419ac9bbc0add5a3ddb339f7d8b93e6861b62d9e89a723ef", size = 2066796, upload-time = "2026-11-06T06:06:46.632Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7b/86/fac51642c0111006f1e53cd3291ce9a09c61ed22a3574fa5b59bbcb0e6ef/onnxvoice-0.2.18.tar.gz", hash = "sha256:a9abe9c42d80e1abf194497e453fc42f473603bb0627ff9b91d4a6e255add05d", size = 2098796, upload-time = "2026-12-25T13:54:57.096Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/61/8f/2a4bc65bfb7450245ed18fbd958b965b0381d79472cbb0b895bb65cd9a45/onnxvoice-0.2.17-py3-none-any.whl", hash = "sha256:7e7a2296250722a4a9d90613c8b2549168f487a0ce8f1c488f9b31c266e1236f", size = 326718, upload-time = "2026-11-06T06:06:45.225Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/72/d10c0a7f68055d3743a56c65cd335845ab202fa6cf25f3deb510e2cb4dce/onnxvoice-0.2.18-py3-none-any.whl", hash = "sha256:3d2eaa3f75cd71d167a4060a7feea333aeec217cb6efd7353fee1c6427690c15", size = 344156, upload-time = "2026-12-25T13:54:55.67Z" },
 ]
 
 [[package]]

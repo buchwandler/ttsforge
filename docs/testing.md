@@ -57,18 +57,34 @@ supported engine integration:
 5. Verify that `--rebuild-from` reaches Readio independently of output replacement.
 6. Verify that a legacy TTSForge/Readio 0.4 project is rejected without mutation.
 
+
+### Kitten target discovery
+
+Use Python 3.10 through 3.12 and install KittenSynth into the same environment as TTSForge. The
+current KittenSynth source requires OnnxVoice `>=0.2.18`:
+
+```bash
+python -m pip install -e ../kittensynth
+ttsforge targets --engine kitten --language en-US --debug
+```
+
+Discovery should list seven targets, including the Kitten TTS 2 Pico, Nano, and Mini families.
+
 Pronunciation integration smoke checks should include a real Readio profile with a
 selected named lexicon and a valid G2Lex fixture. Mocked tests do not certify upstream
-preflight or engine behavior.
+preflight or engine behavior. No valid G2Lex fixture is present in this checkout.
 
 In the current environment, direct Kokoro `v1.0` synthesis with installed `lexhint`
 passed. Profile-backed synthesis with pronunciation settings fails against the installed
 Readio 0.6.15 distribution because it reads `binding.engine` while public RenderProfiles
 store `binding.renderer`. A compatibility fix is present in the Readio checkout, but it
 is not in the installed release. That fix must be released before profile, server, and
-audiobook pronunciation flows can pass native end-to-end validation. Kitten target
-discovery was unavailable because its installed model catalog requires an ONNX1 or ONNX2
-runtime profile. No valid G2Lex fixture is present in this checkout.
+audiobook pronunciation flows can pass native end-to-end validation.
+Kitten target discovery previously failed with OnnxVoice 0.2.17 because it rejected the current
+Kitten TTS 2 catalog's `KITTEN2_TINY` runtime profile. OnnxVoice 0.2.18 is now published and
+supports that profile. KittenSynth requires OnnxVoice `>=0.2.18`, and the TTSForge lock resolves
+0.2.18. An isolated Python 3.12 environment built from the TTSForge and KittenSynth source
+checkouts listed all seven targets.
 
 The runtime and worker suite also covers strict runtime schemas and lock identities,
 workspace-path rejection, JSONL negotiation and stdout isolation, cancellation,
