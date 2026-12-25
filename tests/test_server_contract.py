@@ -27,6 +27,10 @@ EXPECTED_V1_ROUTES = {
     ("GET", "/api/v1/catalog/targets"),
     ("GET", "/api/v1/catalog/voices"),
     ("GET", "/api/v1/catalog/engine-options"),
+    ("GET", "/api/v1/catalog/g2lex-files/{asset_id}/inspect"),
+    ("GET", "/api/v1/catalog/lexicons"),
+    ("GET", "/api/v1/catalog/lexicons/inspect"),
+    ("POST", "/api/v1/catalog/g2lex-files"),
     ("POST", "/api/v1/documents/inspect"),
     ("POST", "/api/v1/documents/voice-requirements"),
     ("POST", "/api/v1/profiles/voice/inspect"),
@@ -48,6 +52,7 @@ EXPECTED_V1_ROUTES = {
     ("GET", "/api/v1/projects/narrations"),
     ("POST", "/api/v1/projects/narrations"),
     ("GET", "/api/v1/projects/narrations/{narration_id}"),
+    ("GET", "/api/v1/projects/narrations/{narration_id}/pronunciation-stack"),
     ("DELETE", "/api/v1/projects/narrations/{narration_id}"),
     ("POST", "/api/v1/previews"),
     ("POST", "/api/v1/projects/narrations/{narration_id}/preflight"),
@@ -164,6 +169,7 @@ def test_openapi_documents_typed_responses_bearer_and_public_health(
             in {
                 ("POST", "/api/v1/projects/narrations"),
                 ("POST", "/api/v1/profiles/voice"),
+                ("POST", "/api/v1/catalog/g2lex-files"),
                 ("POST", "/api/v1/profiles/voice/document"),
             }
             else "202"

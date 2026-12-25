@@ -17,6 +17,7 @@ from ..models import (
     SpeechInventoryResponseModel,
     SpeechSynthesizeRequestModel,
 )
+from ..pronunciation_assets import PronunciationAssetStore
 from ..requests import (
     readio_speak_request,
     readio_speech_inventory_request,
@@ -26,7 +27,9 @@ from ..requests import (
 _Result = TypeVar("_Result")
 
 
-def create_speech_router(readio: readio_api.Readio) -> APIRouter:
+def create_speech_router(
+    readio: readio_api.Readio, assets: PronunciationAssetStore
+) -> APIRouter:
     router = APIRouter()
 
     @router.post(
@@ -69,7 +72,7 @@ def create_speech_router(readio: readio_api.Readio) -> APIRouter:
     )
     def synthesize_speech(body: SpeechSynthesizeRequestModel) -> Response:
         try:
-            request = readio_speak_request(body)
+            request = readio_speak_request(body, assets=assets)
             result = readio.synthesize(request)
             audio = result.audio.to_wav_bytes()
         except Exception as error:

@@ -25,3 +25,14 @@ storage = "project"
 
 [ledgers.documentledger.mounts.artifacts]
 storage = "cache"
+
+[ledgers.conceptledger.mounts.data]
+storage = "external"
+root = "../ledger"
+
+[ledgers.conceptledger.mounts.work]
+storage = "cache"
+
+[ledgers.planledger.mounts.data]
+storage = "external"
+root = "../ledger"

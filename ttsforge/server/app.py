@@ -108,6 +108,7 @@ from .models import (
     ProjectSetupResponseModel,
     ProjectSummaryResponseModel,
     ProjectVariantResponseModel,
+    PronunciationStackResponseModel,
     QcReportResponseModel,
     ResourceOperationRequestModel,
     ResourceOperationResponseModel,
@@ -122,9 +123,11 @@ from .models import (
     SpeechProfilesResponseModel,
     WorkflowPlanResponseModel,
 )
+from .pronunciation_assets import PronunciationAssetStore, redact_server_path_text
 from .requests import (
     application_overrides,
     application_request,
+    pronunciation_inputs,
     readio_render_request,
     request_path,
 )
@@ -199,12 +202,17 @@ def create_app(  # noqa: C901
     allowed_origins: Sequence[str] = (),
     max_upload_bytes: int = 2 * 1024 * 1024 * 1024,
     import_retention_days: int = 30,
+    max_pronunciation_upload_bytes: int = 16 * 1024 * 1024,
     debug: bool = False,
     readio: readio_api.Readio | None = None,
 ) -> FastAPI:
     if not token:
         raise ValueError("A non-empty bearer token is required.")
-    if max_upload_bytes <= 0 or import_retention_days < 0:
+    if (
+        max_upload_bytes <= 0
+        or max_pronunciation_upload_bytes <= 0
+        or import_retention_days < 0
+    ):
         raise ValueError("Upload size and retention settings are invalid.")
     if any(origin == "*" for origin in allowed_origins):
         raise ValueError("Wildcard origins are not supported.")
@@ -212,6 +220,9 @@ def create_app(  # noqa: C901
     state = (state_dir or Path.home() / ".local" / "state" / "ttsforge").expanduser()
     imports_dir = state / "imports"
     imports_dir.mkdir(parents=True, exist_ok=True)
+    pronunciation_assets = PronunciationAssetStore(
+        state / "pronunciation-assets", owner=token
+    )
     cleanup_imports(imports_dir, retention_days=import_retention_days)
     app_services = services or _application_services()
     document_readio = (
@@ -254,6 +265,8 @@ def create_app(  # noqa: C901
     app.state.job_manager = jobs
     app.state.resource_operations = resource_operations
     app.state.max_upload_bytes = max_upload_bytes
+    app.state.pronunciation_assets = pronunciation_assets
+    app.state.max_pronunciation_upload_bytes = max_pronunciation_upload_bytes
     app.state.debug = debug
     app.add_middleware(
         CORSMiddleware,
@@ -396,10 +409,16 @@ def create_app(  # noqa: C901
             runtime_status=runtime_status,
         )
     )
-    router.include_router(create_catalog_router(app_services.catalog))
+    router.include_router(
+        create_catalog_router(
+            app_services.catalog,
+            pronunciation_assets,
+            max_pronunciation_upload_bytes=max_pronunciation_upload_bytes,
+        )
+    )
     router.include_router(create_document_router(document_readio))
-    router.include_router(create_profile_router(document_readio))
-    router.include_router(create_speech_router(document_readio))
+    router.include_router(create_profile_router(document_readio, pronunciation_assets))
+    router.include_router(create_speech_router(document_readio, pronunciation_assets))
 
     @router.post("/sources/inspect", response_model=BookInspectionResponseModel)
     def inspect_source(body: SourceInspectRequest) -> object:
@@ -445,7 +464,9 @@ def create_app(  # noqa: C901
     @router.post("/setup/resolve", response_model=SetupResolutionResponseModel)
     def resolve_setup(body: JobSubmissionModel) -> dict[str, object]:
         request = _request_for_import(
-            application_request(body.request), imports_dir, state
+            application_request(body.request, assets=pronunciation_assets),
+            imports_dir,
+            state,
         )
         overrides = application_overrides(body.explicit_fields)
         preparation = app_services.audiobook.prepare_setup(
@@ -457,7 +478,9 @@ def create_app(  # noqa: C901
             "configuration_variant": preparation.paths.variant_key,
             "reused_setup": preparation.reused,
             "inspection": json_value(preparation.inspection),
-            "request": json_value(preparation.request),
+            "request": _audiobook_request_view(
+                preparation.request, pronunciation_assets
+            ),
             "origins": {
                 "explicit": sorted(origins.explicit),
                 "project": sorted(origins.project),
@@ -468,7 +491,7 @@ def create_app(  # noqa: C901
     @router.post("/conversions/preflight", response_model=PreflightResponseModel)
     def conversion_preflight(body: JobSubmissionModel) -> dict[str, object]:
         request = _request_for_import(
-            application_request(body.request),
+            application_request(body.request, assets=pronunciation_assets),
             imports_dir,
             state,
             claim=True,
@@ -482,7 +505,9 @@ def create_app(  # noqa: C901
             "configuration_variant": setup.paths.variant_key,
             "reused_setup": setup.reused,
             "spacy_model": json_value(prepared.spacy_model),
-            "request": json_value(prepared.resolved.request),
+            "request": _audiobook_request_view(
+                prepared.resolved.request, pronunciation_assets
+            ),
             "workflow": json_value(prepared.preflight.workflow),
         }
 
@@ -618,13 +643,19 @@ def create_app(  # noqa: C901
         status_code=201,
     )
     def create_narration(body: NarrationCreateRequestModel) -> object:
+        engine_options, pronunciation = pronunciation_inputs(
+            dict(body.engine_options),
+            body.pronunciation,
+            assets=pronunciation_assets,
+        )
         item = narrations.create(
             ProjectPaths.for_root(request_path(body.project)),
             display_name=body.display_name,
             engine=body.engine,
             target=body.target,
             voice=body.voice,
-            engine_options=dict(body.engine_options),
+            engine_options=engine_options,
+            pronunciation=pronunciation,
             speed=body.speed,
             output=request_path(body.output) if body.output is not None else None,
         )
@@ -636,6 +667,37 @@ def create_app(  # noqa: C901
     def narration_info(project: str, narration_id: str) -> object:
         paths = ProjectPaths.for_root(request_path(project))
         return json_value(narration_or_404(paths, narration_id))
+
+    @router.get(
+        "/projects/narrations/{narration_id}/pronunciation-stack",
+        response_model=PronunciationStackResponseModel,
+    )
+    def narration_pronunciation_stack(project: str, narration_id: str) -> object:
+        paths = ProjectPaths.for_root(request_path(project))
+        narration_or_404(paths, narration_id)
+        request, _ = narrations.request_for_render(paths, narration_id)
+        if request.engine is None or request.language is None:
+            raise InputValidationError(
+                "Narration setup must resolve an engine and language before "
+                "stack inspection."
+            )
+        options = dict(request.engine_options)
+        if request.pronunciation.lexicons is not None:
+            options["lexicons"] = list(request.pronunciation.lexicons)
+        if request.pronunciation.g2lex_files is not None:
+            options["g2lex_files"] = list(request.pronunciation.g2lex_files)
+        if request.pronunciation.lexicon_data_policy is not None:
+            options["lexicon_data_policy"] = request.pronunciation.lexicon_data_policy
+        stack = app_services.catalog.pronunciation_stack(
+            {
+                "renderer": request.engine,
+                "target_id": request.target,
+                "voice": request.voice,
+                "options": options,
+            },
+            language=request.language,
+        )
+        return _pronunciation_stack_view(stack, pronunciation_assets)
 
     @router.delete(
         "/projects/narrations/{narration_id}",
@@ -716,7 +778,9 @@ def create_app(  # noqa: C901
             "configuration_variant": setup.paths.variant_key,
             "reused_setup": setup.reused,
             "spacy_model": json_value(prepared.spacy_model),
-            "request": json_value(prepared.resolved.request),
+            "request": _audiobook_request_view(
+                prepared.resolved.request, pronunciation_assets
+            ),
             "workflow": json_value(prepared.preflight.workflow),
         }
 
@@ -755,7 +819,7 @@ def create_app(  # noqa: C901
         return {
             "project": str(paths.root),
             "variant": variant,
-            "saved_setup": json_value(saved),
+            "saved_setup": _audiobook_request_view(saved, pronunciation_assets),
         }
 
     @router.get("/projects/info", response_model=ProjectInfoResponseModel)
@@ -771,7 +835,7 @@ def create_app(  # noqa: C901
         )
         return {
             "project": str(paths.root),
-            "saved_setup": json_value(saved),
+            "saved_setup": _audiobook_request_view(saved, pronunciation_assets),
             "workflow": json_value(workflow),
             "variants": json_value(variants),
             "narrations": json_value(narration_views),
@@ -842,7 +906,7 @@ def create_app(  # noqa: C901
     @router.post("/jobs", status_code=202, response_model=JobCreateResponseModel)
     def create_job(body: JobSubmissionModel) -> dict[str, str]:
         request = _request_for_import(
-            application_request(body.request),
+            application_request(body.request, assets=pronunciation_assets),
             imports_dir,
             state,
             claim=True,
@@ -1431,6 +1495,125 @@ def _path_is_within(path: Path, directory: Path) -> bool:
     except (OSError, ValueError):
         return False
     return True
+
+
+def _audiobook_request_view(
+    request: AudiobookRequest | None, assets: PronunciationAssetStore
+) -> dict[str, object] | None:
+    if request is None:
+        return None
+    projected = json_value(request)
+    if not isinstance(projected, dict):
+        raise TypeError("Audiobook requests must serialize to JSON objects.")
+    pronunciation = projected.get("pronunciation")
+    if isinstance(pronunciation, dict):
+        references = pronunciation.get("g2lex_files")
+        if isinstance(references, list):
+            views: list[dict[str, object]] = []
+            for reference in references:
+                if not isinstance(reference, dict):
+                    views.append(
+                        {
+                            "asset_id": None,
+                            "available": False,
+                            "reason": "Invalid stored G2Lex reference.",
+                        }
+                    )
+                    continue
+                path_value = reference.get("path")
+                sha256 = reference.get("sha256")
+                asset_id = reference.get("asset_id")
+                asset = None
+                if isinstance(asset_id, str):
+                    try:
+                        asset = assets.get(asset_id)
+                    except InputValidationError:
+                        asset = None
+                if asset is None and isinstance(path_value, str):
+                    resolved_id = assets.asset_id_for_path(Path(path_value))
+                    if resolved_id is not None:
+                        asset = assets.get(resolved_id)
+                if asset is None:
+                    views.append(
+                        {
+                            "asset_id": None,
+                            "sha256": sha256 if isinstance(sha256, str) else None,
+                            "available": False,
+                            "reason": "Unmanaged server file path omitted.",
+                        }
+                    )
+                else:
+                    if isinstance(sha256, str) and sha256 != asset.sha256:
+                        raise InputValidationError(
+                            "G2Lex asset content changed since the saved selection."
+                        )
+                    views.append(
+                        {
+                            "asset_id": asset.asset_id,
+                            "filename": asset.filename,
+                            "sha256": asset.sha256,
+                            "available": True,
+                        }
+                    )
+            pronunciation["g2lex_files"] = views
+    return projected
+
+
+def _pronunciation_stack_view(
+    stack: dict[str, object], assets: PronunciationAssetStore
+) -> dict[str, object]:
+    result = dict(stack)
+    sources = result.get("sources")
+    if isinstance(sources, list):
+        sanitized_sources: list[object] = []
+        for item in sources:
+            if not isinstance(item, dict):
+                sanitized_sources.append(item)
+                continue
+            source = dict(item)
+            path_value = source.pop("path", None)
+            asset_id = source.get("asset_id")
+            sha256 = source.get("sha256")
+            if isinstance(path_value, str):
+                reference = assets.reference_for_path(
+                    Path(path_value), sha256 if isinstance(sha256, str) else None
+                )
+                if reference is None:
+                    source["asset_id"] = None
+                    source["status"] = "unavailable"
+                    diagnostics = source.get("diagnostics")
+                    detail = (
+                        "Unmanaged server G2Lex file path was omitted "
+                        "from the response."
+                    )
+                    source["diagnostics"] = (
+                        [*diagnostics, detail]
+                        if isinstance(diagnostics, list)
+                        else [detail]
+                    )
+                else:
+                    source["asset_id"] = reference["asset_id"]
+                    source["sha256"] = reference["sha256"]
+            elif isinstance(asset_id, str):
+                try:
+                    asset = assets.get(asset_id)
+                except InputValidationError:
+                    pass
+                else:
+                    source["sha256"] = asset.sha256
+            sanitized_sources.append(source)
+        result["sources"] = sanitized_sources
+    return _sanitize_server_path_text(result)
+
+
+def _sanitize_server_path_text(value: object) -> object:
+    if isinstance(value, dict):
+        return {key: _sanitize_server_path_text(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_sanitize_server_path_text(item) for item in value]
+    if isinstance(value, str):
+        return redact_server_path_text(value)
+    return value
 
 
 def _request_for_import(

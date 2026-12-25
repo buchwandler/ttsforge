@@ -36,6 +36,7 @@ from ..application.models import (
     PreflightView,
     ProjectPaths,
     ProjectVariantView,
+    PronunciationSelection,
     SetupPreparation,
     SpacyModelView,
     WorkflowPlanView,
@@ -114,6 +115,8 @@ projects_app = typer.Typer(add_completion=False, no_args_is_help=True)
 app.add_typer(projects_app, name="projects")
 runtime_app = typer.Typer(add_completion=False, no_args_is_help=True)
 app.add_typer(runtime_app, name="runtime")
+pronunciation_app = typer.Typer(add_completion=False, no_args_is_help=True)
+app.add_typer(pronunciation_app, name="pronunciation")
 
 
 @app.callback()
@@ -257,6 +260,166 @@ def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
 
 def _json_dump(payload: object) -> None:
     typer.echo(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
+
+
+def _display_pronunciation_result(payload: object, *, json_mode: bool) -> None:
+    if json_mode:
+        _json_dump(payload)
+    else:
+        _output.print_json(data=payload)
+
+
+def _pronunciation_selection(
+    lexicons: list[str] | None,
+    g2lex_files: list[Path] | None,
+    policy: Literal["auto", "installed-only"] | None,
+    *,
+    clear: bool = False,
+) -> PronunciationSelection | None:
+    if clear and (lexicons is not None or g2lex_files is not None):
+        raise InputValidationError(
+            "--clear-pronunciation cannot be combined with --lexicon or --g2lex."
+        )
+    if not clear and lexicons is None and g2lex_files is None and policy is None:
+        return None
+    if clear:
+        return PronunciationSelection(
+            lexicons=(), g2lex_files=(), lexicon_data_policy=policy
+        )
+    return PronunciationSelection(
+        lexicons=None if lexicons is None else tuple(lexicons),
+        g2lex_files=(
+            None
+            if g2lex_files is None
+            else tuple(path.expanduser() for path in g2lex_files)
+        ),
+        lexicon_data_policy=policy,
+    )
+
+
+@pronunciation_app.command("list")
+def pronunciation_list(
+    engine: Annotated[str, typer.Option("--engine")],
+    language: Annotated[str | None, typer.Option("--language")] = None,
+    target: Annotated[str | None, typer.Option("--target")] = None,
+    offline: Annotated[bool, typer.Option("--offline")] = False,
+    refresh: Annotated[bool, typer.Option("--refresh")] = False,
+    preference: Annotated[
+        Literal["auto", "installed-only"], typer.Option("--preference")
+    ] = "auto",
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+    debug: Annotated[bool, typer.Option("--debug")] = False,
+) -> None:
+    """Discover named pronunciation lexicons for an engine."""
+    backend, _ = _service()
+    result = _run(
+        lambda: CatalogApplicationService(backend).lexicons(
+            engine=engine,
+            language=language,
+            target=target,
+            offline=offline,
+            refresh=refresh,
+            preference=preference,
+        ),
+        debug=debug,
+    )
+    _display_pronunciation_result(result, json_mode=json_mode)
+
+
+@pronunciation_app.command("inspect")
+def pronunciation_inspect(
+    selector: Annotated[str, typer.Argument()],
+    engine: Annotated[str, typer.Option("--engine")],
+    language: Annotated[str | None, typer.Option("--language")] = None,
+    target: Annotated[str | None, typer.Option("--target")] = None,
+    offline: Annotated[bool, typer.Option("--offline")] = False,
+    refresh: Annotated[bool, typer.Option("--refresh")] = False,
+    preference: Annotated[
+        Literal["auto", "installed-only"], typer.Option("--preference")
+    ] = "auto",
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+    debug: Annotated[bool, typer.Option("--debug")] = False,
+) -> None:
+    """Inspect one named pronunciation lexicon."""
+    backend, _ = _service()
+    result = _run(
+        lambda: CatalogApplicationService(backend).inspect_lexicon(
+            selector,
+            engine=engine,
+            language=language,
+            target=target,
+            offline=offline,
+            refresh=refresh,
+            preference=preference,
+        ),
+        debug=debug,
+    )
+    _display_pronunciation_result(result, json_mode=json_mode)
+
+
+@pronunciation_app.command("inspect-file")
+def pronunciation_inspect_file(
+    path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    engine: Annotated[str, typer.Option("--engine")],
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+    debug: Annotated[bool, typer.Option("--debug")] = False,
+) -> None:
+    """Inspect a local G2Lex file without copying or editing it."""
+    backend, _ = _service()
+    result = _run(
+        lambda: CatalogApplicationService(backend).inspect_lexicon_file(
+            path.expanduser(), engine=engine
+        ),
+        debug=debug,
+    )
+    _display_pronunciation_result(result, json_mode=json_mode)
+
+
+@pronunciation_app.command("stack")
+def pronunciation_stack(
+    project: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    narration_id: Annotated[str | None, typer.Option("--narration")] = None,
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+    debug: Annotated[bool, typer.Option("--debug")] = False,
+) -> None:
+    """Inspect the effective pronunciation stack saved for a project narration."""
+
+    def inspect() -> dict[str, object]:
+        backend, audiobook = _service()
+        paths = ProjectPaths.for_root(project.expanduser())
+        if narration_id is None:
+            request = audiobook.load_saved_setup(paths)
+        else:
+            narrations = NarrationApplicationService(
+                audiobook, CatalogApplicationService(backend)
+            )
+            request, _ = narrations.request_for_render(paths, narration_id)
+        if request is None:
+            raise InputValidationError(f"No saved setup exists in {paths.root}.")
+        if request.engine is None or request.target is None or request.language is None:
+            raise InputValidationError(
+                "A saved setup must resolve an engine, target, and language."
+            )
+        options = dict(request.engine_options)
+        for name, value in (
+            ("lexicons", request.pronunciation.lexicons),
+            ("g2lex_files", request.pronunciation.g2lex_files),
+            ("lexicon_data_policy", request.pronunciation.lexicon_data_policy),
+        ):
+            if value is not None:
+                options[name] = value
+        binding = {
+            "renderer": request.engine,
+            "target_id": request.target,
+            "voice": request.voice,
+            "options": options,
+        }
+        return CatalogApplicationService(backend).pronunciation_stack(
+            binding, language=request.language
+        )
+
+    result = _run(inspect, debug=debug)
+    _display_pronunciation_result(result, json_mode=json_mode)
 
 
 @app.command("worker")
@@ -584,6 +747,12 @@ def narration_create(
     target: Annotated[str, typer.Option("--target")],
     voice: Annotated[str | None, typer.Option("--voice")] = None,
     engine_option: Annotated[list[str] | None, typer.Option("--engine-option")] = None,
+    lexicon: Annotated[list[str] | None, typer.Option("--lexicon")] = None,
+    g2lex: Annotated[list[Path] | None, typer.Option("--g2lex")] = None,
+    lexicon_data_policy: Annotated[
+        Literal["auto", "installed-only"] | None, typer.Option("--lexicon-data-policy")
+    ] = None,
+    clear_pronunciation: Annotated[bool, typer.Option("--clear-pronunciation")] = False,
     speed: Annotated[float | None, typer.Option("--speed")] = None,
     output: Annotated[Path | None, typer.Option("--output")] = None,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
@@ -599,6 +768,9 @@ def narration_create(
             target=target,
             voice=voice,
             engine_options=_parse_engine_options(engine_option),
+            pronunciation=_pronunciation_selection(
+                lexicon, g2lex, lexicon_data_policy, clear=clear_pronunciation
+            ),
             speed=speed,
             output=output,
         ),
@@ -1060,6 +1232,18 @@ def convert(
             help="Engine-specific KEY=VALUE option; repeatable.",
         ),
     ] = None,
+    lexicon: Annotated[
+        list[str] | None,
+        typer.Option("--lexicon", help="Named lexicon; repeat in selection order."),
+    ] = None,
+    g2lex: Annotated[
+        list[Path] | None,
+        typer.Option("--g2lex", help="Local G2Lex file; repeat in selection order."),
+    ] = None,
+    lexicon_data_policy: Annotated[
+        Literal["auto", "installed-only"] | None, typer.Option("--lexicon-data-policy")
+    ] = None,
+    clear_pronunciation: Annotated[bool, typer.Option("--clear-pronunciation")] = False,
     speed: Annotated[float | None, typer.Option("--speed", min=0.5, max=2.0)] = None,
     spacy: Annotated[
         Literal["off", "auto", "sm", "md", "lg", "trf"] | None,
@@ -1146,6 +1330,12 @@ def convert(
         force_non_interactive=non_interactive,
     )
     options = _parse_engine_options(engine_option)
+    pronunciation = _run(
+        lambda: _pronunciation_selection(
+            lexicon, g2lex, lexicon_data_policy, clear=clear_pronunciation
+        ),
+        debug=debug,
+    )
     request = AudiobookRequest(
         source=source,
         project=project,
@@ -1156,6 +1346,7 @@ def convert(
         target=target,
         voice=voice,
         engine_options=options,
+        pronunciation=pronunciation or PronunciationSelection(),
         speed=speed,
         spacy=spacy,
         speech_profile=speech_profile,
@@ -1181,6 +1372,7 @@ def convert(
         voice=voice,
         engine_options=options if engine_option else None,
         speed=speed,
+        pronunciation=pronunciation,
         spacy=spacy,
         speech_profile=speech_profile,
         pause_timing=pause_timing,

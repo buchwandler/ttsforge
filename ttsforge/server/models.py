@@ -114,6 +114,9 @@ class VoiceProfileCreateRequest(StrictModel):
     voice_source: str | dict[str, JsonValue] | None = None
     speaker: str | int | None = None
     options: dict[str, JsonValue] = Field(default_factory=dict)
+    pronunciation: PronunciationSelectionModel = Field(
+        default_factory=lambda: PronunciationSelectionModel()
+    )
     offline: bool = False
     refresh: bool = False
     replace: bool = False
@@ -129,6 +132,7 @@ class DocumentVoiceProfileCreateRequest(StrictModel):
     speakers: dict[str, str | int] = Field(default_factory=dict)
     aliases: dict[str, str] = Field(default_factory=dict)
     options: dict[str, dict[str, JsonValue]] = Field(default_factory=dict)
+    pronunciation: dict[str, PronunciationSelectionModel] = Field(default_factory=dict)
     default_role: str | None = None
     offline: bool = False
     refresh: bool = False
@@ -223,6 +227,76 @@ class SpeechInventoryResponseModel(StrictModel):
     candidates: list[SpeechInventoryCandidateModel]
 
 
+class PronunciationSelectionModel(StrictModel):
+    lexicons: list[str] | None = None
+    g2lex_files: list[dict[str, JsonValue]] | None = None
+    lexicon_data_policy: Literal["auto", "installed-only"] | None = None
+
+
+class PronunciationAssetViewModel(StrictModel):
+    asset_id: str | None = None
+    filename: str | None = None
+    sha256: str | None = None
+    available: bool
+    reason: str | None = None
+
+
+class PronunciationSelectionViewModel(StrictModel):
+    lexicons: list[str] | None = None
+    g2lex_files: list[PronunciationAssetViewModel] | None = None
+    lexicon_data_policy: Literal["auto", "installed-only"] | None = None
+
+
+class PronunciationAssetResponseModel(StrictModel):
+    asset_id: str
+    filename: str
+    size: int
+    sha256: str
+    engine: str
+    created_at: str
+    valid: bool
+    compatible: bool | None = None
+    reason: str | None = None
+    logical_sha256: str | None = None
+    language: str | None = None
+    phoneme_encoding: str | None = None
+    metadata: dict[str, JsonValue] = Field(default_factory=dict)
+    diagnostics: list[str] = Field(default_factory=list)
+
+
+class PronunciationCatalogResponseModel(StrictModel):
+    engine: str
+    language: str | None = None
+    target: str | None = None
+    entries: list[dict[str, JsonValue]]
+    diagnostics: list[str] = Field(default_factory=list)
+    catalog_available: bool | None = None
+    provenance: JsonValue | None = None
+
+
+class PronunciationStackSourceResponseModel(StrictModel):
+    kind: str
+    status: str
+    selector: str | None = None
+    asset_id: str | None = None
+    sha256: str | None = None
+    logical_sha256: str | None = None
+    selected: bool = True
+    effective: bool | None = None
+    diagnostics: list[str] = Field(default_factory=list)
+
+
+class PronunciationStackResponseModel(StrictModel):
+    engine: str
+    language: str
+    target: str | None = None
+    sources: list[PronunciationStackSourceResponseModel]
+    precedence: list[str] = Field(default_factory=list)
+    fallback: list[str] = Field(default_factory=list)
+    unresolved: bool = False
+    diagnostics: list[str] = Field(default_factory=list)
+
+
 class SpeechSynthesizeRequestModel(StrictModel):
     text: str
     profile: str | None = None
@@ -234,6 +308,9 @@ class SpeechSynthesizeRequestModel(StrictModel):
     language: str | None = None
     spacy_model_size: Literal["sm", "md", "lg", "trf"] | None = None
     engine_options: dict[str, JsonValue] = Field(default_factory=dict)
+    pronunciation: PronunciationSelectionModel = Field(
+        default_factory=PronunciationSelectionModel
+    )
     offline: bool = False
     refresh: bool = False
 
@@ -261,6 +338,9 @@ class AudiobookRequestModel(StrictModel):
     target: str | None = None
     voice: str | None = None
     engine_options: dict[str, JsonValue] = Field(default_factory=dict)
+    pronunciation: PronunciationSelectionModel = Field(
+        default_factory=PronunciationSelectionModel
+    )
     speed: float | None = None
     spacy: Literal["off", "auto", "sm", "md", "lg", "trf"] | None = None
     speech_profile: str | None = None
@@ -279,6 +359,12 @@ class AudiobookRequestModel(StrictModel):
     new_variant: bool = False
 
 
+class AudiobookRequestViewModel(AudiobookRequestModel):
+    pronunciation: PronunciationSelectionViewModel = Field(
+        default_factory=PronunciationSelectionViewModel
+    )
+
+
 class JobSubmissionModel(StrictModel):
     request: AudiobookRequestModel
     explicit_fields: list[str] = Field(default_factory=list)
@@ -295,6 +381,9 @@ class NarrationCreateRequestModel(StrictModel):
     target: str
     voice: str | None = None
     engine_options: dict[str, JsonValue] = Field(default_factory=dict)
+    pronunciation: PronunciationSelectionModel = Field(
+        default_factory=PronunciationSelectionModel
+    )
     speed: float | None = None
     output: str | None = None
 
@@ -585,7 +674,7 @@ class SetupResolutionResponseModel(StrictModel):
     configuration_variant: str | None
     reused_setup: bool
     inspection: BookInspectionResponseModel
-    request: AudiobookRequestModel
+    request: AudiobookRequestViewModel
     origins: SetupOriginsResponseModel
 
 
@@ -661,14 +750,14 @@ class PreflightResponseModel(StrictModel):
     configuration_variant: str | None
     reused_setup: bool
     spacy_model: SpacyModelResponseModel | None
-    request: AudiobookRequestModel
+    request: AudiobookRequestViewModel
     workflow: WorkflowPlanResponseModel
 
 
 class ProjectSetupResponseModel(StrictModel):
     project: str
     variant: str | None
-    saved_setup: AudiobookRequestModel | None
+    saved_setup: AudiobookRequestViewModel | None
 
 
 class ProjectVariantResponseModel(StrictModel):
@@ -702,7 +791,7 @@ class NarrationDeleteResponseModel(StrictModel):
 
 class ProjectInfoResponseModel(StrictModel):
     project: str
-    saved_setup: AudiobookRequestModel | None
+    saved_setup: AudiobookRequestViewModel | None
     workflow: WorkflowPlanResponseModel | None
     variants: list[ProjectVariantResponseModel]
     narrations: list[NarrationResponseModel]

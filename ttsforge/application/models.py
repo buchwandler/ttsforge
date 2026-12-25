@@ -91,6 +91,34 @@ class AudiobookMetadata:
 
 
 @dataclass(frozen=True, slots=True)
+class PronunciationSelection:
+    """Ordered user-selected pronunciation sources for one profile role."""
+
+    lexicons: tuple[str, ...] | None = None
+    g2lex_files: tuple[Path | str | Mapping[str, object], ...] | None = None
+    lexicon_data_policy: Literal["auto", "installed-only"] | None = None
+
+    def __post_init__(self) -> None:
+        if self.lexicons is not None:
+            object.__setattr__(self, "lexicons", tuple(self.lexicons))
+        if self.g2lex_files is not None:
+            files = tuple(
+                dict(item) if isinstance(item, Mapping) else item
+                for item in self.g2lex_files
+            )
+            object.__setattr__(self, "g2lex_files", files)
+        if self.lexicon_data_policy not in (None, "auto", "installed-only"):
+            raise ValueError("lexicon_data_policy must be 'auto' or 'installed-only'")
+
+    @property
+    def specified(self) -> bool:
+        return any(
+            value is not None
+            for value in (self.lexicons, self.g2lex_files, self.lexicon_data_policy)
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class AudiobookRequest:
     source: Path
     project: Path | None = None
@@ -101,6 +129,9 @@ class AudiobookRequest:
     target: str | None = None
     voice: str | None = None
     engine_options: Mapping[str, object] = field(default_factory=dict)
+    pronunciation: PronunciationSelection = field(
+        default_factory=PronunciationSelection
+    )
     speed: float | None = None
     spacy: str | None = None
     speech_profile: Path | None = None

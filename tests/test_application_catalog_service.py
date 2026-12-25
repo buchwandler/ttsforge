@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import readio.api as readio_api
@@ -80,6 +81,37 @@ class FakeCatalogBackend:
     def inspect_voice(self, selector: str, *, language: str | None = None) -> object:
         return SimpleNamespace(id=selector, language=language)
 
+    def list_lexicons(self, **kwargs: object) -> object:
+        return {
+            **kwargs,
+            "catalog_available": True,
+            "diagnostics": [],
+            "entries": [
+                {
+                    "selector": "lexhint",
+                    "installed": None,
+                    "model_support": "unknown",
+                    "compatibility_reason": "Not checked by the catalog.",
+                }
+            ],
+        }
+
+    def inspect_lexicon(self, selector: str, **kwargs: object) -> object:
+        return {"selector": selector, **kwargs, "installed": None}
+
+    def inspect_lexicon_file(self, path: Path, *, engine: str) -> object:
+        return {"path": path, "engine": engine, "valid": True, "sha256": "abc"}
+
+    def inspect_pronunciation_stack(
+        self, binding: dict[str, object], *, language: str
+    ) -> object:
+        return {
+            "binding": binding,
+            "language": language,
+            "precedence": ["local G2Lex file 1", "lexhint", "engine defaults"],
+            "diagnostics": [],
+        }
+
 
 def test_catalog_service_normalizes_engine_target_voice_and_options() -> None:
     service = CatalogApplicationService(FakeCatalogBackend())
@@ -124,3 +156,36 @@ def test_catalog_service_exposes_spacy_and_inspected_voice_views() -> None:
     inspected = service.inspect_voice("voice-a", language="en-US")
     assert inspected is not None
     assert inspected.id == "voice-a"
+
+
+def test_pronunciation_catalog_preserves_unknown_status_and_effective_stack(
+    tmp_path: Path,
+) -> None:
+    service = CatalogApplicationService(FakeCatalogBackend())
+    path = tmp_path / "custom.g2lex"
+    binding = {"renderer": "kokoro", "target_id": "v1.0", "options": {}}
+
+    catalog = service.lexicons(
+        engine="kokoro", language="en-US", target="v1.0", offline=True, refresh=True
+    )
+    inspected = service.inspect_lexicon(
+        "lexhint", engine="kokoro", language="en-US", target="v1.0"
+    )
+    local = service.inspect_lexicon_file(path, engine="kokoro")
+    stack = service.pronunciation_stack(binding, language="en-US")
+
+    assert catalog["entries"] == [
+        {
+            "selector": "lexhint",
+            "installed": None,
+            "model_support": "unknown",
+            "compatibility_reason": "Not checked by the catalog.",
+        }
+    ]
+    assert inspected["selector"] == "lexhint"
+    assert local["path"] == path.as_posix()
+    assert stack["precedence"] == [
+        "local G2Lex file 1",
+        "lexhint",
+        "engine defaults",
+    ]

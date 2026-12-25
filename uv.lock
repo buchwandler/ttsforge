@@ -2650,7 +2650,7 @@ wheels = [
 
 [[package]]
 name = "readio"
-version = "0.6.14"
+version = "0.6.15"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "audiocompose" },
@@ -2664,9 +2664,9 @@ dependencies = [
     { name = "utterplan" },
     { name = "voicerender" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/33/15/1646ac291f8ac09de240582565e5e8bc52487f5809cd5345ed4ccfd04440/readio-0.6.14.tar.gz", hash = "sha256:28faaaa8b9500f8058f8e2f81c396ecea274ddb1ff0555c1eb01d74e8b3a8a00", size = 223972, upload-time = "2026-12-17T21:27:07.158Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0f/3a/0e03a21940c1c2a9a343429e618b9aee7cd78b549beaa6d139bae11986dc/readio-0.6.15.tar.gz", hash = "sha256:cf2d774397d98914ac3729f09fa70363998ebefcd2000c578fa666a856357d29", size = 238889, upload-time = "2026-12-25T09:55:16.774Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/44/60/a0d578d4a2cd01171264c81fceffe27a5ed25718226ac3b598c009a16c41/readio-0.6.14-py3-none-any.whl", hash = "sha256:caaf50a44d6bc39e73aef0b96b4447dfbf8aef64d22d2c11b64577844114d063", size = 128441, upload-time = "2026-12-17T21:27:06.185Z" },
+    { url = "https://files.pythonhosted.org/packages/79/14/2df51bfcaa35ef4ea891ef5113a873dbac14dbd3d4be3be698c92c765c07/readio-0.6.15-py3-none-any.whl", hash = "sha256:d827dacff9b29825a926b604be152fa55463c8e55911e04720d776814369597a", size = 133714, upload-time = "2026-12-25T09:55:15.796Z" },
 ]
 
 [package.optional-dependencies]
@@ -3585,6 +3585,7 @@ dependencies = [
     { name = "tomli", marker = "python_full_version < '3.11'" },
     { name = "typer", version = "0.29.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "typer", version = "0.29.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "voicerender" },
 ]
 
 [package.optional-dependencies]
@@ -3648,9 +3649,9 @@ requires-dist = [
     { name = "python-multipart", marker = "extra == 'desktop'", specifier = ">=0.0.20,<1" },
     { name = "python-multipart", marker = "extra == 'server'", specifier = ">=0.0.20,<1" },
     { name = "python-multipart", marker = "extra == 'studio'", specifier = ">=0.0.20,<1" },
-    { name = "readio", specifier = ">=0.6.11,<0.7" },
-    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'desktop'", specifier = ">=0.6.11,<0.7" },
-    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'studio'", specifier = ">=0.6.11,<0.7" },
+    { name = "readio", specifier = ">=0.6.15,<0.7" },
+    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'desktop'", specifier = ">=0.6.15,<0.7" },
+    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'studio'", specifier = ">=0.6.15,<0.7" },
     { name = "rich", specifier = ">=13.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2" },
@@ -3658,6 +3659,7 @@ requires-dist = [
     { name = "uvicorn", marker = "extra == 'desktop'", specifier = ">=0.32,<1" },
     { name = "uvicorn", marker = "extra == 'server'", specifier = ">=0.32,<1" },
     { name = "uvicorn", marker = "extra == 'studio'", specifier = ">=0.32,<1" },
+    { name = "voicerender", specifier = ">=0.2.17,<0.3" },
 ]
 provides-extras = ["dev", "server", "desktop", "studio"]
 
@@ -3818,7 +3820,7 @@ wheels = [
 
 [[package]]
 name = "voicerender"
-version = "0.2.16"
+version = "0.2.17"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -3831,9 +3833,9 @@ dependencies = [
     { name = "tomlkit" },
     { name = "voicefolio" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/8e/7366dd964aa19d86f6635378b514570b3209a778b6ec5ab836072b900947/voicerender-0.2.16.tar.gz", hash = "sha256:785edb2f2152f5d7b93cb925d937248e2331dd2a8421b4a4ba99d3880762850d", size = 1606129, upload-time = "2026-12-17T20:56:46.624Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/79/a74727d9a73030573ae70533a6eb8e22da8166c56e2c7eb0536b91500bc9/voicerender-0.2.17.tar.gz", hash = "sha256:c8ee3decab887e091305e25e41245336b0190cc6fce61990ea93ad1e4a5ee44e", size = 1651398, upload-time = "2026-12-25T08:33:09.049Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c9/66/6b54a579619d5710342ead2fcd5e93f579cab9eee963ae3ab71a76c81c6e/voicerender-0.2.16-py3-none-any.whl", hash = "sha256:45807c751b56f0733b57b9966181483c53748ef431677a7abf5db3880ddc90b4", size = 306212, upload-time = "2026-12-17T20:56:45.152Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/56/970aa8fa953aba4245fcf59a9a8d3a8a614ce49354c9b327c797d2a946b0/voicerender-0.2.17-py3-none-any.whl", hash = "sha256:f685d19607cface1caae9ea85fc544fcbb71d81c7ce5cca48ba3468e23549862", size = 313223, upload-time = "2026-12-25T08:33:07.562Z" },
 ]
 
 [[package]]

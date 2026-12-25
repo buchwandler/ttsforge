@@ -108,7 +108,9 @@ def run_worker(
                 )
             else:
                 submission = JobSubmissionModel.model_validate(payload)
-                request = application_request(submission.request)
+                request = application_request(
+                    submission.request, allow_managed_paths=True
+                )
                 overrides = application_overrides(submission.explicit_fields)
                 prepared = services.conversion.prepare(request, overrides)
                 _emit(

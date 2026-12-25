@@ -14,6 +14,7 @@ from ttsforge.application import (
     NarrationApplicationService,
     OperationConflictError,
     ProjectPaths,
+    PronunciationSelection,
     WorkflowPlanView,
 )
 from ttsforge.application.catalog import TargetChoiceView, VoiceChoiceView
@@ -71,6 +72,12 @@ class FakeBackend:
 
 
 class FakeCatalog:
+    def __init__(
+        self, *, lexicons_supported: bool = True, g2lex_valid: bool = True
+    ) -> None:
+        self.lexicons_supported = lexicons_supported
+        self.g2lex_valid = g2lex_valid
+
     def targets(self, **kwargs) -> tuple[TargetChoiceView, ...]:
         return (
             TargetChoiceView(
@@ -83,10 +90,13 @@ class FakeCatalog:
                 qualities=(),
                 voice_mode="named",
                 sample_rate=24000,
-                features=(),
+                features=("lexicons",) if self.lexicons_supported else (),
                 reference_only=False,
             ),
         )
+
+    def engines(self) -> tuple[object, ...]:
+        return ()
 
     def voices(self, **kwargs) -> tuple[VoiceChoiceView, ...]:
         return tuple(
@@ -101,6 +111,19 @@ class FakeCatalog:
             )
             for voice in ("voice-a", "voice-b", "voice-c")
         )
+
+    def inspect_lexicon(self, selector: str, **kwargs) -> dict[str, object]:
+        return {"selector": selector, "model_support": "known"}
+
+    def inspect_lexicon_file(self, path: Path, *, engine: str) -> dict[str, object]:
+        return {
+            "path": path,
+            "engine": engine,
+            "valid": self.g2lex_valid,
+            "compatible": True,
+            "reason": None if self.g2lex_valid else "file not found",
+            "sha256": "new-digest",
+        }
 
 
 def _services(tmp_path: Path):
@@ -143,6 +166,95 @@ def test_create_persists_display_name_and_uses_it_for_output(tmp_path: Path) -> 
     assert (variant_paths.setup_root / "narration.json").is_file()
     assert backend.setups[project.intent].voice == "voice-a"
     assert narrations.get(project, created.id).display_name == "Kokoro Heart"
+
+
+def test_narration_pronunciation_is_isolated_and_part_of_variant_identity(
+    tmp_path: Path,
+) -> None:
+    project, backend, _, narrations = _services(tmp_path)
+    selection = PronunciationSelection(
+        lexicons=("lexhint", "local-example"),
+        lexicon_data_policy="installed-only",
+    )
+
+    created = narrations.create(
+        project,
+        display_name="Custom pronunciation",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+        pronunciation=selection,
+    )
+
+    other = narrations.create(
+        project,
+        display_name="Custom pronunciation",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+        pronunciation=PronunciationSelection(lexicons=()),
+    )
+
+    variant = ProjectPaths.for_variant(project.root, created.id)
+    assert backend.setups[project.intent].pronunciation.specified is False
+    assert backend.setups[variant.intent].pronunciation == selection
+    assert other.id != created.id
+
+
+def test_changed_pinned_g2lex_file_requires_explicit_repin(tmp_path: Path) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    request = AudiobookRequest(
+        source=project.root / "Book.epub",
+        language="en-US",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-a",
+        pronunciation=PronunciationSelection(
+            g2lex_files=(
+                {
+                    "path": tmp_path / "dictionary.g2lex",
+                    "sha256": "old-digest",
+                },
+            ),
+        ),
+    )
+
+    with pytest.raises(InputValidationError, match="Explicitly repin"):
+        narrations.validate_selection(request)
+
+
+def test_pronunciation_requires_advertised_capability(tmp_path: Path) -> None:
+    project, _, audiobook, _ = _services(tmp_path)
+    narrations = NarrationApplicationService(
+        audiobook, FakeCatalog(lexicons_supported=False)
+    )
+    request = AudiobookRequest(
+        source=project.root / "Book.epub",
+        language="en-US",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-a",
+        pronunciation=PronunciationSelection(lexicons=("lexhint",)),
+    )
+
+    with pytest.raises(InputValidationError, match="does not advertise"):
+        narrations.validate_selection(request)
+
+
+def test_missing_g2lex_file_is_reported_without_repinning(tmp_path: Path) -> None:
+    project, _, audiobook, _ = _services(tmp_path)
+    narrations = NarrationApplicationService(audiobook, FakeCatalog(g2lex_valid=False))
+    request = AudiobookRequest(
+        source=project.root / "Book.epub",
+        language="en-US",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-a",
+        pronunciation=PronunciationSelection(g2lex_files=(tmp_path / "missing.g2lex",)),
+    )
+
+    with pytest.raises(InputValidationError, match="file not found"):
+        narrations.validate_selection(request)
 
 
 def test_profile_path_resolves_primary_and_additional_narrations(

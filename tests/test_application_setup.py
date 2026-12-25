@@ -3,7 +3,12 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from ttsforge.application.models import AudiobookRequest, InputOverrides, SetupOrigins
+from ttsforge.application.models import (
+    AudiobookRequest,
+    InputOverrides,
+    PronunciationSelection,
+    SetupOrigins,
+)
 from ttsforge.application.setup import merge_saved_setup
 
 
@@ -38,6 +43,8 @@ def test_cli_values_override_project_and_derived_values() -> None:
 
 
 def test_changed_language_invalidates_saved_engine_dependent_choices() -> None:
+    assert not PronunciationSelection().specified
+    assert PronunciationSelection(lexicons=()).specified
     request = AudiobookRequest(source=Path("book.epub"), language="fr-FR")
     saved = replace(
         request,
@@ -46,6 +53,7 @@ def test_changed_language_invalidates_saved_engine_dependent_choices() -> None:
         target="target-a",
         voice="voice-a",
         engine_options={"quality": "high"},
+        pronunciation=PronunciationSelection(lexicons=("saved",)),
         speed=1.2,
     )
 
@@ -60,6 +68,7 @@ def test_changed_language_invalidates_saved_engine_dependent_choices() -> None:
     assert merged.target is None
     assert merged.voice is None
     assert merged.engine_options == {}
+    assert not merged.pronunciation.specified
     assert merged.speed is None
 
 
@@ -81,6 +90,7 @@ def test_explicit_dependent_choice_survives_invalidation() -> None:
         source=Path("book.epub"),
         engine="engine-b",
         target="target-b",
+        pronunciation=PronunciationSelection(lexicons=()),
     )
     saved = replace(
         request,
@@ -88,18 +98,20 @@ def test_explicit_dependent_choice_survives_invalidation() -> None:
         target="target-a",
         voice="voice-a",
         engine_options={"quality": "high"},
+        pronunciation=PronunciationSelection(lexicons=("saved",)),
     )
 
     merged = merge_saved_setup(
         request,
         saved,
-        InputOverrides(frozenset({"engine", "target"})),
+        InputOverrides(frozenset({"engine", "target", "pronunciation"})),
     )
 
     assert merged.engine == "engine-b"
     assert merged.target == "target-b"
     assert merged.voice is None
     assert merged.engine_options == {}
+    assert merged.pronunciation == PronunciationSelection(lexicons=())
 
 
 def test_engine_options_override_saved_keys_without_dropping_other_options() -> None:

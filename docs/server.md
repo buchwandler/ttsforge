@@ -76,6 +76,27 @@ The v1 OpenAPI 3.1 schema is checked in at
 but `GET /openapi.json` publicly serves the runtime schema as contract metadata.
 Protected API operations declare HTTP bearer authentication in both schemas.
 
+## Managed G2Lex assets
+
+All pronunciation routes require the bearer token. Upload a local dictionary with
+`POST /api/v1/catalog/g2lex-files?engine=ENGINE` as multipart field `file`; the default
+streamed size limit is 16 MiB. The server validates the bytes through Readio and stores
+a write-once copy under its state directory. The response exposes an opaque asset ID,
+sanitized filename, and SHA-256 digest, never the server path. Inspect an uploaded asset
+with `GET /api/v1/catalog/g2lex-files/{asset_id}/inspect?engine=ENGINE`.
+
+Profiles and jobs refer to managed assets by asset ID and expected digest. Arbitrary
+client-supplied server paths are rejected. Assets are token-owned and remain in the
+server state directory; TTSForge does not currently provide an asset-delete endpoint or
+automatic asset garbage collection. Keep the state directory and its backup while saved
+profiles or persisted jobs can reference an asset. Do not remove uploaded bytes as part
+of rollback or while jobs are queued or active.
+
+Named lexicons are discovered and inspected through `/api/v1/catalog/lexicons` and
+`/api/v1/catalog/lexicons/inspect`. The effective stack endpoint is scoped to a saved
+narration at `/api/v1/projects/narrations/{narration_id}/pronunciation-stack`; TTSForge
+delegates precedence and fallback reporting to Readio.
+
 ## State and worker lifecycle
 
 The default state directory is `~/.local/state/ttsforge`. Uploaded sources are stored

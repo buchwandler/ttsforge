@@ -24,6 +24,10 @@ ttsforge convert novel.epub
 | `--target TARGET`               | Runnable target exposed by the selected engine.                                                   |
 | `--voice VOICE`                 | Voice selector supported by the selected target.                                                  |
 | `--engine-option KEY=VALUE`     | Engine-specific option; repeatable. Use options exposed by Readio for that engine and target.     |
+| `--lexicon SELECTOR`            | Add a named pronunciation lexicon; repeat to set source order.                                    |
+| `--g2lex PATH`                  | Add a local G2Lex file; repeat to set source order.                                               |
+| `--lexicon-data-policy VALUE`   | Select `auto` or `installed-only` lexicon data behavior.                                          |
+| `--clear-pronunciation`         | Explicitly use an empty pronunciation selection instead of inheriting saved sources.              |
 | `--speed FLOAT`                 | Speech speed in the range shown by help; the selected engine may impose stricter support.         |
 | `--bitrate VALUE`               | M4B export bitrate.                                                                               |
 | `--target-lufs FLOAT`           | Composition loudness target.                                                                      |
@@ -38,6 +42,31 @@ ttsforge convert novel.epub
 | `--non-interactive`             | Disable prompts; new variants require explicit engine and target selectors.                       |
 | `--json`                        | Emit structured output without prompts or progress prose.                                         |
 | `--debug`                       | Show a traceback after an error.                                                                  |
+
+## Pronunciation sources
+
+Pronunciation options are accepted by `convert` and `narration create`. They apply only
+when the selected Readio engine or target advertises lexicon support. Repeat `--lexicon`
+and `--g2lex` in the desired source order. Local G2Lex files are inspected by Readio and
+remain local paths; TTSForge does not copy or rewrite them. Omit all pronunciation
+options to preserve an existing selection. Use `--clear-pronunciation` to explicitly
+remove inherited sources. `--lexicon-data-policy` can be used without changing source
+order.
+
+Discover and inspect supported named lexicons, validate a local G2Lex file, and report a
+saved narration's effective stack:
+
+```bash
+ttsforge pronunciation list --engine ENGINE --language en-US --target TARGET
+ttsforge pronunciation inspect SELECTOR --engine ENGINE --language en-US --target TARGET
+ttsforge pronunciation inspect-file ./names.g2lex --engine ENGINE
+ttsforge pronunciation stack novel.ttsforge --narration <narration-id>
+```
+
+Discovery and inspection accept `--offline`, `--refresh`,
+`--preference auto|installed-only`, `--json`, and `--debug`. Stack inspection delegates
+precedence and fallback reporting to Readio. Named source selectors are engine-specific;
+TTSForge does not parse G2Lex files or synthesize a parallel pronunciation stack.
 
 Chapter selectors are 1-based and ranges are inclusive. Use `all`, a number such as `4`,
 a range such as `2-7`, or comma-separated combinations such as `1,3,8-10`. Open-ended

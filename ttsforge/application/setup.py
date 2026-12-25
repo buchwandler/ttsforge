@@ -6,7 +6,12 @@ from dataclasses import replace
 from typing import Any
 
 from .errors import SetupConflictError
-from .models import AudiobookRequest, InputOverrides, SetupOrigins
+from .models import (
+    AudiobookRequest,
+    InputOverrides,
+    PronunciationSelection,
+    SetupOrigins,
+)
 
 _SETUP_FIELDS = (
     "chapters",
@@ -16,6 +21,7 @@ _SETUP_FIELDS = (
     "target",
     "voice",
     "engine_options",
+    "pronunciation",
     "speed",
     "bitrate",
     "spacy",
@@ -29,9 +35,22 @@ _SETUP_FIELDS = (
 )
 
 _DEPENDENT_FIELDS = {
-    "language": ("engine", "target", "voice", "engine_options", "speed"),
-    "engine": ("target", "voice", "engine_options", "speed"),
-    "target": ("voice", "engine_options", "speed"),
+    "language": (
+        "engine",
+        "target",
+        "voice",
+        "engine_options",
+        "pronunciation",
+        "speed",
+    ),
+    "engine": (
+        "target",
+        "voice",
+        "engine_options",
+        "pronunciation",
+        "speed",
+    ),
+    "target": ("voice", "engine_options", "pronunciation", "speed"),
 }
 
 _RESET_VALUES: dict[str, object] = {
@@ -39,6 +58,7 @@ _RESET_VALUES: dict[str, object] = {
     "target": None,
     "voice": None,
     "engine_options": {},
+    "pronunciation": PronunciationSelection(),
     "speed": None,
 }
 
@@ -47,6 +67,8 @@ def _has_saved_value(request: AudiobookRequest, field_name: str) -> bool:
     value = getattr(request, field_name)
     if field_name == "engine_options":
         return bool(value)
+    if field_name == "pronunciation":
+        return value.specified
     if field_name == "metadata":
         return not value.is_empty()
     return value is not None

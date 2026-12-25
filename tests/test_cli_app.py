@@ -26,6 +26,7 @@ from ttsforge.application.models import (
     ConversionResultView,
     InputOverrides,
     ProjectPaths,
+    PronunciationSelection,
     QcFinding,
     SetupOrigins,
     SetupPreparation,
@@ -139,7 +140,7 @@ class _Backend:
                 qualities=(),
                 voice_mode="named",
                 sample_rate=24000,
-                features=("named_voices",),
+                features=("named_voices", "lexicons"),
                 reference_only=False,
             ),
         )
@@ -161,6 +162,38 @@ class _Backend:
                 True,
             ),
         )
+
+    def list_lexicons(self, **kwargs: object) -> object:
+        self.calls.append(("lexicons", kwargs))
+        return {
+            **kwargs,
+            "catalog_available": True,
+            "diagnostics": [],
+            "entries": [{"selector": "lexhint", "installed": True}],
+        }
+
+    def inspect_lexicon(self, selector: str, **kwargs: object) -> object:
+        self.calls.append(("lexicon_inspect", selector, kwargs))
+        return {"selector": selector, **kwargs, "installed": True}
+
+    def inspect_lexicon_file(self, path: Path, *, engine: str) -> object:
+        self.calls.append(("g2lex_inspect", path, engine))
+        return {"path": path, "engine": engine, "valid": True}
+
+    def inspect_pronunciation_stack(
+        self, binding: dict[str, object], *, language: str
+    ) -> object:
+        self.calls.append(("pronunciation_stack", binding, language))
+        return {
+            "engine": binding["renderer"],
+            "language": language,
+            "target": binding["target_id"],
+            "sources": [],
+            "precedence": ["local G2Lex", "lexhint", "engine defaults"],
+            "fallback": [],
+            "unresolved": False,
+            "diagnostics": [],
+        }
 
     def list_spacy_models(self, language: str) -> tuple[SpacyModelView, ...]:
         self.calls.append(("spacy_list", language))
@@ -245,6 +278,222 @@ def _invoke(
     monkeypatch.setattr(cli_app, "_service", lambda: (backend, service))
     monkeypatch.setattr(cli_app, "resolve_interaction_mode", lambda **kwargs: mode)
     return CliRunner().invoke(app, args, color=False, env={"FORCE_COLOR": ""})
+
+
+def test_pronunciation_cli_discovers_inspects_and_reports_stack(
+    monkeypatch, tmp_path: Path
+) -> None:
+    backend = _Backend()
+    service = AudiobookApplicationService(backend)
+    monkeypatch.setattr(cli_app, "_service", lambda: (backend, service))
+
+    listed = CliRunner().invoke(
+        app,
+        [
+            "pronunciation",
+            "list",
+            "--engine",
+            "engine-a",
+            "--language",
+            "en-US",
+            "--target",
+            "target-a",
+            "--offline",
+            "--preference",
+            "installed-only",
+            "--json",
+        ],
+        color=False,
+    )
+    assert listed.exit_code == 0, listed.output
+    catalog = json.loads(listed.output)
+    assert catalog["entries"][0]["selector"] == "lexhint"
+    assert backend.calls[-1] == (
+        "lexicons",
+        {
+            "engine": "engine-a",
+            "language": "en-US",
+            "target": "target-a",
+            "offline": True,
+            "refresh": False,
+            "preference": "installed-only",
+        },
+    )
+
+    source = tmp_path / "book.epub"
+    source.touch()
+    project = tmp_path / "book.ttsforge"
+    project.mkdir()
+    paths = ProjectPaths.for_root(project)
+    paths.intent.touch()
+    paths.profile.touch()
+    local = tmp_path / "dictionary.g2lex"
+    inspected = CliRunner().invoke(
+        app,
+        [
+            "pronunciation",
+            "inspect",
+            "lexhint",
+            "--engine",
+            "engine-a",
+            "--language",
+            "en-US",
+            "--target",
+            "target-a",
+            "--json",
+        ],
+        color=False,
+    )
+    assert inspected.exit_code == 0, inspected.output
+    assert json.loads(inspected.output)["selector"] == "lexhint"
+
+    local.touch()
+    file_inspection = CliRunner().invoke(
+        app,
+        ["pronunciation", "inspect-file", str(local), "--engine", "engine-a", "--json"],
+        color=False,
+    )
+    assert file_inspection.exit_code == 0, file_inspection.output
+    assert json.loads(file_inspection.output)["valid"] is True
+    backend.saved[project] = AudiobookRequest(
+        source=source,
+        language="en-US",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+        engine_options={"speed": 1.1},
+        pronunciation=PronunciationSelection(
+            lexicons=("lexhint", "second"),
+            g2lex_files=(local,),
+            lexicon_data_policy="installed-only",
+        ),
+    )
+    stack = CliRunner().invoke(
+        app, ["pronunciation", "stack", str(project), "--json"], color=False
+    )
+    assert stack.exit_code == 0, stack.output
+    payload = json.loads(stack.output)
+    assert payload["precedence"] == ["local G2Lex", "lexhint", "engine defaults"]
+    binding = next(
+        call[1] for call in backend.calls if call[0] == "pronunciation_stack"
+    )
+    assert binding["options"]["lexicons"] == ("lexhint", "second")
+    assert binding["options"]["g2lex_files"] == (local,)
+    assert binding["options"]["lexicon_data_policy"] == "installed-only"
+
+
+def test_convert_preserves_pronunciation_order_and_explicit_empty(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    local = tmp_path / "dictionary.g2lex"
+    backend = _Backend()
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [
+            "convert",
+            str(source),
+            "--language",
+            "en-US",
+            "--engine",
+            "engine-a",
+            "--target",
+            "target-a",
+            "--spacy",
+            "off",
+            "--lexicon",
+            "first",
+            "--lexicon",
+            "second",
+            "--g2lex",
+            str(local),
+            "--lexicon-data-policy",
+            "installed-only",
+            "--json",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    selected = json.loads(result.output)["request"]["pronunciation"]
+    assert selected["lexicons"] == ["first", "second"]
+    assert selected["g2lex_files"] == [str(local)]
+    assert selected["lexicon_data_policy"] == "installed-only"
+
+    cleared = _invoke(
+        monkeypatch,
+        backend,
+        [
+            "convert",
+            str(source),
+            "--language",
+            "en-US",
+            "--engine",
+            "engine-a",
+            "--target",
+            "target-a",
+            "--spacy",
+            "off",
+            "--clear-pronunciation",
+            "--json",
+        ],
+    )
+    assert cleared.exit_code == 0, cleared.output
+    selected = json.loads(cleared.output)["request"]["pronunciation"]
+    assert selected["lexicons"] == []
+    assert selected["g2lex_files"] == []
+
+
+def test_narration_create_accepts_ordered_pronunciation_options(
+    monkeypatch, tmp_path: Path
+) -> None:
+    class _Narrations:
+        def __init__(self) -> None:
+            self.paths: ProjectPaths | None = None
+            self.options: dict[str, object] = {}
+
+        def create(self, paths: ProjectPaths, **kwargs: object):
+            self.paths = paths
+            self.options = kwargs
+            return type(
+                "CreatedNarration",
+                (),
+                {"id": "narration-a", "display_name": "Test", "output": None},
+            )()
+
+    project = tmp_path / "project.ttsforge"
+    project.mkdir()
+    local = tmp_path / "dictionary.g2lex"
+    service = _Narrations()
+    monkeypatch.setattr(cli_app, "_narration_service", lambda: (None, service))
+    result = CliRunner().invoke(
+        app,
+        [
+            "narration",
+            "create",
+            str(project),
+            "--name",
+            "Test",
+            "--engine",
+            "engine-a",
+            "--target",
+            "target-a",
+            "--lexicon",
+            "first",
+            "--lexicon",
+            "second",
+            "--g2lex",
+            str(local),
+            "--lexicon-data-policy",
+            "installed-only",
+        ],
+        color=False,
+    )
+    assert result.exit_code == 0, result.output
+    selection = service.options["pronunciation"]
+    assert selection.lexicons == ("first", "second")
+    assert selection.g2lex_files == (local,)
+    assert selection.lexicon_data_policy == "installed-only"
 
 
 def _setup_prompt(text: str, **kwargs: object) -> str:

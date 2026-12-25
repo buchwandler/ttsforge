@@ -9,7 +9,7 @@ from typing import Any, cast
 
 import readio.api as readio_api
 
-from .application.errors import WorkflowFailureError
+from .application.errors import InputValidationError, WorkflowFailureError
 from .application.events import ApplicationEvent
 from .application.models import (
     AudiobookCapabilitiesView,
@@ -22,6 +22,7 @@ from .application.models import (
     ExecutionSummaryView,
     PreviewAudio,
     ProjectPaths,
+    PronunciationSelection,
     SpacyModelView,
     StageExecutionView,
     WorkflowArtifactView,
@@ -373,6 +374,74 @@ class ReadioBackend:
                 category="runtime/backend unavailable",
             ) from error
 
+    def list_lexicons(
+        self,
+        *,
+        engine: str,
+        language: str | None = None,
+        target: str | None = None,
+        offline: bool = False,
+        refresh: bool = False,
+        preference: str = "auto",
+    ) -> object:
+        try:
+            return self._app.list_lexicons(
+                engine,
+                language=language,
+                target=target,
+                offline=offline,
+                refresh=refresh,
+                preference=preference,
+            )
+        except readio_api.ReadioError as error:
+            raise _workflow_failure(
+                error, category="pronunciation catalog failure"
+            ) from error
+
+    def inspect_lexicon(
+        self,
+        selector: str,
+        *,
+        engine: str,
+        language: str | None = None,
+        target: str | None = None,
+        offline: bool = False,
+        refresh: bool = False,
+        preference: str = "auto",
+    ) -> object:
+        try:
+            return self._app.inspect_lexicon(
+                selector,
+                engine=engine,
+                language=language,
+                target=target,
+                offline=offline,
+                refresh=refresh,
+                preference=preference,
+            )
+        except readio_api.ReadioError as error:
+            raise _workflow_failure(
+                error, category="pronunciation inspection failure"
+            ) from error
+
+    def inspect_lexicon_file(self, path: Path, *, engine: str) -> object:
+        try:
+            return self._app.inspect_lexicon_file(path, engine=engine)
+        except readio_api.ReadioError as error:
+            raise _workflow_failure(
+                error, category="pronunciation file inspection failure"
+            ) from error
+
+    def inspect_pronunciation_stack(
+        self, binding: Mapping[str, object], *, language: str
+    ) -> object:
+        try:
+            return self._app.inspect_pronunciation_stack(binding, language=language)
+        except readio_api.ReadioError as error:
+            raise _workflow_failure(
+                error, category="pronunciation stack inspection failure"
+            ) from error
+
     def capabilities(self) -> AudiobookCapabilitiesView:
         try:
             readio_capabilities = self._app.capabilities()
@@ -526,21 +595,29 @@ class ReadioBackend:
         language: str,
         voice: str | None,
         options: Mapping[str, object],
+        pronunciation: PronunciationSelection | None = None,
         offline: bool = False,
         refresh: bool = False,
         force: bool = False,
     ) -> object:
-        return readio_api.create_profile(
-            output=output,
-            engine=engine,
-            target=target,
-            language=language,
-            voice=voice,
-            options=dict(options),
-            offline=offline,
-            refresh=refresh,
-            force=force,
-        )
+        parameters: dict[str, object] = {
+            "output": output,
+            "engine": engine,
+            "target": target,
+            "language": language,
+            "voice": voice,
+            "options": dict(options),
+            "offline": offline,
+            "refresh": refresh,
+            "force": force,
+        }
+        if pronunciation is not None:
+            parameters.update(
+                lexicons=pronunciation.lexicons,
+                g2lex_files=pronunciation.g2lex_files,
+                lexicon_data_policy=pronunciation.lexicon_data_policy,
+            )
+        return readio_api.create_profile(**parameters)
 
     def load_profile(self, path: Path) -> object:
         return readio_api.load_profile(path)
@@ -600,7 +677,6 @@ class ReadioBackend:
     def load_setup(self, paths: ProjectPaths) -> AudiobookRequest:
         intent = self.load_intent(paths.intent)
         profile = cast(Any, self.load_profile(paths.profile))
-        self.validate_profile(paths.profile)
         source = intent.input.source
         if source is None:
             raise ValueError(f"Saved render intent has no source: {paths.intent}")
@@ -608,6 +684,29 @@ class ReadioBackend:
         role = profile.roles[profile.default_role]
         binding = role.binding
         options = dict(binding.get("options", {}))
+        lexicons_raw = options.pop("lexicons", None)
+        lexicons = (
+            None
+            if lexicons_raw is None
+            else (
+                (lexicons_raw,)
+                if isinstance(lexicons_raw, str)
+                else tuple(lexicons_raw)
+            )
+        )
+        g2lex_files_raw = options.pop("g2lex_files", None)
+        g2lex_files = (
+            None
+            if g2lex_files_raw is None
+            else (g2lex_files_raw,)
+            if isinstance(g2lex_files_raw, (str, Path, Mapping))
+            else tuple(g2lex_files_raw)
+        )
+        pronunciation = PronunciationSelection(
+            lexicons=lexicons,
+            g2lex_files=g2lex_files,
+            lexicon_data_policy=options.pop("lexicon_data_policy", None),
+        )
         speed_value = options.pop("speed", None)
         speed = speed_value if isinstance(speed_value, (int, float)) else None
         output_metadata = intent.output.metadata
@@ -626,6 +725,7 @@ class ReadioBackend:
             target=str(binding["target_id"]),
             voice=binding.get("voice"),
             engine_options=options,
+            pronunciation=pronunciation,
             speed=speed,
             spacy=spacy,
             speech_profile=speech_profile,
@@ -645,6 +745,15 @@ class ReadioBackend:
             raise ValueError("Output path is required to save setup.")
 
         options = dict(request.engine_options)
+        conflicts = {"lexicons", "g2lex_files", "lexicon_data_policy"}.intersection(
+            options
+        )
+        if conflicts:
+            names = ", ".join(sorted(conflicts))
+            raise InputValidationError(
+                "Pronunciation settings must use the dedicated selection fields: "
+                f"{names}."
+            )
         if request.speed is not None:
             options["speed"] = request.speed
         metadata = request.metadata.to_readio_mapping()
@@ -673,6 +782,9 @@ class ReadioBackend:
                 language=request.language,
                 voice=request.voice,
                 options=options,
+                pronunciation=(
+                    request.pronunciation if request.pronunciation.specified else None
+                ),
                 offline=request.offline,
                 refresh=request.refresh,
                 force=paths.profile.exists(),

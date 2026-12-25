@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from pathlib import Path
 from typing import Protocol
 
 from .catalog import (
@@ -20,6 +22,7 @@ from .catalog import (
     voice_choice_view,
 )
 from .models import SpacyModelView
+from .serialization import JsonValue, json_value
 
 
 class CatalogBackend(Protocol):
@@ -38,6 +41,34 @@ class CatalogBackend(Protocol):
         self, engine: str, *, target: str | None = None
     ) -> tuple[EngineOptionInfoRecord, ...]: ...
 
+    def list_lexicons(
+        self,
+        *,
+        engine: str,
+        language: str | None = None,
+        target: str | None = None,
+        offline: bool = False,
+        refresh: bool = False,
+        preference: str = "auto",
+    ) -> object: ...
+
+    def inspect_lexicon(
+        self,
+        selector: str,
+        *,
+        engine: str,
+        language: str | None = None,
+        target: str | None = None,
+        offline: bool = False,
+        refresh: bool = False,
+        preference: str = "auto",
+    ) -> object: ...
+
+    def inspect_lexicon_file(self, path: Path, *, engine: str) -> object: ...
+
+    def inspect_pronunciation_stack(
+        self, binding: Mapping[str, object], *, language: str
+    ) -> object: ...
     def list_voices(
         self,
         *,
@@ -133,3 +164,64 @@ class CatalogApplicationService:
         return inspected_voice_choice_view(
             self._backend.inspect_voice(selector, language=language)
         )
+
+    def lexicons(
+        self,
+        *,
+        engine: str,
+        language: str | None = None,
+        target: str | None = None,
+        offline: bool = False,
+        refresh: bool = False,
+        preference: str = "auto",
+    ) -> dict[str, JsonValue]:
+        return _json_mapping(
+            self._backend.list_lexicons(
+                engine=engine,
+                language=language,
+                target=target,
+                offline=offline,
+                refresh=refresh,
+                preference=preference,
+            )
+        )
+
+    def inspect_lexicon(
+        self,
+        selector: str,
+        *,
+        engine: str,
+        language: str | None = None,
+        target: str | None = None,
+        offline: bool = False,
+        refresh: bool = False,
+        preference: str = "auto",
+    ) -> dict[str, JsonValue]:
+        return _json_mapping(
+            self._backend.inspect_lexicon(
+                selector,
+                engine=engine,
+                language=language,
+                target=target,
+                offline=offline,
+                refresh=refresh,
+                preference=preference,
+            )
+        )
+
+    def inspect_lexicon_file(self, path: Path, *, engine: str) -> dict[str, JsonValue]:
+        return _json_mapping(self._backend.inspect_lexicon_file(path, engine=engine))
+
+    def pronunciation_stack(
+        self, binding: Mapping[str, object], *, language: str
+    ) -> dict[str, JsonValue]:
+        return _json_mapping(
+            self._backend.inspect_pronunciation_stack(binding, language=language)
+        )
+
+
+def _json_mapping(value: object) -> dict[str, JsonValue]:
+    projected = json_value(value)
+    if not isinstance(projected, dict):
+        raise TypeError("Pronunciation catalog records must serialize to JSON objects.")
+    return projected

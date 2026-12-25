@@ -47,10 +47,10 @@ def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
         item for item in dependencies if item.split("[", 1)[0].startswith("readio")
     ]
 
-    assert readio == ["readio>=0.6.11,<0.7"]
+    assert readio == ["readio>=0.6.15,<0.7"]
 
 
-def test_ttsforge_does_not_declare_backend_or_rendering_dependencies() -> None:
+def test_ttsforge_does_not_declare_backend_engines_but_pins_voicerender_api() -> None:
     metadata = _metadata()["project"]
     declared = [*metadata["dependencies"]]
     for extra in metadata.get("optional-dependencies", {}).values():
@@ -59,7 +59,8 @@ def test_ttsforge_does_not_declare_backend_or_rendering_dependencies() -> None:
     names = {
         item.split("[", 1)[0].split(">", 1)[0].split("=", 1)[0] for item in declared
     }
-    assert not names.intersection(BACKEND_DISTRIBUTIONS)
+    assert "voicerender>=0.2.17,<0.3" in metadata["dependencies"]
+    assert not names.intersection(set(BACKEND_DISTRIBUTIONS) - {"voicerender"})
     assert not {"cpu", "gpu", "openvino", "directml", "coreml"}.intersection(
         metadata.get("optional-dependencies", {})
     )
@@ -80,7 +81,7 @@ def test_server_and_studio_extras_define_the_optional_runtime() -> None:
         "uvicorn>=0.32,<1",
         "python-multipart>=0.0.20,<1",
         "opentelemetry-api<1.46",
-        "readio[spacy,documents]>=0.6.11,<0.7",
+        "readio[spacy,documents]>=0.6.15,<0.7",
     ]
     assert "opentelemetry-api<1.46" in extras["desktop"]
 

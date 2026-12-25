@@ -173,6 +173,9 @@ def test_convert_help_exposes_the_audiobook_workflow_controls() -> None:
         "--target",
         "--voice",
         "--engine-option",
+        "--lexicon",
+        "--g2lex",
+        "--clear-pronunciation",
         "--speed",
         "--bitrate",
         "--rebuild-from",
@@ -187,7 +190,6 @@ def test_convert_help_exposes_the_audiobook_workflow_controls() -> None:
         "--model",
         "--model-source",
         "--quality",
-        "--lexicon",
         "--pause-mode",
         "--force",
     ):

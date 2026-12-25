@@ -6,11 +6,13 @@ import hashlib
 import json
 import re
 import shutil
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..chapter_selection import normalize_chapter_selection
+from .catalog import TargetChoiceView
 from .errors import (
     InputValidationError,
     OperationConflictError,
@@ -22,9 +24,11 @@ from .models import (
     NarrationId,
     NarrationView,
     ProjectPaths,
+    PronunciationSelection,
     ResolvedSetup,
     SetupPreparation,
 )
+from .serialization import json_value
 
 if TYPE_CHECKING:
     from .catalog_service import CatalogApplicationService
@@ -128,7 +132,14 @@ class NarrationApplicationService:
             "speech_profile": saved.speech_profile,
             "pause_timing": saved.pause_timing,
         }
-        synthesis_fields = {"engine", "target", "voice", "engine_options", "speed"}
+        synthesis_fields = {
+            "engine",
+            "target",
+            "voice",
+            "engine_options",
+            "pronunciation",
+            "speed",
+        }
         generic_overrides = InputOverrides(
             (overrides.fields - _SHARED_SETTINGS) | synthesis_fields
         )
@@ -221,6 +232,7 @@ class NarrationApplicationService:
         target: str,
         voice: str | None = None,
         engine_options: dict[str, object] | None = None,
+        pronunciation: PronunciationSelection | None = None,
         speed: float | None = None,
         output: Path | None = None,
     ) -> NarrationView:
@@ -245,11 +257,21 @@ class NarrationApplicationService:
             target=target,
             voice=voice,
             engine_options=engine_options or {},
+            pronunciation=(
+                pronunciation if pronunciation is not None else PronunciationSelection()
+            ),
             speed=speed,
             output=output or base.output,
             new_variant=True,
         )
-        fields = {"engine", "target", "voice", "engine_options", "speed"}
+        fields = {
+            "engine",
+            "target",
+            "voice",
+            "engine_options",
+            "pronunciation",
+            "speed",
+        }
         if output is not None:
             fields.add("output")
         preparation = self.prepare_setup(
@@ -357,6 +379,85 @@ class NarrationApplicationService:
                 f"Narration creation requires --voice for target {request.target!r}, "
                 "which has no default voice."
             )
+        self._validate_pronunciation(request, selected)
+
+    def _validate_pronunciation(
+        self, request: AudiobookRequest, target: TargetChoiceView
+    ) -> None:
+        selection = request.pronunciation
+        if not selection.specified:
+            return
+
+        supported = "lexicons" in target.features
+        if not supported:
+            supported = any(
+                engine.id == request.engine and "lexicons" in engine.features
+                for engine in self._catalog.engines()
+            )
+        if not supported:
+            raise InputValidationError(
+                f"Target {request.target!r} does not advertise pronunciation "
+                "lexicon support."
+            )
+
+        for selector in selection.lexicons or ():
+            entry = self._catalog.inspect_lexicon(
+                selector,
+                engine=request.engine,
+                language=request.language,
+                target=request.target,
+                offline=request.offline,
+                refresh=request.refresh,
+            )
+            if entry.get("model_support") == "unsupported":
+                reason = entry.get("compatibility_reason")
+                detail = f" {reason}" if isinstance(reason, str) and reason else ""
+                raise InputValidationError(
+                    f"Lexicon {selector!r} is unsupported for target "
+                    f"{request.target!r}.{detail}"
+                )
+
+        for reference in selection.g2lex_files or ():
+            if isinstance(reference, Mapping):
+                path_value = reference.get("path")
+                pinned_sha256 = reference.get("sha256")
+            else:
+                path_value = reference
+                pinned_sha256 = None
+            if not isinstance(path_value, (str, Path)):
+                raise InputValidationError(
+                    "A G2Lex selection requires a local file path."
+                )
+
+            inspection = self._catalog.inspect_lexicon_file(
+                Path(path_value), engine=request.engine
+            )
+            if inspection.get("valid") is not True:
+                reason = inspection.get("reason")
+                detail = f": {reason}" if isinstance(reason, str) and reason else "."
+                raise InputValidationError(
+                    f"G2Lex file {path_value!s} is invalid{detail}"
+                )
+            if inspection.get("compatible") is False:
+                reason = inspection.get("reason")
+                detail = f" {reason}" if isinstance(reason, str) and reason else ""
+                raise InputValidationError(
+                    f"G2Lex file {path_value!s} is incompatible with target "
+                    f"{request.target!r}.{detail}"
+                )
+            actual_sha256 = inspection.get("sha256")
+            if isinstance(pinned_sha256, str) and pinned_sha256:
+                expected = pinned_sha256.removeprefix("sha256:").casefold()
+                actual = (
+                    actual_sha256.removeprefix("sha256:").casefold()
+                    if isinstance(actual_sha256, str)
+                    else None
+                )
+                if actual != expected:
+                    raise InputValidationError(
+                        f"G2Lex file {path_value!s} changed since it was pinned. "
+                        "Explicitly repin it before saving."
+                    )
 
     def request_for_render(
         self, paths: ProjectPaths, narration_id: str
@@ -378,7 +479,15 @@ class NarrationApplicationService:
             new_variant=not narration.primary,
         )
         fields = frozenset(
-            {"engine", "target", "voice", "engine_options", "speed", "output"}
+            {
+                "engine",
+                "target",
+                "voice",
+                "engine_options",
+                "pronunciation",
+                "speed",
+                "output",
+            }
         )
         return request, InputOverrides(fields)
 
@@ -408,6 +517,13 @@ def _configuration_variant_key(request: AudiobookRequest) -> str:
         "target": request.target,
         "voice": request.voice,
         "engine_options": dict(request.engine_options),
+        "pronunciation": json_value(
+            {
+                "lexicons": request.pronunciation.lexicons,
+                "g2lex_files": request.pronunciation.g2lex_files,
+                "lexicon_data_policy": request.pronunciation.lexicon_data_policy,
+            }
+        ),
         "speed": request.speed,
     }
     serialized = json.dumps(

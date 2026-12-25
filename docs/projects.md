@@ -58,6 +58,23 @@ to validate the resulting setup.
 workflow and presents its stage actions; it does not make its own artifact-validity
 decisions.
 
+## Pronunciation sources
+
+For engines and targets that advertise Readio lexicon support, `convert` and
+`narration create` accept repeated `--lexicon` and `--g2lex` options in the requested
+precedence order, plus `--lexicon-data-policy auto|installed-only`.
+`ttsforge pronunciation list` and `inspect` discover named lexicons, `inspect-file`
+validates a local G2Lex file, and `stack` reports Readio's effective stack for a saved
+narration. The TTSForge CLI does not parse G2Lex data or reproduce engine precedence.
+
+Omitting pronunciation options preserves legacy saved setups and engine defaults.
+`--clear-pronunciation` is an explicit empty selection. Named selectors and file digests
+are validated through Readio and persisted with the profile. A changed or missing file
+is reported rather than silently repinned. To accept new local file bytes, validate the
+file and pass it again explicitly; server clients upload a managed asset and select its
+ID and digest. Document voice profiles can save independent pronunciation selections per
+logical role.
+
 ## Audiobook metadata
 
 Use `ttsforge metadata show`, `set`, and `validate` to manage project-wide audiobook

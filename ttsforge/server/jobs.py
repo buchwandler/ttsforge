@@ -180,7 +180,8 @@ class JobManager:
                 explicit_fields = frozenset()
             elif stored.kind == "audiobook":
                 request = application_request(
-                    AudiobookRequestModel.model_validate(request_data)
+                    AudiobookRequestModel.model_validate(request_data),
+                    allow_managed_paths=True,
                 )
                 explicit_fields = frozenset(json.loads(stored.explicit_fields_json))
             else:

@@ -22,6 +22,7 @@ from ttsforge.application.models import (
     AudiobookMetadata,
     AudiobookRequest,
     ProjectPaths,
+    PronunciationSelection,
     WorkflowArtifactView,
 )
 from ttsforge.application.serialization import json_value
@@ -528,6 +529,83 @@ def test_profile_operations_use_public_profile_helpers(
     ]
 
 
+def test_create_profile_forwards_explicit_pronunciation_settings(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    captured: dict[str, object] = {}
+    result = object()
+    monkeypatch.setattr(
+        backend_module.readio_api,
+        "create_profile",
+        lambda **kwargs: captured.update(kwargs) or result,
+    )
+    backend = ReadioBackend(app=cast(Readio, object()))
+    selection = PronunciationSelection(
+        lexicons=(),
+        g2lex_files=(
+            {
+                "path": tmp_path / "dictionary.g2lex",
+                "sha256": "sha256:0123456789abcdef",
+                "language": "en-US",
+                "phoneme_encoding": "ipa",
+            },
+        ),
+        lexicon_data_policy="installed-only",
+    )
+
+    actual = backend.create_profile(
+        output=tmp_path / "profile.renderprofile.toml",
+        engine="kokoro",
+        target="v1.0",
+        language="en-US",
+        voice="af_heart",
+        options={"quality": "standard"},
+        pronunciation=selection,
+    )
+
+    assert actual is result
+    assert captured["lexicons"] == ()
+    assert captured["g2lex_files"] == selection.g2lex_files
+    assert captured["lexicon_data_policy"] == "installed-only"
+
+
+def test_pronunciation_stack_uses_the_public_readio_instance_api() -> None:
+    binding = {"renderer": "engine-a", "target_id": "target-a"}
+    calls: list[tuple[object, str]] = []
+    app = SimpleNamespace(
+        inspect_pronunciation_stack=lambda value, *, language: (
+            calls.append((value, language))
+            or {"precedence": ["user source", "engine defaults"]}
+        )
+    )
+    backend = ReadioBackend(app=cast(Readio, app))
+
+    result = backend.inspect_pronunciation_stack(binding, language="en-US")
+
+    assert result == {"precedence": ["user source", "engine defaults"]}
+    assert calls == [(binding, "en-US")]
+
+
+def test_save_setup_rejects_canonical_pronunciation_in_engine_options(
+    tmp_path: Path,
+) -> None:
+    backend = ReadioBackend(app=cast(Readio, object()))
+    paths = ProjectPaths.for_root(tmp_path / "book.ttsforge")
+    request = AudiobookRequest(
+        source=tmp_path / "book.epub",
+        output=tmp_path / "book.m4b",
+        language="en-US",
+        engine="engine-a",
+        target="target-a",
+        engine_options={"lexicons": ["stale"]},
+    )
+
+    with pytest.raises(
+        backend_module.InputValidationError, match="dedicated selection"
+    ):
+        backend.save_setup(paths, request)
+
+
 @pytest.mark.parametrize(
     ("tier", "planning_spacy"),
     [("sm", "on"), ("auto", "auto"), ("off", "off"), (None, "auto")],
@@ -574,6 +652,11 @@ def test_save_setup_persists_profile_and_render_intent(
         voice="voice-a",
         engine_options={"quality": "high"},
         speed=1.1,
+        pronunciation=PronunciationSelection(
+            lexicons=("lexhint", "local-example"),
+            g2lex_files=(tmp_path / "dictionary.g2lex",),
+            lexicon_data_policy="installed-only",
+        ),
         chapters=chapters,
         output=tmp_path / "book.m4b",
         bitrate="128k",
@@ -628,6 +711,9 @@ def test_save_setup_persists_profile_and_render_intent(
             "voice": "voice-a",
             "options": {"quality": "high", "speed": 1.1},
             "offline": False,
+            "lexicons": ("lexhint", "local-example"),
+            "g2lex_files": (tmp_path / "dictionary.g2lex",),
+            "lexicon_data_policy": "installed-only",
             "refresh": False,
             "force": False,
         },
@@ -688,10 +774,35 @@ def test_load_setup_recovers_intent_and_default_profile_role(
             "renderer": "engine-a",
             "target_id": "target-a",
             "voice": "voice-a",
-            "options": {"speed": 1.2, "quality": "high"},
+            "options": {
+                "speed": 1.2,
+                "quality": "high",
+                "lexicons": ["lexhint"],
+                "g2lex_files": [
+                    {
+                        "path": tmp_path / "dictionary.g2lex",
+                        "sha256": "sha256:0123456789abcdef",
+                        "language": "en-US",
+                        "phoneme_encoding": "ipa",
+                    }
+                ],
+                "lexicon_data_policy": "installed-only",
+            },
         },
     )
-    profile = SimpleNamespace(default_role="narrator", roles={"narrator": role})
+    guide_role = SimpleNamespace(
+        language="de-DE",
+        binding={
+            "renderer": "engine-b",
+            "target_id": "target-b",
+            "voice": "voice-b",
+            "options": {"lexicons": ["guide-only"]},
+        },
+    )
+    profile = SimpleNamespace(
+        default_role="narrator",
+        roles={"narrator": role, "guide": guide_role},
+    )
     calls: list[tuple[str, object]] = []
     api = backend_module.readio_api
     monkeypatch.setattr(
@@ -713,9 +824,19 @@ def test_load_setup_recovers_intent_and_default_profile_role(
     assert request.voice == "voice-a"
     assert request.speed == 1.2
     assert request.engine_options == {"quality": "high"}
+    assert request.pronunciation.lexicons == ("lexhint",)
+    assert request.pronunciation.g2lex_files == (
+        {
+            "path": tmp_path / "dictionary.g2lex",
+            "sha256": "sha256:0123456789abcdef",
+            "language": "en-US",
+            "phoneme_encoding": "ipa",
+        },
+    )
+    assert request.pronunciation.lexicon_data_policy == "installed-only"
     assert request.title == "Saved"
     assert request.author == "Writer"
-    assert calls == [("intent", paths.intent), ("validate", paths.profile)]
+    assert calls == [("intent", paths.intent)]
 
 
 def test_load_setup_recovers_spacy_profile_and_pause_timing(
@@ -757,6 +878,8 @@ def test_load_setup_recovers_spacy_profile_and_pause_timing(
     assert request.speech_profile == speech_profile
     assert request.pause_timing == "natural"
     assert request.chapters == "all"
+
+    assert not request.pronunciation.specified
 
 
 def test_request_bridge_uses_persisted_intent_and_runtime_controls(

@@ -1,6 +1,6 @@
 # Testing and integration checks
 
-TTSForge requires Readio `>=0.6.11,<0.7`. The public API contract test checks the
+TTSForge requires Readio `>=0.6.15,<0.7`. The public API contract test checks the
 workflow gateway, catalog and engine-model inventory/lifecycle APIs, typed
 render/workflow contracts, normalized errors, and progress types required by the
 adapter.
@@ -26,9 +26,26 @@ delegation, progress and error presentation, CLI commands, packaging, and legacy
 safety. `tests/test_readio_api_contract.py` identifies missing or incompatible Readio
 APIs.
 
+Pronunciation coverage includes ordered selections, offline and installed-only behavior,
+omitted versus explicit empty defaults, per-role isolation, pinned file changes, managed
+upload ownership and traversal protection, upload limits, immutable job snapshots, and
+path redaction.
+
+Pronunciation-focused checks can be run separately:
+
+```bash
+python -m pytest tests/test_application_catalog_service.py tests/test_application_setup.py tests/test_application_narrations.py tests/test_application_preview.py tests/test_readio_backend.py -q
+python -m pytest tests/test_server_pronunciation.py tests/test_server_api.py tests/test_server_profiles.py tests/test_server_preview.py tests/test_server_auth.py tests/test_server_contract.py -q
+python -m pytest tests/test_cli_app.py -q
+```
+
+The desktop contract must match `docs/api/openapi-v1.json`; verify its vendored schema,
+generated TypeScript, and manifest with
+`cd ../ttsforge-desktop && npm test && npm run check && npm run contract:check`.
+
 ## Practical acceptance checks
 
-Before a package release, exercise a real conversion with Readio `>=0.6.11,<0.7` and a
+Before a package release, exercise a real conversion with Readio `>=0.6.15,<0.7` and a
 supported engine integration:
 
 1. Convert a fresh EPUB to the default M4B and verify the `.ttsforge/` intent, profile,
@@ -40,8 +57,18 @@ supported engine integration:
 5. Verify that `--rebuild-from` reaches Readio independently of output replacement.
 6. Verify that a legacy TTSForge/Readio 0.4 project is rejected without mutation.
 
-Tests that require a Readio 0.6.11 installation or a real engine runtime cannot be
-established by a lower-version development checkout alone.
+Pronunciation integration smoke checks should include a real Readio profile with a
+selected named lexicon and a valid G2Lex fixture. Mocked tests do not certify upstream
+preflight or engine behavior.
+
+In the current environment, direct Kokoro `v1.0` synthesis with installed `lexhint`
+passed. Profile-backed synthesis with pronunciation settings fails against the installed
+Readio 0.6.15 distribution because it reads `binding.engine` while public RenderProfiles
+store `binding.renderer`. A compatibility fix is present in the Readio checkout, but it
+is not in the installed release. That fix must be released before profile, server, and
+audiobook pronunciation flows can pass native end-to-end validation. Kitten target
+discovery was unavailable because its installed model catalog requires an ONNX1 or ONNX2
+runtime profile. No valid G2Lex fixture is present in this checkout.
 
 The runtime and worker suite also covers strict runtime schemas and lock identities,
 workspace-path rejection, JSONL negotiation and stdout isolation, cancellation,

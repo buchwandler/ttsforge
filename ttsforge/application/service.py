@@ -390,6 +390,7 @@ class AudiobookApplicationService:
             target=request.target,
             voice=request.voice,
             engine_options=request.engine_options,
+            pronunciation=request.pronunciation,
             speed=request.speed,
             bitrate=request.bitrate,
             spacy=request.spacy,
@@ -424,6 +425,7 @@ class AudiobookApplicationService:
             "target",
             "voice",
             "engine_options",
+            "pronunciation",
             "speed",
             "bitrate",
             "spacy",
@@ -443,6 +445,8 @@ class AudiobookApplicationService:
             and (
                 bool(getattr(saved, name))
                 if name == "engine_options"
+                else getattr(saved, name).specified
+                if name == "pronunciation"
                 else getattr(saved, name) is not None
             )
         )
