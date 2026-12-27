@@ -277,7 +277,7 @@ def test_resolve_setup_uses_shared_read_only_preparation(
 
     serialized_request = result["request"]
     assert isinstance(serialized_request, dict)
-    assert serialized_request["source"] == str(tmp_path / "book.epub")
+    assert serialized_request["source"] == (tmp_path / "book.epub").as_posix()
     assert result["inspection"] == {"kind": "book"}
     assert audiobook.prepared == [request]
 

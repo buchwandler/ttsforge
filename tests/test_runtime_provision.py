@@ -255,6 +255,8 @@ def test_rollback_switches_between_preserved_generations(
 def test_sync_rejects_cross_platform_lock_before_running_uv(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("ttsforge.runtime.provision.platform.system", lambda: "Linux")
+    monkeypatch.setattr("ttsforge.runtime.provision.platform.machine", lambda: "x86_64")
     lock = make_lock()
     windows_lock = RuntimeLock(
         spec_hash=lock.spec_hash,

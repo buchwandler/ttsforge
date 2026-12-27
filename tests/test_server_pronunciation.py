@@ -287,7 +287,7 @@ def test_job_request_snapshot_retains_asset_pin_and_detects_changed_bytes(
     reference = snapshot["pronunciation"]["g2lex_files"][0]
     assert reference["asset_id"] == uploaded["asset_id"]
     assert reference["sha256"] == uploaded["sha256"]
-    assert reference["path"] == str(store.get(str(uploaded["asset_id"])).path)
+    assert reference["path"] == store.get(str(uploaded["asset_id"])).path.as_posix()
 
     restored = application_request(
         AudiobookRequestModel.model_validate(snapshot), allow_managed_paths=True
