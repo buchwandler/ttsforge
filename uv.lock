@@ -160,15 +160,15 @@ wheels = [
 
 [[package]]
 name = "audioexport"
-version = "0.1.8"
+version = "0.1.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langcodes" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f7/61/53b0bf2d4762e33e880e89a5081472cb91fd92440e6860027aa1ffed2e2f/audioexport-0.1.8.tar.gz", hash = "sha256:4d95859e10196ecca3c4571be7b6aca5c23835210a3ef565b9053751b3901fce", size = 73665, upload-time = "2026-11-12T21:29:58.276Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9f/d6/2fa03190ee9ec765bb0a7450de0b829916a12d95535d545d4c9ee3dfed13/audioexport-0.1.10.tar.gz", hash = "sha256:4a3e74d372997b5557ee0ddbf96681a3611542b142ad62499c0eeaec5746c0c3", size = 149278, upload-time = "2026-12-27T08:39:32.634Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/55/4f/00e6360c4e58e1b0297da839e128dc716d7572550638ac51f1fb3acbca0e/audioexport-0.1.8-py3-none-any.whl", hash = "sha256:7fe7bdca9a1437ce4f749e95fbe75a1a971d9bd2410e2c8c70086c87343583fc", size = 77592, upload-time = "2026-11-12T21:29:57.168Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/52/6bc88b4533542760311fc227a874cf6fa3d9615e6bcd9ad8edfbc41213af/audioexport-0.1.10-py3-none-any.whl", hash = "sha256:2a25887d73536636ec8b3a4973e2bdcd9064e148219f59fbfd1164b086aa45d1", size = 80488, upload-time = "2026-12-27T08:39:31.662Z" },
 ]
 
 [[package]]
@@ -2650,7 +2650,7 @@ wheels = [
 
 [[package]]
 name = "readio"
-version = "0.6.15"
+version = "0.6.16"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "audiocompose" },
@@ -2664,9 +2664,9 @@ dependencies = [
     { name = "utterplan" },
     { name = "voicerender" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/3a/0e03a21940c1c2a9a343429e618b9aee7cd78b549beaa6d139bae11986dc/readio-0.6.15.tar.gz", hash = "sha256:cf2d774397d98914ac3729f09fa70363998ebefcd2000c578fa666a856357d29", size = 238889, upload-time = "2026-12-25T09:55:16.774Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/59/d5/327fc37065067bb754d7630e7bec4fc95c3a631a0f934511373af57e5fb6/readio-0.6.16.tar.gz", hash = "sha256:5253b3615d38b267ba5d43afa5881589625d89d154684b3c94487211f1e10051", size = 518003, upload-time = "2026-12-27T12:53:55.679Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/14/2df51bfcaa35ef4ea891ef5113a873dbac14dbd3d4be3be698c92c765c07/readio-0.6.15-py3-none-any.whl", hash = "sha256:d827dacff9b29825a926b604be152fa55463c8e55911e04720d776814369597a", size = 133714, upload-time = "2026-12-25T09:55:15.796Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/12/7b0aec73064f76496495cabb1e1134f676f3afe02b6cdbb8b901a5d5cfd1/readio-0.6.16-py3-none-any.whl", hash = "sha256:0f0ca4a84de052cf15c21e4385af87c6642284908358bfb493b31e68e2a062c3", size = 140593, upload-time = "2026-12-27T12:53:54.816Z" },
 ]
 
 [package.optional-dependencies]
@@ -3649,9 +3649,9 @@ requires-dist = [
     { name = "python-multipart", marker = "extra == 'desktop'", specifier = ">=0.0.20,<1" },
     { name = "python-multipart", marker = "extra == 'server'", specifier = ">=0.0.20,<1" },
     { name = "python-multipart", marker = "extra == 'studio'", specifier = ">=0.0.20,<1" },
-    { name = "readio", specifier = ">=0.6.15,<0.7" },
-    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'desktop'", specifier = ">=0.6.15,<0.7" },
-    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'studio'", specifier = ">=0.6.15,<0.7" },
+    { name = "readio", specifier = ">=0.6.16,<0.7" },
+    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'desktop'", specifier = ">=0.6.16,<0.7" },
+    { name = "readio", extras = ["documents", "spacy"], marker = "extra == 'studio'", specifier = ">=0.6.16,<0.7" },
     { name = "rich", specifier = ">=13.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2" },

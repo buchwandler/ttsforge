@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 import readio.api as readio_api
 from fastapi.testclient import TestClient
+from voicerender import renderprofile
+from voicerender.engines.base import EngineSelection, RenderProfileFragment
 
 from ttsforge.server.app import create_app
 from ttsforge.server.jobs import JobManager
@@ -73,7 +75,30 @@ run_worker(
 
 def test_desktop_fixture_exercises_readio_roles_inventory_preflight_and_job(
     tmp_path: Path,
+    monkeypatch,
 ) -> None:
+    def resolve_fixture_binding(request):
+        selection = EngineSelection(
+            engine=request.engine,
+            target_id=request.target_id,
+            language=request.language,
+            voice=request.voice,
+            options=request.options,
+        )
+        fragment = RenderProfileFragment(
+            binding={
+                "renderer": request.engine,
+                "target_id": request.target_id,
+                "voice": request.voice,
+                "options": dict(request.options),
+            },
+            token_fields=("span", "pos", "tag"),
+            frontend="pykokoro",
+            pronunciation="pykokoro.ipa",
+        )
+        return selection, fragment
+
+    monkeypatch.setattr(renderprofile, "_resolve_fragment", resolve_fixture_binding)
     original_source = _SOURCE.read_bytes()
     source_fingerprint = hashlib.sha256(original_source).hexdigest()
     readio = readio_api.Readio()
