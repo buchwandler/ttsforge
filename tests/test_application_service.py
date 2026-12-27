@@ -771,9 +771,7 @@ def test_new_variant_accepts_explicit_speech_profile_recovery(
     source = tmp_path / "book.epub"
     _prepare_saved_variant_project(backend, source, tmp_path)
     profile = tmp_path / "recovered.toml"
-    request = AudiobookRequest(
-        source=source, new_variant=True, speech_profile=profile
-    )
+    request = AudiobookRequest(source=source, new_variant=True, speech_profile=profile)
 
     preparation = _narration_service(service).prepare_setup(
         request, InputOverrides(frozenset({"speech_profile"}))
@@ -902,10 +900,7 @@ def test_new_variant_saves_separate_setup_and_keeps_base_files_unchanged(
     )
     assert variant_paths.intent.is_file()
     assert variant_paths.profile.is_file()
-    assert (
-        resolved.request.output
-        == tmp_path / "book_engine-b_voice-b.m4b"
-    )
+    assert resolved.request.output == tmp_path / "book_engine-b_voice-b.m4b"
     assert resolved.request.output != base_output
     assert not resolved.request.replace_output
     assert base_paths.intent.read_bytes() == base_intent

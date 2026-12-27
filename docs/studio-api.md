@@ -258,7 +258,6 @@ unavailable; it returns an explicit render-needed error. `replace_output` separa
 authorizes replacing an existing final M4B. The optional retention policy is applied
 through Readio's owner contract.
 
-
 Preflight returns Readio's workflow plan without rendering. The jobs endpoint submits
 asynchronous work through the same prepared request. `retention_policy` accepts `final`,
 `rendered`, or `all`.
@@ -268,6 +267,7 @@ Narration list and detail responses include reconciled `state`, `export_availabl
 status, not progress inferred from file names. A DELETE removes only an additional
 narration's TTSForge setup; rendered audio is left in place, and the primary narration
 cannot be deleted.
+
 ### Preview
 
 `POST /api/v1/previews` synthesizes explicit user-provided text with a saved narration

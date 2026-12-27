@@ -128,15 +128,16 @@ source, chapter selection, and shared preparation settings are inherited; it def
 display name is persisted separately and used for the default output filename. Deleting
 an additional narration removes only its TTSForge setup and keeps its rendered audio.
 
-`preflight` and `render` accept `--rebuild-from STAGE` and `--replace-output`. Rebuilding
-from `convert` or `compile` is rejected for an additional narration because those stages
-are shared with the project. Export-only execution does not synthesize missing audio;
-when Readio cannot verify the retained inputs, the request fails with an explicit
-render-needed explanation. `--replace-output` authorizes final M4B replacement
+`preflight` and `render` accept `--rebuild-from STAGE` and `--replace-output`.
+Rebuilding from `convert` or `compile` is rejected for an additional narration because
+those stages are shared with the project. Export-only execution does not synthesize
+missing audio; when Readio cannot verify the retained inputs, the request fails with an
+explicit render-needed explanation. `--replace-output` authorizes final M4B replacement
 independently of stage rebuilding. Rendering follows the retention policy resolved for
 the saved narration setup.
 
 Use `--json` on list, info, create, preflight, and render for structured output.
+
 ## `preview`
 
 Synthesize explicit text with a saved narration and save the returned WAV to a path you

@@ -10718,11 +10718,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "final",
-                  "rendered",
-                  "all"
-                ]
+                "enum": ["final", "rendered", "all"]
               },
               {
                 "type": "null"
@@ -10831,12 +10827,7 @@
           },
           "intermediate_audio": {
             "type": "string",
-            "enum": [
-              "retained",
-              "pruned",
-              "partial",
-              "unknown"
-            ],
+            "enum": ["retained", "pruned", "partial", "unknown"],
             "title": "Intermediate Audio",
             "default": "unknown"
           }

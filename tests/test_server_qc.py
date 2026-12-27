@@ -73,7 +73,6 @@ class _Audiobook:
     def status(self, paths):
         return self.workflow
 
-
     def inspect_saved_setup(self, paths, request):
         return self.workflow
 

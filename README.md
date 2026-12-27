@@ -66,10 +66,9 @@ project's SSMD bundle and leaves the base setup and output untouched. Use
 `ttsforge info` to inspect alternate setups.
 
 Use `ttsforge narration render novel.ttsforge NARRATION_ID` to resume a saved narration.
-Use `--rebuild-from STAGE` for an explicit stage rebuild; `--replace-output`
-separately authorizes replacing an existing M4B. An export-only rebuild fails with an
-explanation when required retained render audio is unavailable, rather than silently
-synthesizing.
+Use `--rebuild-from STAGE` for an explicit stage rebuild; `--replace-output` separately
+authorizes replacing an existing M4B. An export-only rebuild fails with an explanation
+when required retained render audio is unavailable, rather than silently synthesizing.
 
 ## Discover engines and voices
 

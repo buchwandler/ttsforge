@@ -47,7 +47,6 @@ _SHARED_SETTINGS = frozenset(
 )
 
 
-
 _VARIANT_LOCK_NAME = ".narration.lock"
 _AUDIOEXPORT_SIDECAR_SUFFIX = ".audioexport.json"
 _MAX_OUTPUT_NAME_BYTES = 220
@@ -108,6 +107,7 @@ def _exclusive_variant_lock(root: Path) -> Iterator[None]:
 
                 fcntl.flock(descriptor, fcntl.LOCK_UN)
         os.close(descriptor)
+
 
 def _changed_shared_settings(
     audiobook: AudiobookApplicationService,
@@ -385,6 +385,7 @@ class NarrationApplicationService:
             return "unknown", None, f"Workflow status unavailable: {exc}"
         state, export_available = self._workflow_summary(workflow)
         return state, export_available, None
+
     def get(self, paths: ProjectPaths, narration_id: str) -> NarrationView:
         try:
             identifier = NarrationId(narration_id).value
@@ -477,9 +478,8 @@ class NarrationApplicationService:
             raise OperationConflictError(
                 f"Baseline narration {baseline_id!r} has invalid TTSForge metadata."
             )
-        if (
-            stored_identity is not None
-            and stored_identity != _configuration_identity(saved)
+        if stored_identity is not None and stored_identity != _configuration_identity(
+            saved
         ):
             changed_fields = _identity_changed_fields(
                 stored_identity, _configuration_identity(saved)
@@ -562,17 +562,19 @@ class NarrationApplicationService:
         selected_engine_options = (
             engine_options
             if engine_options is not None
-            else base.engine_options if compatible_baseline else {}
+            else base.engine_options
+            if compatible_baseline
+            else {}
         )
         selected_pronunciation = (
             pronunciation
             if pronunciation is not None
-            else base.pronunciation if compatible_baseline else PronunciationSelection()
+            else base.pronunciation
+            if compatible_baseline
+            else PronunciationSelection()
         )
         selected_speed = (
-            speed
-            if speed is not None
-            else base.speed if compatible_baseline else None
+            speed if speed is not None else base.speed if compatible_baseline else None
         )
         request = replace(
             base,
@@ -615,9 +617,7 @@ class NarrationApplicationService:
         from .service import require_runnable_workflow
 
         require_runnable_workflow(self._audiobook.preflight(resolved).workflow)
-        return self.get(
-            paths, resolved.preparation.paths.variant_key or "primary"
-        )
+        return self.get(paths, resolved.preparation.paths.variant_key or "primary")
 
     def create_from_preparation(
         self,
@@ -728,9 +728,7 @@ class NarrationApplicationService:
                 return self._audiobook.resolve_saved_setup(
                     existing_preparation, existing
                 )
-            narration_id = _available_variant_key(
-                preparation.paths.root, selected
-            )
+            narration_id = _available_variant_key(preparation.paths.root, selected)
             variant_paths = ProjectPaths.for_variant(
                 preparation.paths.root, narration_id
             )
@@ -1004,8 +1002,6 @@ def _configuration_identity(request: AudiobookRequest) -> str:
     return json.dumps(identity, sort_keys=True, separators=(",", ":"), default=str)
 
 
-
-
 def _identity_changed_fields(stored: str, current: str) -> set[str]:
     try:
         previous_value = json.loads(stored)
@@ -1019,6 +1015,8 @@ def _identity_changed_fields(stored: str, current: str) -> set[str]:
         for key in previous_value.keys() | current_value.keys()
         if previous_value.get(key) != current_value.get(key)
     }
+
+
 def _matches_explicit_configuration(
     request: AudiobookRequest,
     saved: AudiobookRequest,
@@ -1052,6 +1050,7 @@ def _speech_profile_identity(path: Path | None) -> dict[str, str] | None:
     except OSError:
         return {"state": "unavailable", "path": str(path)}
     return {"sha256": hashlib.sha256(content).hexdigest()}
+
 
 def _configuration_variant_key(
     request: AudiobookRequest, *, digest_length: int = 8
@@ -1208,6 +1207,7 @@ def _unused_output_path(
             return alternate
     raise OperationConflictError("Cannot reserve a unique narration output path.")
 
+
 def _default_display_name(
     engine: str | None, target: str | None, voice: str | None
 ) -> str:
@@ -1268,16 +1268,19 @@ def _write_display_name(
             "Narration metadata already exists. "
             "The existing metadata was left unchanged."
         )
-    payload = json.dumps(
-        {
-            "schema": "ttsforge-narration-v1",
-            "id": narration_id,
-            "display_name": display_name,
-            "configuration_identity": configuration_identity,
-        },
-        ensure_ascii=False,
-        indent=2,
-    ) + "\n"
+    payload = (
+        json.dumps(
+            {
+                "schema": "ttsforge-narration-v1",
+                "id": narration_id,
+                "display_name": display_name,
+                "configuration_identity": configuration_identity,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n"
+    )
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=".narration-", suffix=".tmp", dir=paths.setup_root
     )

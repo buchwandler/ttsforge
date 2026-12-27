@@ -176,7 +176,6 @@ def test_normalized_catalog_dtos_and_workflow_results_are_public_contracts() -> 
     assert {"source", "workspace", "output", "steps", "warnings"} <= plan_fields
 
 
-
 def test_scoped_audio_retention_is_a_public_contract() -> None:
     request_fields = {field.name for field in fields(readio_api.RenderRequest)}
     assert "retention_policy" in request_fields
@@ -184,6 +183,7 @@ def test_scoped_audio_retention_is_a_public_contract() -> None:
     app = readio_api.Readio()
     for name in ("inspect_audio_storage", "plan_audio_cleanup"):
         assert callable(getattr(app, name))
+
 
 def test_readio_gateway_exposes_normalized_catalog_and_capability_methods() -> None:
     app = readio_api.Readio()

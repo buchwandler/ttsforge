@@ -111,8 +111,8 @@ rendered audio is retained. The primary narration cannot be deleted.
 `--replace-output`. A selected variant can be resumed with no rebuild option, or
 explicitly rebuilt from a variant-owned stage. Shared `convert` and `compile` stages
 cannot be rebuilt through an additional narration. An export-only request never
-synthesizes missing audio; if retained render inputs are unavailable, choose an
-explicit render rebuild. Output replacement always needs its own `--replace-output`
+synthesizes missing audio; if retained render inputs are unavailable, choose an explicit
+render rebuild. Output replacement always needs its own `--replace-output`
 authorization.
 
 `convert --new-variant` remains a deprecated compatibility adapter to the narration

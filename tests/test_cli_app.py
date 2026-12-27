@@ -2384,6 +2384,7 @@ def test_convert_requires_variant_selection_for_ambiguous_noninteractive_project
     assert "--variant" in str(result.exception)
     assert not any(call[0] == "render" for call in backend.calls)
 
+
 def test_convert_accepts_explicit_baseline_for_new_variant(
     monkeypatch, tmp_path: Path
 ) -> None:
@@ -2457,6 +2458,7 @@ def test_existing_project_menu_defaults_to_resume_when_no_complete_output(
     assert backend.render_request is not None
     assert backend.render_request[0].variant_key is None
 
+
 def test_existing_project_menu_defaults_to_new_when_output_is_complete(
     monkeypatch, tmp_path: Path
 ) -> None:
@@ -2496,6 +2498,7 @@ def test_existing_project_menu_defaults_to_new_when_output_is_complete(
     assert backend.render_request[0].variant_key is not None
     assert backend.render_request[1].voice == "voice-b"
 
+
 def test_cancelled_new_variant_removes_unrendered_draft(
     monkeypatch, tmp_path: Path
 ) -> None:
@@ -2528,7 +2531,6 @@ def test_cancelled_new_variant_removes_unrendered_draft(
     variants_root = ProjectPaths.for_source(source).root / "variants"
     assert not any(variants_root.glob("*/render.readio.toml"))
     assert not any(call[0] == "render" for call in backend.calls)
-
 
 
 def test_narration_render_passes_export_rebuild_to_selected_variant(
@@ -2698,8 +2700,6 @@ def test_narration_export_rebuild_stops_before_readio_planned_synthesis(
     assert result.exit_code == 1
     assert "Re-export needs retained speech audio" in result.output
     assert not any(call[0] == "render" for call in backend.calls)
-
-
 
 
 def test_existing_project_menu_cancel_does_not_save_or_render(

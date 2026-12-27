@@ -245,7 +245,6 @@ class AudiobookApplicationService:
         render_request = self._backend.request_from_intent(paths, selected)
         return ResolvedSetup(preparation, selected, render_request)
 
-
     def resolve_saved_setup(
         self, preparation: SetupPreparation, request: AudiobookRequest
     ) -> ResolvedSetup:

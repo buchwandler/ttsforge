@@ -738,7 +738,6 @@ def _prepare_narration_render(
     return coordinator, prepared
 
 
-
 @narration_app.command("list")
 def narration_list(
     project: Annotated[Path, typer.Argument()],
@@ -1552,9 +1551,7 @@ def _select_convert_narration(
                 "--variant cannot be combined with configuration options. "
                 "Use --new-variant to change narration settings."
             )
-        variant_view = _run(
-            lambda: narrations.get(paths, variant_id), debug=debug
-        )
+        variant_view = _run(lambda: narrations.get(paths, variant_id), debug=debug)
         return _select_existing_narration(
             narrations, paths, request, overrides, variant_view, debug=debug
         )
@@ -1617,6 +1614,7 @@ def _select_convert_narration(
             "Use --variant <id> to resume or --new-variant --baseline <id> to create."
         )
     return request, overrides, None, None, None, False
+
 
 def _validate_rebuild_stage(rebuild_from: str | None) -> None:
     if rebuild_from is not None and rebuild_from not in _REBUILD_STAGES:
@@ -1913,9 +1911,7 @@ def convert(
         baseline_id=baseline_id,
         debug=debug,
     )
-    if _finish_convert_selection(
-        cancelled, completed_variant, json_mode=json_mode
-    ):
+    if _finish_convert_selection(cancelled, completed_variant, json_mode=json_mode):
         return
 
     def action() -> tuple[
@@ -2311,6 +2307,7 @@ def check_audiobook(
     if not report.passed:
         raise typer.Exit(code=1)
 
+
 def _project_paths_for_narration(
     project: Path,
     narration: str | None,
@@ -2351,6 +2348,7 @@ def _project_paths_for_narration(
             f"Narration {identifier!r} has an invalid saved setup: {variant.error}"
         )
     return variant_paths
+
 
 @app.command("storage")
 def storage(

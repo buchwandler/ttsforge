@@ -178,6 +178,7 @@ def test_create_persists_display_name_and_uses_it_for_output(tmp_path: Path) -> 
     assert backend.setups[project.intent].voice == "voice-a"
     assert narrations.get(project, created.id).display_name == "Kokoro Heart"
 
+
 def test_narration_metadata_records_full_canonical_identity(tmp_path: Path) -> None:
     project, _, _, narrations = _services(tmp_path)
     created = narrations.create(
@@ -280,9 +281,7 @@ def test_explicit_output_collision_preserves_existing_file(tmp_path: Path) -> No
     output = tmp_path / "user-selected.m4b"
     output.write_bytes(b"existing audiobook")
 
-    with pytest.raises(
-        InputValidationError, match="already exists or is reserved"
-    ):
+    with pytest.raises(InputValidationError, match="already exists or is reserved"):
         narrations.create(
             project,
             display_name="Narration",
@@ -343,7 +342,6 @@ def test_concurrent_identical_creation_commits_one_variant(tmp_path: Path) -> No
     ]
     assert ids[0] == ids[1]
     assert len(variant_dirs) == 1
-
 
 
 def test_changed_speech_profile_requires_explicit_selection_or_recovery(
@@ -576,6 +574,7 @@ def test_display_name_collisions_get_distinct_outputs_and_render_uses_saved_setu
     assert request.voice == "voice-b"
     assert overrides.includes("output")
 
+
 def test_prepare_render_keeps_variant_scope_and_export_controls(
     tmp_path: Path,
 ) -> None:
@@ -599,8 +598,6 @@ def test_prepare_render_keeps_variant_scope_and_export_controls(
     assert preparation.request.replace_output is True
     with pytest.raises(InputValidationError, match="shared convert or compile"):
         narrations.prepare_render(project, variant.id, rebuild_from="compile")
-
-
 
 
 def test_duplicate_narration_creation_preserves_existing_setup_and_output(
@@ -800,7 +797,6 @@ def test_studio_narration_routes_create_list_preflight_job_and_delete(
     assert deleted.json() == {"deleted": True}
 
 
-
 def test_workflow_summary_uses_export_state_and_reports_staleness() -> None:
     workflow = WorkflowPlanView(
         source=Path("book.epub"),
@@ -809,12 +805,20 @@ def test_workflow_summary_uses_export_state_and_reports_staleness() -> None:
         output=Path("book.m4b"),
         steps=(
             WorkflowStepView(
-                stage="render", package="voicerender", action="reuse", selector=None,
-                reason="verified", state="complete"
+                stage="render",
+                package="voicerender",
+                action="reuse",
+                selector=None,
+                reason="verified",
+                state="complete",
             ),
             WorkflowStepView(
-                stage="export", package="audioexport", action="reuse", selector=None,
-                reason="verified", state="complete"
+                stage="export",
+                package="audioexport",
+                action="reuse",
+                selector=None,
+                reason="verified",
+                state="complete",
             ),
         ),
     )
@@ -827,8 +831,12 @@ def test_workflow_summary_uses_export_state_and_reports_staleness() -> None:
         output=workflow.output,
         steps=(
             WorkflowStepView(
-                stage="export", package="audioexport", action="execute", selector=None,
-                reason="source changed", state="stale"
+                stage="export",
+                package="audioexport",
+                action="execute",
+                selector=None,
+                reason="source changed",
+                state="stale",
             ),
         ),
     )

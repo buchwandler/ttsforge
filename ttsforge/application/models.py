@@ -329,6 +329,7 @@ class NarrationView:
     export_available: bool | None = None
     intermediate_audio: IntermediateAudioState = "unknown"
 
+
 @dataclass(frozen=True, slots=True)
 class SpacyModelView:
     language: str

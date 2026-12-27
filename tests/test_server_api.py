@@ -303,7 +303,6 @@ class FakeActiveJobManager:
         return self.job
 
 
-
 class FakeNarrationJobs:
     def __init__(self) -> None:
         self.calls: list[tuple[object, object, str | None]] = []
@@ -334,6 +333,7 @@ class CapturingConversion:
             preflight=SimpleNamespace(workflow=workflow),
             spacy_model=None,
         )
+
 
 def make_client(
     tmp_path: Path,
@@ -816,10 +816,7 @@ def test_project_narration_routes_expose_user_facing_ids_and_names(
     assert missing.status_code == 404
 
 
-
-def _save_api_variant(
-    audiobook: FakeAudiobook, project: Path, source: Path
-) -> None:
+def _save_api_variant(audiobook: FakeAudiobook, project: Path, source: Path) -> None:
     audiobook.saved_setups[(project, "kokoro-en-voice-a")] = AudiobookRequest(
         source=source,
         project=project,
@@ -895,6 +892,7 @@ def test_narration_job_api_forwards_variant_actions_and_rejects_shared_rebuild(
     )
     assert rejected.status_code == 400
     assert len(jobs.calls) == 1
+
 
 def test_narration_api_reports_reconciled_workflow_progress(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
