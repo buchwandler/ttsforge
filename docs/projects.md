@@ -107,7 +107,15 @@ render variant. Readio owns planning, reuse, rendering, and export.
 `ttsforge narration delete` removes only an additional narration's setup. Existing
 rendered audio is retained. The primary narration cannot be deleted.
 
-`convert --new-variant` remains as a deprecated compatibility adapter to the narration
+`narration preflight` and `narration render` accept `--rebuild-from STAGE` and
+`--replace-output`. A selected variant can be resumed with no rebuild option, or
+explicitly rebuilt from a variant-owned stage. Shared `convert` and `compile` stages
+cannot be rebuilt through an additional narration. An export-only request never
+synthesizes missing audio; if retained render inputs are unavailable, choose an
+explicit render rebuild. Output replacement always needs its own `--replace-output`
+authorization.
+
+`convert --new-variant` remains a deprecated compatibility adapter to the narration
 service. It keeps the same project constraints and emits a deprecation warning. Prefer
 the explicit narration commands for new workflows.
 

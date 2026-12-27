@@ -745,7 +745,6 @@ def test_noninteractive_new_variant_preserves_explicit_synthesis_choices(
         ("chapters", "1-2"),
         ("language", "fr-FR"),
         ("spacy", "md"),
-        ("speech_profile", Path("other.toml")),
         ("pause_timing", "natural"),
     ],
 )
@@ -762,6 +761,25 @@ def test_new_variant_rejects_shared_preparation_changes(
         _narration_service(service).prepare_setup(
             request, InputOverrides(frozenset({field_name}))
         )
+
+
+def test_new_variant_accepts_explicit_speech_profile_recovery(
+    tmp_path: Path,
+) -> None:
+    backend = _FakeBackend()
+    service = AudiobookApplicationService(backend)
+    source = tmp_path / "book.epub"
+    _prepare_saved_variant_project(backend, source, tmp_path)
+    profile = tmp_path / "recovered.toml"
+    request = AudiobookRequest(
+        source=source, new_variant=True, speech_profile=profile
+    )
+
+    preparation = _narration_service(service).prepare_setup(
+        request, InputOverrides(frozenset({"speech_profile"}))
+    )
+
+    assert preparation.request.speech_profile == profile
 
 
 def test_new_variant_accepts_unchanged_shared_preparation_overrides(
@@ -886,7 +904,7 @@ def test_new_variant_saves_separate_setup_and_keeps_base_files_unchanged(
     assert variant_paths.profile.is_file()
     assert (
         resolved.request.output
-        == tmp_path / "Platform Decay - Martha Wells [engine-b voice-b].m4b"
+        == tmp_path / "book_engine-b_voice-b.m4b"
     )
     assert resolved.request.output != base_output
     assert not resolved.request.replace_output
@@ -972,4 +990,5 @@ def test_variant_inventory_reports_valid_incomplete_and_malformed_setups(
     assert variants[2].output == saved.output
     assert variants[2].engine == saved.engine
     assert variants[2].target == saved.target
+
     assert variants[2].voice == saved.voice

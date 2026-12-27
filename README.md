@@ -9,7 +9,7 @@
 into M4B audiobooks while Readio owns workflow planning, synthesis, composition,
 progress, and export.
 
-TTSForge requires `readio>=0.6.15,<0.7`. Its base dependencies are provider-neutral.
+TTSForge requires `readio>=0.6.16,<0.7`. Its base dependencies are provider-neutral.
 Install and configure a Readio engine integration separately when you want to synthesize
 speech; use Readio's installation documentation for the integrations supported by your
 platform.
@@ -20,9 +20,9 @@ platform.
 - Guide audiobook setup and persist it for retries.
 - Render and export an M4B through Readio's public workflow API.
 - Inspect workflow status and discover Readio engines, targets, and voices.
-- Keep existing TTSForge/Readio 0.4 project data untouched instead of attempting an
+- Create additional narration variants while reusing shared book preparation.
 - Choose intermediate-audio retention, inspect scoped storage, and confirm safe cleanup.
-  automatic migration.
+- Preserve existing TTSForge/Readio 0.4 project data without automatic migration.
 
 ## Quick start
 
@@ -64,6 +64,12 @@ To use a different synthesis setup while keeping the project's prepared book sta
 under `variants/<configuration-key>/` and writes a separately named M4B. It reuses the
 project's SSMD bundle and leaves the base setup and output untouched. Use
 `ttsforge info` to inspect alternate setups.
+
+Use `ttsforge narration render novel.ttsforge NARRATION_ID` to resume a saved narration.
+Use `--rebuild-from STAGE` for an explicit stage rebuild; `--replace-output`
+separately authorizes replacing an existing M4B. An export-only rebuild fails with an
+explanation when required retained render audio is unavailable, rather than silently
+synthesizing.
 
 ## Discover engines and voices
 

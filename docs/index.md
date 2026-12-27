@@ -42,6 +42,7 @@ Documentation sources <README>
 :hidden:
 
 Audio retention source map <audio-retention-source-map>
+Audiobook variant source map <audiobook-variant-source-map>
 ```
 
 ```{toctree}

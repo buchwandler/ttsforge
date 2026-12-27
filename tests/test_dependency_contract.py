@@ -41,13 +41,13 @@ def _metadata() -> dict[str, object]:
     return tomllib.loads((PROJECT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
-def test_readio_requirement_uses_the_released_preflight_api_floor() -> None:
+def test_readio_requirement_includes_retention_api_floor() -> None:
     dependencies = _metadata()["project"]["dependencies"]
     readio = [
         item for item in dependencies if item.split("[", 1)[0].startswith("readio")
     ]
 
-    assert readio == ["readio>=0.6.15,<0.7"]
+    assert readio == ["readio>=0.6.16,<0.7"]
 
 
 def test_ttsforge_does_not_declare_backend_engines_but_pins_voicerender_api() -> None:
@@ -81,7 +81,7 @@ def test_server_and_studio_extras_define_the_optional_runtime() -> None:
         "uvicorn>=0.32,<1",
         "python-multipart>=0.0.20,<1",
         "opentelemetry-api<1.46",
-        "readio[spacy,documents]>=0.6.15,<0.7",
+        "readio[spacy,documents]>=0.6.16,<0.7",
     ]
     assert "opentelemetry-api<1.46" in extras["desktop"]
 

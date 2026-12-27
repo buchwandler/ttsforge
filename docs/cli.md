@@ -115,19 +115,28 @@ narrations in an existing TTSForge project:
 ```bash
 ttsforge narration list novel.ttsforge
 ttsforge narration create novel.ttsforge --name "Kokoro Heart" \
-  --engine kokoro --target target-a --voice voice-a
+  --engine kokoro --target target-a --voice voice-a --baseline primary
 ttsforge narration info novel.ttsforge <narration-id>
-ttsforge narration preflight novel.ttsforge <narration-id>
-ttsforge narration render novel.ttsforge <narration-id>
+ttsforge narration preflight novel.ttsforge <narration-id> --rebuild-from export
+ttsforge narration render novel.ttsforge <narration-id> --rebuild-from render --replace-output
 ttsforge narration delete novel.ttsforge <narration-id>
 ```
 
-Creation requires a saved primary setup. The stable narration ID identifies the
-synthesis configuration; the display name is used in the output filename and is
-persisted separately. Deleting an additional narration removes only its TTSForge setup.
-Rendered audio is kept. Use `--json` on list, info, create, preflight, and render for
-structured output.
+Creation requires a saved primary setup. `--baseline ID` selects the narration whose
+source, chapter selection, and shared preparation settings are inherited; it defaults to
+`primary`. The stable narration ID identifies the synthesis configuration, while the
+display name is persisted separately and used for the default output filename. Deleting
+an additional narration removes only its TTSForge setup and keeps its rendered audio.
 
+`preflight` and `render` accept `--rebuild-from STAGE` and `--replace-output`. Rebuilding
+from `convert` or `compile` is rejected for an additional narration because those stages
+are shared with the project. Export-only execution does not synthesize missing audio;
+when Readio cannot verify the retained inputs, the request fails with an explicit
+render-needed explanation. `--replace-output` authorizes final M4B replacement
+independently of stage rebuilding. Rendering follows the retention policy resolved for
+the saved narration setup.
+
+Use `--json` on list, info, create, preflight, and render for structured output.
 ## `preview`
 
 Synthesize explicit text with a saved narration and save the returned WAV to a path you

@@ -378,6 +378,7 @@ class DocumentJobSubmissionModel(StrictModel):
 class NarrationCreateRequestModel(StrictModel):
     project: str
     display_name: str
+    baseline_id: str | None = None
     engine: str
     target: str
     voice: str | None = None
@@ -387,6 +388,22 @@ class NarrationCreateRequestModel(StrictModel):
     )
     speed: float | None = None
     output: str | None = None
+
+
+class NarrationRenderActionModel(StrictModel):
+    rebuild_from: (
+        Literal[
+            "convert",
+            "compile",
+            "render_plan",
+            "render",
+            "compose",
+            "export",
+        ]
+        | None
+    ) = None
+    replace_output: bool = False
+    retention_policy: Literal["final", "rendered", "all"] | None = None
 
 
 class PreviewRequestModel(StrictModel):
@@ -779,6 +796,11 @@ class NarrationResponseModel(StrictModel):
     target: str | None
     voice: str | None
     error: str | None
+    state: Literal[
+        "not_started", "partial", "running", "complete", "failed", "stale", "unknown"
+    ] = "unknown"
+    export_available: bool | None = None
+    intermediate_audio: Literal["retained", "pruned", "partial", "unknown"] = "unknown"
 
 
 class NarrationListResponseModel(StrictModel):

@@ -83,6 +83,7 @@ class ConversionCoordinator:
         if on_preflight is not None:
             on_preflight(preflight, spacy_model)
         require_runnable_workflow(preflight.workflow)
+        _ensure_export_only_plan(preflight, resolved.request.rebuild_from)
         return PreparedConversion(preparation, resolved, spacy_model, preflight)
 
     def execute(
@@ -117,4 +118,25 @@ class ConversionCoordinator:
             return model
         return self._catalog.ensure_spacy_model(
             request.language, request.spacy, offline=request.offline
+        )
+
+
+def _ensure_export_only_plan(
+    preflight: PreflightView, rebuild_from: str | None
+) -> None:
+    if rebuild_from != "export":
+        return
+    render_step = next(
+        (step for step in preflight.workflow.steps if step.stage == "render"), None
+    )
+    if render_step is None:
+        raise InputValidationError(
+            "Re-export cannot verify retained speech audio from the Readio plan. "
+            "Run the narration render action explicitly."
+        )
+    if render_step.action not in {"reuse", "skip"}:
+        raise InputValidationError(
+            "Re-export needs retained speech audio, but Readio plans speech rendering. "
+            "Run the narration render action without --rebuild-from export to "
+            "render it."
         )

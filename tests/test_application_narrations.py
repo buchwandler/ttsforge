@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import hashlib
+import json
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+import ttsforge.application.narrations as narration_module
 from ttsforge.application import (
     AudiobookApplicationService,
     AudiobookRequest,
@@ -16,8 +21,14 @@ from ttsforge.application import (
     ProjectPaths,
     PronunciationSelection,
     WorkflowPlanView,
+    WorkflowStepView,
 )
 from ttsforge.application.catalog import TargetChoiceView, VoiceChoiceView
+from ttsforge.application.narrations import (
+    _fit_output_stem,
+    _safe_filename_token,
+    _unused_output_path,
+)
 
 
 class FakeJobManager:
@@ -159,13 +170,274 @@ def test_create_persists_display_name_and_uses_it_for_output(tmp_path: Path) -> 
 
     assert created.display_name == "Kokoro Heart"
     assert created.primary is False
-    assert created.output == tmp_path / "Book [Kokoro Heart].m4b"
+    assert created.output == tmp_path / "Book_engine-a_voice-b.m4b"
     variant_paths = ProjectPaths.for_variant(project.root, created.id)
     assert variant_paths.intent.is_file()
     assert variant_paths.profile.is_file()
     assert (variant_paths.setup_root / "narration.json").is_file()
     assert backend.setups[project.intent].voice == "voice-a"
     assert narrations.get(project, created.id).display_name == "Kokoro Heart"
+
+def test_narration_metadata_records_full_canonical_identity(tmp_path: Path) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    created = narrations.create(
+        project,
+        display_name="Custom label",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    metadata_path = (
+        ProjectPaths.for_variant(project.root, created.id).setup_root / "narration.json"
+    )
+
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    identity = json.loads(metadata["configuration_identity"])
+
+    assert metadata["schema"] == "ttsforge-narration-v1"
+    assert metadata["id"] == created.id
+    assert metadata["display_name"] == "Custom label"
+    assert identity["engine"] == "engine-a"
+    assert identity["target"] == "target-a"
+    assert identity["voice"] == "voice-b"
+
+
+def test_output_name_tokens_are_safe_normalized_and_bounded() -> None:
+    assert _safe_filename_token("CON") == "_CON"
+    assert _safe_filename_token("bad/name? ") == "bad-name"
+    assert _safe_filename_token(" é  Book ") == "é Book"
+
+    stem = _fit_output_stem("é" * 500)
+    assert len(f"{stem}.m4b.audioexport.json".encode()) <= 220
+
+
+def test_output_collision_extends_short_hash(tmp_path: Path) -> None:
+    identity = "canonical narration configuration"
+    digest = hashlib.sha256(identity.encode()).hexdigest()
+    candidate = tmp_path / "Book_engine_voice.m4b"
+    short_collision = tmp_path / f"Book_engine_voice_{digest[:8]}.m4b"
+    expected = tmp_path / f"Book_engine_voice_{digest[:12]}.m4b"
+    candidate.write_bytes(b"orphan output")
+    short_collision.write_bytes(b"orphan short hash")
+
+    output = _unused_output_path(candidate, set(), identity)
+
+    assert output == expected
+    assert candidate.read_bytes() == b"orphan output"
+    assert short_collision.read_bytes() == b"orphan short hash"
+
+
+@pytest.mark.parametrize("occupied_kind", ["output", "sidecar"])
+def test_auto_output_avoids_existing_casefolded_output_and_sidecar(
+    tmp_path: Path, occupied_kind: str
+) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    candidate = tmp_path / "Book_engine-a_voice-b.m4b"
+    occupied = (
+        tmp_path / candidate.name.upper()
+        if occupied_kind == "output"
+        else Path(f"{candidate}.audioexport.json")
+    )
+    occupied.write_bytes(b"unrelated user data")
+
+    created = narrations.create(
+        project,
+        display_name="Narration",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+
+    assert created.output != candidate
+    assert occupied.read_bytes() == b"unrelated user data"
+
+
+def test_auto_output_does_not_follow_or_replace_symlink(tmp_path: Path) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    candidate = tmp_path / "Book_engine-a_voice-b.m4b"
+    target = tmp_path / "unrelated.m4b"
+    target.write_bytes(b"user audiobook")
+    try:
+        candidate.symlink_to(target)
+    except OSError as error:
+        pytest.skip(f"symlinks are unavailable: {error}")
+
+    created = narrations.create(
+        project,
+        display_name="Narration",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+
+    assert created.output != candidate
+    assert candidate.is_symlink()
+    assert target.read_bytes() == b"user audiobook"
+
+
+def test_explicit_output_collision_preserves_existing_file(tmp_path: Path) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    output = tmp_path / "user-selected.m4b"
+    output.write_bytes(b"existing audiobook")
+
+    with pytest.raises(
+        InputValidationError, match="already exists or is reserved"
+    ):
+        narrations.create(
+            project,
+            display_name="Narration",
+            engine="engine-a",
+            target="target-a",
+            voice="voice-b",
+            output=output,
+        )
+
+    assert output.read_bytes() == b"existing audiobook"
+
+
+def test_same_voice_with_different_speed_gets_separate_identity_and_output(
+    tmp_path: Path,
+) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    first = narrations.create(
+        project,
+        display_name="First speed",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+        speed=1.0,
+    )
+    second = narrations.create(
+        project,
+        baseline_id=first.id,
+        display_name="Second speed",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+        speed=1.2,
+    )
+
+    assert first.id != second.id
+    assert first.output != second.output
+    assert second.output is not None
+    assert second.output.name.startswith("Book_engine-a_voice-b_")
+
+
+def test_concurrent_identical_creation_commits_one_variant(tmp_path: Path) -> None:
+    project, _, _, narrations = _services(tmp_path)
+
+    def create() -> str:
+        return narrations.create(
+            project,
+            display_name="Same narration",
+            engine="engine-a",
+            target="target-a",
+            voice="voice-b",
+        ).id
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ids = tuple(pool.map(lambda _: create(), range(2)))
+
+    variant_dirs = [
+        path for path in (project.root / "variants").iterdir() if path.is_dir()
+    ]
+    assert ids[0] == ids[1]
+    assert len(variant_dirs) == 1
+
+
+
+def test_changed_speech_profile_requires_explicit_selection_or_recovery(
+    tmp_path: Path,
+) -> None:
+    project, backend, _, narrations = _services(tmp_path)
+    profile = tmp_path / "speech-profile.toml"
+    profile.write_text("original profile", encoding="utf-8")
+    backend.setups[project.intent] = replace(
+        backend.setups[project.intent], speech_profile=profile
+    )
+    first = narrations.create(
+        project,
+        display_name="Original profile",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    profile.write_text("changed profile", encoding="utf-8")
+
+    view = narrations.get(project, first.id)
+    assert view.error is not None
+    assert "speech-profile contents changed" in view.error
+    with pytest.raises(
+        OperationConflictError, match="Explicitly select --speech-profile"
+    ):
+        narrations.create(
+            project,
+            baseline_id=first.id,
+            display_name="Must choose profile",
+            engine="engine-a",
+            target="target-a",
+            voice="voice-c",
+        )
+
+    recovered_profile = tmp_path / "recovered-profile.toml"
+    recovered_profile.write_text("original profile", encoding="utf-8")
+    recovered = narrations.create(
+        project,
+        baseline_id=first.id,
+        display_name="Recovered profile",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-c",
+        speech_profile=recovered_profile,
+    )
+
+    assert recovered.id != first.id
+    recovered_setup = backend.setups[
+        ProjectPaths.for_variant(project.root, recovered.id).intent
+    ]
+    assert recovered_setup.speech_profile == recovered_profile
+
+
+def test_variant_identity_collision_extends_internal_digest_without_overwrite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project, _, _, narrations = _services(tmp_path)
+
+    def colliding_key(request, *, digest_length: int = 8) -> str:
+        return (
+            "forced-collision"
+            if digest_length == 8
+            else f"forced-collision-{digest_length}"
+        )
+
+    monkeypatch.setattr(narration_module, "_configuration_variant_key", colliding_key)
+    first = narrations.create(
+        project,
+        display_name="First voice",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    first_paths = ProjectPaths.for_variant(project.root, first.id)
+    first_paths.intent.write_bytes(b"first intent")
+    first_paths.profile.write_bytes(b"first profile")
+    assert first.output is not None
+    first.output.write_bytes(b"first audiobook")
+
+    second = narrations.create(
+        project,
+        baseline_id=first.id,
+        display_name="Second voice",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-c",
+    )
+
+    assert first.id == "forced-collision"
+    assert second.id == "forced-collision-12"
+    assert first_paths.intent.read_bytes() == b"first intent"
+    assert first_paths.profile.read_bytes() == b"first profile"
+    assert first.output.read_bytes() == b"first audiobook"
 
 
 def test_narration_pronunciation_is_isolated_and_part_of_variant_identity(
@@ -188,6 +460,7 @@ def test_narration_pronunciation_is_isolated_and_part_of_variant_identity(
 
     other = narrations.create(
         project,
+        baseline_id=created.id,
         display_name="Custom pronunciation",
         engine="engine-a",
         target="target-a",
@@ -289,18 +562,144 @@ def test_display_name_collisions_get_distinct_outputs_and_render_uses_saved_setu
     )
     second = narrations.create(
         project,
+        baseline_id=first.id,
         display_name="Kokoro",
         engine="engine-a",
         target="target-a",
         voice="voice-c",
     )
 
-    assert first.output == tmp_path / "Book [Kokoro].m4b"
-    assert second.output == tmp_path / "Book [Kokoro] (2).m4b"
+    assert first.output == tmp_path / "Book_engine-a_voice-b.m4b"
+    assert second.output == tmp_path / "Book_engine-a_voice-c.m4b"
     request, overrides = narrations.request_for_render(project, first.id)
     assert request.new_variant
     assert request.voice == "voice-b"
     assert overrides.includes("output")
+
+def test_prepare_render_keeps_variant_scope_and_export_controls(
+    tmp_path: Path,
+) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    variant = narrations.create(
+        project,
+        display_name="Kokoro",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+
+    preparation = narrations.prepare_render(
+        project, variant.id, rebuild_from="export", replace_output=True
+    )
+
+    assert preparation.paths == ProjectPaths.for_variant(project.root, variant.id)
+    assert preparation.request.new_variant is False
+    assert preparation.request.voice == "voice-b"
+    assert preparation.request.rebuild_from == "export"
+    assert preparation.request.replace_output is True
+    with pytest.raises(InputValidationError, match="shared convert or compile"):
+        narrations.prepare_render(project, variant.id, rebuild_from="compile")
+
+
+
+
+def test_duplicate_narration_creation_preserves_existing_setup_and_output(
+    tmp_path: Path,
+) -> None:
+    project, backend, _, narrations = _services(tmp_path)
+    original = narrations.create(
+        project,
+        display_name="First label",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    original_paths = ProjectPaths.for_variant(project.root, original.id)
+    assert original.output is not None
+    original.output.write_bytes(b"existing audiobook")
+    original_profile = original_paths.profile.read_bytes()
+    original_intent = original_paths.intent.read_bytes()
+
+    duplicate = narrations.create(
+        project,
+        display_name="Replacement label must not win",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+        baseline_id=original.id,
+    )
+
+    assert duplicate.id == original.id
+    assert duplicate.display_name == "First label"
+    assert duplicate.output == original.output
+    assert original.output.read_bytes() == b"existing audiobook"
+    assert original_paths.profile.read_bytes() == original_profile
+    assert original_paths.intent.read_bytes() == original_intent
+    assert backend.setups[original_paths.intent].voice == "voice-b"
+
+
+def test_voice_only_variant_inherits_compatible_synthesis_options(
+    tmp_path: Path,
+) -> None:
+    project, backend, _, narrations = _services(tmp_path)
+    pronunciation = PronunciationSelection(
+        lexicons=("lexhint",), lexicon_data_policy="installed-only"
+    )
+    baseline = narrations.create(
+        project,
+        display_name="Baseline narration",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+        engine_options={"sample": "value"},
+        pronunciation=pronunciation,
+        speed=1.25,
+    )
+
+    variant = narrations.create(
+        project,
+        display_name="Another voice",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-c",
+        baseline_id=baseline.id,
+    )
+    saved = backend.setups[ProjectPaths.for_variant(project.root, variant.id).intent]
+
+    assert saved.engine_options == {"sample": "value"}
+    assert saved.pronunciation == pronunciation
+    assert saved.speed == 1.25
+
+
+def test_narration_creation_requires_baseline_when_project_has_multiple(
+    tmp_path: Path,
+) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    first = narrations.create(
+        project,
+        display_name="First",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+
+    with pytest.raises(InputValidationError, match="Choose a baseline.*primary"):
+        narrations.create(
+            project,
+            display_name="Second",
+            engine="engine-a",
+            target="target-a",
+            voice="voice-c",
+        )
+    second = narrations.create(
+        project,
+        display_name="Second",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-c",
+        baseline_id=first.id,
+    )
+    assert second.voice == "voice-c"
 
 
 def test_delete_removes_only_additional_setup_and_protects_primary(
@@ -399,3 +798,73 @@ def test_studio_narration_routes_create_list_preflight_job_and_delete(
     assert job.json() == {"id": "narration-job", "state": "queued"}
     assert deleted.status_code == 200
     assert deleted.json() == {"deleted": True}
+
+
+
+def test_workflow_summary_uses_export_state_and_reports_staleness() -> None:
+    workflow = WorkflowPlanView(
+        source=Path("book.epub"),
+        workspace=Path("book.ssmd-bundle"),
+        workspace_mode="bundle",
+        output=Path("book.m4b"),
+        steps=(
+            WorkflowStepView(
+                stage="render", package="voicerender", action="reuse", selector=None,
+                reason="verified", state="complete"
+            ),
+            WorkflowStepView(
+                stage="export", package="audioexport", action="reuse", selector=None,
+                reason="verified", state="complete"
+            ),
+        ),
+    )
+    assert NarrationApplicationService._workflow_summary(workflow) == ("complete", True)
+
+    stale = WorkflowPlanView(
+        source=workflow.source,
+        workspace=workflow.workspace,
+        workspace_mode=workflow.workspace_mode,
+        output=workflow.output,
+        steps=(
+            WorkflowStepView(
+                stage="export", package="audioexport", action="execute", selector=None,
+                reason="source changed", state="stale"
+            ),
+        ),
+    )
+    assert NarrationApplicationService._workflow_summary(stale) == ("stale", False)
+
+
+def test_narration_inventory_keeps_valid_variants_when_root_or_metadata_is_unsafe(
+    tmp_path: Path,
+) -> None:
+    project, _, _, narrations = _services(tmp_path)
+    created = narrations.create(
+        project,
+        display_name="Secondary voice",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    variant_paths = ProjectPaths.for_variant(project.root, created.id)
+    outside_metadata = tmp_path / "outside-narration.json"
+    outside_metadata.write_text(
+        '{"id":"outside","display_name":"Outside"}', encoding="utf-8"
+    )
+    (variant_paths.setup_root / "narration.json").unlink()
+    (variant_paths.setup_root / "narration.json").symlink_to(outside_metadata)
+    (project.root / "narrator.renderprofile.toml").unlink()
+    outside_variant = tmp_path / "outside-variant"
+    outside_variant.mkdir()
+    (project.root / "variants" / "linked-outside").symlink_to(
+        outside_variant, target_is_directory=True
+    )
+
+    listed = narrations.list(project)
+
+    assert [item.id for item in listed] == ["primary", created.id]
+    assert listed[0].error is not None
+    assert listed[1].error == (
+        "Invalid TTSForge narration metadata: expected a regular file."
+    )
+    assert listed[1].display_name != "Outside"

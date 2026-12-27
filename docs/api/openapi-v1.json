@@ -5187,6 +5187,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NarrationRenderActionModel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5310,6 +5327,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NarrationRenderActionModel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "Successful Response",
@@ -10555,6 +10589,17 @@
             "type": "string",
             "title": "Display Name"
           },
+          "baseline_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Id"
+          },
           "engine": {
             "type": "string",
             "title": "Engine"
@@ -10643,6 +10688,53 @@
         "required": ["project", "narrations"],
         "title": "NarrationListResponseModel"
       },
+      "NarrationRenderActionModel": {
+        "properties": {
+          "rebuild_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "convert",
+                  "compile",
+                  "render_plan",
+                  "render",
+                  "compose",
+                  "export"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rebuild From"
+          },
+          "replace_output": {
+            "type": "boolean",
+            "title": "Replace Output",
+            "default": false
+          },
+          "retention_policy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "final",
+                  "rendered",
+                  "all"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NarrationRenderActionModel"
+      },
       "NarrationResponseModel": {
         "properties": {
           "id": {
@@ -10711,6 +10803,42 @@
               }
             ],
             "title": "Error"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "partial",
+              "running",
+              "complete",
+              "failed",
+              "stale",
+              "unknown"
+            ],
+            "title": "State",
+            "default": "unknown"
+          },
+          "export_available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Available"
+          },
+          "intermediate_audio": {
+            "type": "string",
+            "enum": [
+              "retained",
+              "pruned",
+              "partial",
+              "unknown"
+            ],
+            "title": "Intermediate Audio",
+            "default": "unknown"
           }
         },
         "additionalProperties": false,

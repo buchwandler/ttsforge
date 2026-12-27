@@ -245,11 +245,26 @@ class AudiobookApplicationService:
         render_request = self._backend.request_from_intent(paths, selected)
         return ResolvedSetup(preparation, selected, render_request)
 
+
+    def resolve_saved_setup(
+        self, preparation: SetupPreparation, request: AudiobookRequest
+    ) -> ResolvedSetup:
+        """Resolve a saved setup without overwriting its intent or profile."""
+        render_request = self._backend.request_from_intent(preparation.paths, request)
+        return ResolvedSetup(preparation, request, render_request)
+
     def preflight(self, resolved: ResolvedSetup) -> PreflightView:
         return PreflightView(
             setup=resolved,
             workflow=self._backend.inspect(resolved.render_request),
         )
+
+    def inspect_saved_setup(
+        self, paths: ProjectPaths, request: AudiobookRequest
+    ) -> WorkflowPlanView:
+        """Inspect an existing saved setup without persisting or executing it."""
+        render_request = self._backend.request_from_intent(paths, request)
+        return self._backend.inspect(render_request)
 
     def render(
         self,
@@ -274,11 +289,11 @@ class AudiobookApplicationService:
         self, paths: ProjectPaths, *, source: Path | None = None
     ) -> tuple[ProjectVariantView, ...]:
         variants_root = paths.root / "variants"
-        if not variants_root.is_dir():
+        if variants_root.is_symlink() or not variants_root.is_dir():
             return ()
         variants: list[ProjectVariantView] = []
         for directory in sorted(variants_root.iterdir(), key=lambda item: item.name):
-            if not directory.is_dir():
+            if directory.is_symlink() or not directory.is_dir():
                 continue
             variant_paths = ProjectPaths.for_variant(paths.root, directory.name)
             if (

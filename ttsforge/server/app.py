@@ -49,6 +49,7 @@ from ..application import (
     CatalogSelectionError,
     ChapterApplicationService,
     ConversionCoordinator,
+    InputOverrides,
     InputValidationError,
     LibraryApplicationService,
     MetadataApplicationService,
@@ -98,6 +99,7 @@ from .models import (
     NarrationCreateRequestModel,
     NarrationDeleteResponseModel,
     NarrationListResponseModel,
+    NarrationRenderActionModel,
     NarrationResponseModel,
     PreflightResponseModel,
     PreviewRequestModel,
@@ -651,6 +653,7 @@ def create_app(  # noqa: C901
         item = narrations.create(
             ProjectPaths.for_root(request_path(body.project)),
             display_name=body.display_name,
+            baseline_id=body.baseline_id,
             engine=body.engine,
             target=body.target,
             voice=body.voice,
@@ -760,10 +763,23 @@ def create_app(  # noqa: C901
         "/projects/narrations/{narration_id}/preflight",
         response_model=PreflightResponseModel,
     )
-    def preflight_narration(project: str, narration_id: str) -> dict[str, object]:
+    def preflight_narration(
+        project: str,
+        narration_id: str,
+        body: NarrationRenderActionModel | None = None,
+    ) -> dict[str, object]:
         paths = ProjectPaths.for_root(request_path(project))
         narration_or_404(paths, narration_id)
-        request, overrides = narrations.request_for_render(paths, narration_id)
+        action = body or NarrationRenderActionModel()
+        preparation = narrations.prepare_render(
+            paths,
+            narration_id,
+            rebuild_from=action.rebuild_from,
+            replace_output=action.replace_output,
+        )
+        request = preparation.request
+        if action.retention_policy is not None:
+            request = replace(request, retention_policy=action.retention_policy)
         request = _request_for_import(
             request,
             imports_dir,
@@ -771,7 +787,10 @@ def create_app(  # noqa: C901
             claim=True,
             create_output_parent=True,
         )
-        prepared = app_services.conversion.prepare(request, overrides)
+        preparation = replace(preparation, request=request)
+        prepared = app_services.conversion.prepare(
+            request, InputOverrides(), preparation=preparation
+        )
         setup = prepared.resolved.preparation
         return {
             "project": str(setup.paths.root),
@@ -789,10 +808,27 @@ def create_app(  # noqa: C901
         status_code=202,
         response_model=JobCreateResponseModel,
     )
-    def create_narration_job(project: str, narration_id: str) -> dict[str, str]:
+    def create_narration_job(
+        project: str,
+        narration_id: str,
+        body: NarrationRenderActionModel | None = None,
+    ) -> dict[str, str]:
         paths = ProjectPaths.for_root(request_path(project))
         narration_or_404(paths, narration_id)
-        request, overrides = narrations.request_for_render(paths, narration_id)
+        action = body or NarrationRenderActionModel()
+        preparation = narrations.prepare_render(
+            paths,
+            narration_id,
+            rebuild_from=action.rebuild_from,
+            replace_output=action.replace_output,
+        )
+        request = preparation.request
+        if action.retention_policy is not None:
+            request = replace(request, retention_policy=action.retention_policy)
+        request = replace(
+            request, new_variant=preparation.paths.variant_key is not None
+        )
+        _, overrides = narrations.request_for_render(paths, narration_id)
         request = _request_for_import(
             request,
             imports_dir,

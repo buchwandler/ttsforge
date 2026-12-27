@@ -226,23 +226,48 @@ project storage remains unchanged. Readio continues to own workflow planning, ar
 reuse, rendering, and export.
 
 Create requests use `project`, `display_name`, `engine`, and `target`, with optional
-`voice`, `engine_options`, `speed`, and `output`. For example:
+`baseline_id`, `voice`, `engine_options`, `speed`, and `output`. `baseline_id` selects a
+saved narration to inherit; it defaults to the primary setup. For example:
 
 ```json
 {
   "project": "/books/novel.ttsforge",
   "display_name": "Kokoro Heart",
+  "baseline_id": "primary",
   "engine": "kokoro",
   "target": "target-a",
   "voice": "voice-a"
 }
 ```
 
-The narration preflight endpoint prepares the saved setup and returns Readio's workflow
-plan. The jobs endpoint submits an asynchronous render using the same saved narration. A
-DELETE removes only an additional narration's TTSForge setup; already rendered audio is
-left in place. The primary narration cannot be deleted.
+The preflight and jobs endpoints accept the same optional action body. Omitting it
+preserves the default resume behavior. For example:
 
+```json
+{
+  "rebuild_from": "export",
+  "replace_output": true,
+  "retention_policy": "rendered"
+}
+```
+
+`rebuild_from` accepts `convert`, `compile`, `render_plan`, `render`, `compose`, or
+`export`. Shared `convert` and `compile` rebuilds are rejected for additional
+narrations. An export-only request does not synthesize when retained render inputs are
+unavailable; it returns an explicit render-needed error. `replace_output` separately
+authorizes replacing an existing final M4B. The optional retention policy is applied
+through Readio's owner contract.
+
+
+Preflight returns Readio's workflow plan without rendering. The jobs endpoint submits
+asynchronous work through the same prepared request. `retention_policy` accepts `final`,
+`rendered`, or `all`.
+
+Narration list and detail responses include reconciled `state`, `export_available`, and
+`intermediate_audio` fields. These fields describe observed workflow and retention
+status, not progress inferred from file names. A DELETE removes only an additional
+narration's TTSForge setup; rendered audio is left in place, and the primary narration
+cannot be deleted.
 ### Preview
 
 `POST /api/v1/previews` synthesizes explicit user-provided text with a saved narration

@@ -18,7 +18,7 @@ from typer.main import get_command
 
 from ..application.catalog_service import CatalogApplicationService
 from ..application.chapters import ChapterApplicationService
-from ..application.conversion import ConversionCoordinator
+from ..application.conversion import ConversionCoordinator, PreparedConversion
 from ..application.errors import (
     ApplicationError,
     InputValidationError,
@@ -34,6 +34,8 @@ from ..application.models import (
     ChapterStatusView,
     ConversionResultView,
     InputOverrides,
+    NarrationId,
+    NarrationView,
     PreflightView,
     ProjectPaths,
     ProjectVariantView,
@@ -62,7 +64,7 @@ from .catalog import (
     voice_choice_view,
 )
 from .chapters import choose_chapters
-from .interaction import resolve_interaction_mode
+from .interaction import InteractionMode, resolve_interaction_mode
 from .presenters import (
     render_catalog,
     render_cleanup_plan,
@@ -714,16 +716,27 @@ def projects_info(
 
 
 def _prepare_narration_render(
-    project: Path, narration_id: str
-) -> tuple[ConversionCoordinator, object]:
+    project: Path,
+    narration_id: str,
+    *,
+    rebuild_from: str | None = None,
+    replace_output: bool = False,
+) -> tuple[ConversionCoordinator, PreparedConversion]:
     backend, audiobook = _service()
     catalog = CatalogApplicationService(backend)
     narrations = NarrationApplicationService(audiobook, catalog)
-    request, overrides = narrations.request_for_render(
-        ProjectPaths.for_root(project), narration_id
+    preparation = narrations.prepare_render(
+        ProjectPaths.for_root(project),
+        narration_id,
+        rebuild_from=rebuild_from,
+        replace_output=replace_output,
     )
     coordinator = ConversionCoordinator(audiobook, catalog)
-    return coordinator, coordinator.prepare(request, overrides)
+    prepared = coordinator.prepare(
+        preparation.request, InputOverrides(), preparation=preparation
+    )
+    return coordinator, prepared
+
 
 
 @narration_app.command("list")
@@ -789,6 +802,8 @@ def narration_create(
     clear_pronunciation: Annotated[bool, typer.Option("--clear-pronunciation")] = False,
     speed: Annotated[float | None, typer.Option("--speed")] = None,
     output: Annotated[Path | None, typer.Option("--output")] = None,
+    baseline_id: Annotated[str | None, typer.Option("--baseline")] = None,
+    speech_profile: Annotated[Path | None, typer.Option("--speech-profile")] = None,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
     debug: Annotated[bool, typer.Option("--debug")] = False,
 ) -> None:
@@ -807,6 +822,8 @@ def narration_create(
             ),
             speed=speed,
             output=output,
+            baseline_id=baseline_id,
+            speech_profile=speech_profile,
         ),
         debug=debug,
     )
@@ -821,12 +838,21 @@ def narration_create(
 def narration_preflight(
     project: Annotated[Path, typer.Argument()],
     narration_id: Annotated[str, typer.Argument()],
+    rebuild_from: Annotated[str | None, typer.Option("--rebuild-from")] = None,
+    replace_output: Annotated[bool, typer.Option("--replace-output")] = False,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
     debug: Annotated[bool, typer.Option("--debug")] = False,
 ) -> None:
     """Inspect the Readio workflow for a saved narration."""
+    _validate_rebuild_stage(rebuild_from)
     _, prepared = _run(
-        lambda: _prepare_narration_render(project, narration_id), debug=debug
+        lambda: _prepare_narration_render(
+            project,
+            narration_id,
+            rebuild_from=rebuild_from,
+            replace_output=replace_output,
+        ),
+        debug=debug,
     )
     if json_mode:
         _json_dump(prepared.preflight)
@@ -838,18 +864,39 @@ def narration_preflight(
 def narration_render(
     project: Annotated[Path, typer.Argument()],
     narration_id: Annotated[str, typer.Argument()],
+    rebuild_from: Annotated[str | None, typer.Option("--rebuild-from")] = None,
+    replace_output: Annotated[bool, typer.Option("--replace-output")] = False,
     json_mode: Annotated[bool, typer.Option("--json")] = False,
     debug: Annotated[bool, typer.Option("--debug")] = False,
 ) -> None:
-    """Render a saved narration using its existing project artifacts."""
+    """Resume or explicitly rebuild the saved narration workflow."""
+    _validate_rebuild_stage(rebuild_from)
     coordinator, prepared = _run(
-        lambda: _prepare_narration_render(project, narration_id), debug=debug
+        lambda: _prepare_narration_render(
+            project,
+            narration_id,
+            rebuild_from=rebuild_from,
+            replace_output=replace_output,
+        ),
+        debug=debug,
     )
     result = _run(lambda: coordinator.execute(prepared), debug=debug)
     if json_mode:
-        _json_dump({"narration_id": narration_id, "result": result})
+        _json_dump(
+            {
+                "narration_id": narration_id,
+                "rebuild_from": rebuild_from,
+                "workflow": _workflow_payload(prepared.preflight.workflow),
+                "result": asdict(result),
+            }
+        )
     else:
-        _output.print(f"Rendered {result.output}")
+        render_completion(
+            result,
+            _output,
+            configuration_variant=prepared.preparation.paths.variant_key,
+            retention_policy=prepared.preflight.setup.request.retention_policy,
+        )
 
 
 @narration_app.command("delete")
@@ -1284,6 +1331,387 @@ def preview(
         )
 
 
+def _render_existing_narrations(views: tuple[NarrationView, ...]) -> None:
+    table = Table("ID", "Engine", "Voice", "State", "Output")
+    for item in views:
+        table.add_row(
+            item.id,
+            item.engine or "not set",
+            item.voice or "default",
+            item.state,
+            str(item.output) if item.output is not None else "not set",
+        )
+    _output.print(table)
+
+
+def _prompt_narration_id(
+    views: tuple[NarrationView, ...], *, label: str, default_id: str | None = None
+) -> NarrationView | None:
+    _render_existing_narrations(views)
+    default = default_id or ""
+    value = cast(
+        str,
+        typer.prompt(f"{label} (number or ID, 0 to cancel)", default=default),
+    )
+    if value == "0":
+        return None
+    if value.isdecimal():
+        index = int(value)
+        if 1 <= index <= len(views):
+            return views[index - 1]
+    for item in views:
+        if item.id == value:
+            return item
+    raise InputValidationError(f"Unknown narration selection: {value!r}.")
+
+
+def _prompt_existing_project_action(views: tuple[NarrationView, ...]) -> str:
+    _render_existing_narrations(views)
+    _output.print("1. Create a new audiobook variant")
+    _output.print("2. Resume an existing narration")
+    _output.print("0. Cancel")
+    has_complete = any(item.state == "complete" for item in views)
+    default = "1" if has_complete else "2"
+    choice = cast(str, typer.prompt("Choice", default=default))
+    if choice in {"1", "new"}:
+        return "new"
+    if choice in {"2", "resume"}:
+        return "resume"
+    if choice in {"0", "cancel"}:
+        return "cancel"
+    raise InputValidationError("Choose 1 to create, 2 to resume, or 0 to cancel.")
+
+
+def _matches_narration_overrides(
+    request: AudiobookRequest,
+    saved: AudiobookRequest,
+    overrides: InputOverrides,
+) -> bool:
+    fields = (
+        "chapters",
+        "language",
+        "spacy",
+        "speech_profile",
+        "pause_timing",
+        "engine",
+        "target",
+        "voice",
+        "engine_options",
+        "pronunciation",
+        "speed",
+    )
+    return all(
+        not overrides.includes(field_name)
+        or getattr(request, field_name) == getattr(saved, field_name)
+        for field_name in fields
+    )
+
+
+ConvertNarrationSelection = tuple[
+    AudiobookRequest,
+    InputOverrides,
+    str | None,
+    str | None,
+    NarrationView | None,
+    bool,
+]
+
+
+def _select_existing_narration(
+    narrations: NarrationApplicationService,
+    paths: ProjectPaths,
+    request: AudiobookRequest,
+    overrides: InputOverrides,
+    selected: NarrationView,
+    *,
+    debug: bool,
+) -> ConvertNarrationSelection:
+    if selected.error is not None:
+        raise OperationConflictError(
+            f"Narration {selected.id!r} is not safe to resume: {selected.error}"
+        )
+    if (
+        selected.state == "complete"
+        and selected.output is not None
+        and selected.output.is_file()
+        and request.rebuild_from is None
+    ):
+        return request, overrides, None, selected.id, selected, False
+    saved_request, saved_overrides = _run(
+        lambda: narrations.request_for_render(paths, selected.id), debug=debug
+    )
+    saved_request = replace(
+        saved_request,
+        rebuild_from=request.rebuild_from or saved_request.rebuild_from,
+        replace_output=request.replace_output or saved_request.replace_output,
+    )
+    baseline_id = None if selected.primary else selected.id
+    return (
+        saved_request,
+        saved_overrides,
+        baseline_id,
+        selected.id,
+        None,
+        False,
+    )
+
+
+def _infer_matching_baseline(
+    narrations: NarrationApplicationService,
+    paths: ProjectPaths,
+    views: tuple[NarrationView, ...],
+    request: AudiobookRequest,
+    overrides: InputOverrides,
+    *,
+    debug: bool,
+) -> str | None:
+    def load_request(identifier: str) -> AudiobookRequest:
+        saved_request, _ = _run(
+            lambda: narrations.request_for_render(paths, identifier), debug=debug
+        )
+        return saved_request
+
+    matching_variants: list[str] = []
+    primary_matches = False
+    for item in views:
+        if item.error is not None:
+            continue
+        saved_request = load_request(item.id)
+        if not _matches_narration_overrides(request, saved_request, overrides):
+            continue
+        if item.primary:
+            primary_matches = True
+        else:
+            matching_variants.append(item.id)
+    if len(matching_variants) == 1:
+        return matching_variants[0]
+    if not matching_variants and primary_matches:
+        return "primary"
+    return None
+
+
+def _select_new_variant_baseline(
+    narrations: NarrationApplicationService,
+    paths: ProjectPaths,
+    views: tuple[NarrationView, ...],
+    request: AudiobookRequest,
+    overrides: InputOverrides,
+    interaction: InteractionMode,
+    baseline_id: str | None,
+    *,
+    debug: bool,
+) -> tuple[str | None, bool]:
+    identifiers = {item.id for item in views}
+    if baseline_id is not None and baseline_id not in identifiers:
+        choices = ", ".join(sorted(identifiers)) or "none"
+        raise InputValidationError(
+            f"Baseline narration {baseline_id!r} is unavailable. Available: {choices}."
+        )
+    if baseline_id is None and len(views) > 1 and overrides.fields:
+        baseline_id = _infer_matching_baseline(
+            narrations, paths, views, request, overrides, debug=debug
+        )
+    if baseline_id is None and len(views) == 1:
+        return views[0].id, False
+    if baseline_id is not None or len(views) <= 1:
+        return baseline_id, False
+    if not interaction.interactive:
+        choices = ", ".join(item.id for item in views)
+        raise InputValidationError(
+            "--new-variant with multiple narrations requires --baseline from: "
+            f"{choices}."
+        )
+    selected = _prompt_narration_id(views, label="Baseline narration")
+    if selected is None:
+        return None, True
+    return selected.id, False
+
+
+def _select_convert_narration(
+    source: Path,
+    project: Path | None,
+    interaction: InteractionMode,
+    request: AudiobookRequest,
+    overrides: InputOverrides,
+    *,
+    variant_id: str | None,
+    new_variant: bool,
+    baseline_id: str | None,
+    debug: bool,
+) -> ConvertNarrationSelection:
+    if request.fresh:
+        return request, overrides, None, None, None, False
+    paths = ProjectPaths.for_source(source, project)
+    _, narrations = _narration_service()
+    views = (
+        _run(lambda: narrations.list(paths), debug=debug) if paths.root.is_dir() else ()
+    )
+    if variant_id is not None:
+        if overrides.fields:
+            raise InputValidationError(
+                "--variant cannot be combined with configuration options. "
+                "Use --new-variant to change narration settings."
+            )
+        variant_view = _run(
+            lambda: narrations.get(paths, variant_id), debug=debug
+        )
+        return _select_existing_narration(
+            narrations, paths, request, overrides, variant_view, debug=debug
+        )
+    if new_variant:
+        selected_baseline, cancelled = _select_new_variant_baseline(
+            narrations,
+            paths,
+            views,
+            request,
+            overrides,
+            interaction,
+            baseline_id,
+            debug=debug,
+        )
+        if cancelled:
+            return request, overrides, None, None, None, True
+        return (
+            replace(request, new_variant=True),
+            overrides,
+            selected_baseline,
+            None,
+            None,
+            False,
+        )
+    if interaction.interactive and views:
+        action = _prompt_existing_project_action(views)
+        if action == "cancel":
+            return request, overrides, None, None, None, True
+        if action == "new":
+            baseline_view = (
+                views[0]
+                if len(views) == 1
+                else _prompt_narration_id(views, label="Baseline narration")
+            )
+            if baseline_view is None:
+                return request, overrides, None, None, None, True
+            return (
+                replace(request, new_variant=True),
+                overrides,
+                baseline_view.id,
+                None,
+                None,
+                False,
+            )
+        resumable = [item for item in views if item.state != "complete"]
+        default_id = resumable[0].id if len(resumable) == 1 else None
+        resume_view = _prompt_narration_id(
+            views, label="Narration to resume", default_id=default_id
+        )
+        if resume_view is None:
+            return request, overrides, None, None, None, True
+        return _select_existing_narration(
+            narrations, paths, request, overrides, resume_view, debug=debug
+        )
+    if not interaction.interactive and (
+        len(views) > 1 or (views and not views[0].primary)
+    ):
+        raise InputValidationError(
+            "Existing narrations are ambiguous in non-interactive mode. "
+            "Use --variant <id> to resume or --new-variant --baseline <id> to create."
+        )
+    return request, overrides, None, None, None, False
+
+def _validate_rebuild_stage(rebuild_from: str | None) -> None:
+    if rebuild_from is not None and rebuild_from not in _REBUILD_STAGES:
+        choices = ", ".join(_REBUILD_STAGES)
+        raise typer.BadParameter(f"Choose --rebuild-from from: {choices}.")
+
+
+def _validate_convert_options(
+    *,
+    variant_id: str | None,
+    baseline_id: str | None,
+    new_variant: bool,
+    fresh: bool,
+    rebuild_from: str | None,
+) -> None:
+    if variant_id is not None and (new_variant or baseline_id is not None):
+        raise typer.BadParameter(
+            "--variant cannot be combined with --new-variant or --baseline."
+        )
+    if baseline_id is not None and not new_variant:
+        raise typer.BadParameter("--baseline requires --new-variant.")
+    if new_variant and fresh:
+        raise typer.BadParameter("--new-variant cannot be combined with --fresh.")
+    if new_variant and rebuild_from in {"convert", "compile"}:
+        raise typer.BadParameter(
+            "--new-variant cannot be combined with --rebuild-from convert or compile."
+        )
+    _validate_rebuild_stage(rebuild_from)
+
+
+def _finish_convert_selection(
+    cancelled: bool,
+    completed_variant: NarrationView | None,
+    *,
+    json_mode: bool,
+) -> bool:
+    if cancelled:
+        _output.print("Cancelled. No changes were made.")
+        return True
+    if completed_variant is None:
+        return False
+    if json_mode:
+        _json_dump(
+            {
+                "narration_id": completed_variant.id,
+                "already_complete": True,
+                "output": completed_variant.output,
+                "rendered": False,
+            }
+        )
+    else:
+        _output.print(
+            f"{completed_variant.display_name} is already complete: "
+            f"{completed_variant.output}"
+        )
+    return True
+
+
+def _confirm_convert_setup(
+    interaction: InteractionMode,
+    *,
+    is_new_variant_action: bool,
+    selected_variant_id: str | None,
+    created_variant_id: str | None,
+    setup_service: NarrationApplicationService | None,
+    project_root: Path,
+    baseline_id: str | None,
+    output: Path | None,
+    retention_policy: RetentionPolicy,
+) -> bool:
+    if interaction.interactive and is_new_variant_action:
+        _output.print(f"Based on narration: {baseline_id or 'primary'}")
+        _output.print(f"Output: {output or 'not configured'}")
+        _output.print(f"Intermediate audio retention: {retention_policy}")
+    confirmation = (
+        "Create this audiobook variant?"
+        if is_new_variant_action
+        else "Render this audiobook?"
+        if selected_variant_id is not None
+        else "Create this audiobook?"
+    )
+    if not interaction.confirm or typer.confirm(confirmation, default=True):
+        return True
+    if created_variant_id is not None:
+        if setup_service is None:
+            raise OperationConflictError(
+                "Cannot remove the unrendered narration draft."
+            )
+        setup_service.delete(ProjectPaths.for_root(project_root), created_variant_id)
+        _output.print("Cancelled. The unrendered narration draft was removed.")
+    else:
+        _output.print("Cancelled. The saved setup is ready to retry.")
+    return False
+
+
 @app.command()
 def convert(
     source: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
@@ -1380,6 +1808,8 @@ def convert(
             ),
         ),
     ] = False,
+    variant_id: Annotated[str | None, typer.Option("--variant")] = None,
+    baseline_id: Annotated[str | None, typer.Option("--baseline")] = None,
     yes: Annotated[bool, typer.Option("-y", "--yes")] = False,
     non_interactive: Annotated[
         bool,
@@ -1398,15 +1828,13 @@ def convert(
             "and `ttsforge narration render`.",
             err=True,
         )
-    if new_variant and fresh:
-        raise typer.BadParameter("--new-variant cannot be combined with --fresh.")
-    if new_variant and rebuild_from in {"convert", "compile"}:
-        raise typer.BadParameter(
-            "--new-variant cannot be combined with --rebuild-from convert or compile."
-        )
-    if rebuild_from is not None and rebuild_from not in _REBUILD_STAGES:
-        choices = ", ".join(_REBUILD_STAGES)
-        raise typer.BadParameter(f"Choose --rebuild-from from: {choices}.")
+    _validate_convert_options(
+        variant_id=variant_id,
+        baseline_id=baseline_id,
+        new_variant=new_variant,
+        fresh=fresh,
+        rebuild_from=rebuild_from,
+    )
     interaction = resolve_interaction_mode(
         json_mode=json_mode,
         assume_yes=yes,
@@ -1467,6 +1895,29 @@ def convert(
         cover=cover,
     )
 
+    (
+        request,
+        overrides,
+        selected_baseline_id,
+        selected_variant_id,
+        completed_variant,
+        cancelled,
+    ) = _select_convert_narration(
+        source,
+        project,
+        interaction,
+        request,
+        overrides,
+        variant_id=variant_id,
+        new_variant=new_variant,
+        baseline_id=baseline_id,
+        debug=debug,
+    )
+    if _finish_convert_selection(
+        cancelled, completed_variant, json_mode=json_mode
+    ):
+        return
+
     def action() -> tuple[
         SetupPreparation,
         PreflightView | None,
@@ -1477,16 +1928,25 @@ def convert(
         backend, service = _service()
         catalog = CatalogApplicationService(backend)
         coordinator = ConversionCoordinator(service, catalog)
-        setup_service = (
-            NarrationApplicationService(service, catalog)
-            if request.new_variant
-            else service
-        )
-        preparation = setup_service.prepare_setup(
-            request,
-            overrides,
-            interactive=interaction.interactive,
-        )
+        if request.new_variant:
+            setup_service = NarrationApplicationService(service, catalog)
+            project_paths = ProjectPaths.for_source(source, project)
+            existing_variant_ids = {
+                item.id for item in setup_service.list(project_paths)
+            }
+            preparation = setup_service.prepare_setup(
+                request,
+                overrides,
+                interactive=interaction.interactive and selected_variant_id is None,
+                baseline_id=selected_baseline_id,
+            )
+        else:
+            existing_variant_ids = set()
+            preparation = service.prepare_setup(
+                request,
+                overrides,
+                interactive=interaction.interactive and selected_variant_id is None,
+            )
         if preparation.inspection.kind != "book":
             raise InputValidationError(
                 "Convert requires a book source such as an EPUB."
@@ -1521,7 +1981,7 @@ def convert(
             else:
                 render_dry_run_summary(retention_policy, _output)
             return preparation, None, None, None, None
-        if interaction.interactive:
+        if interaction.interactive and selected_variant_id is None:
             selected = _complete_interactive_setup(backend, preparation)
         else:
             selected = preparation.request
@@ -1563,10 +2023,26 @@ def convert(
             )
             _output.print(f"Installed {spacy_model.model}{version}")
         preflight = prepared.preflight
-        if interaction.confirm and not typer.confirm(
-            "Create this audiobook?", default=True
+        is_new_variant_action = request.new_variant and selected_variant_id is None
+        variant_key = resolved.preparation.paths.variant_key
+        created_variant_id = (
+            variant_key
+            if is_new_variant_action
+            and variant_key is not None
+            and variant_key not in existing_variant_ids
+            else None
+        )
+        if not _confirm_convert_setup(
+            interaction,
+            is_new_variant_action=is_new_variant_action,
+            selected_variant_id=selected_variant_id,
+            created_variant_id=created_variant_id,
+            setup_service=setup_service if request.new_variant else None,
+            project_root=preparation.paths.root,
+            baseline_id=selected_baseline_id,
+            output=resolved.request.output,
+            retention_policy=retention_policy,
         ):
-            _output.print("Cancelled. The saved setup is ready to retry.")
             return preparation, preflight, None, spacy_model, None
         if (interaction.interactive and (interaction.confirm or yes)) or (
             not interaction.interactive and keep_audio is not None
@@ -1605,7 +2081,7 @@ def convert(
             {
                 "source": str(source),
                 "project": str(preparation.paths.root),
-                "configuration_variant": preparation.paths.variant_key,
+                "configuration_variant": preflight.setup.preparation.paths.variant_key,
                 "reused_setup": preparation.reused,
                 "spacy_model": None if spacy_model is None else asdict(spacy_model),
                 "request": asdict(preflight.setup.request),
@@ -1623,7 +2099,7 @@ def convert(
             result,
             _output,
             elapsed_seconds=elapsed_seconds,
-            configuration_variant=preparation.paths.variant_key,
+            configuration_variant=preflight.setup.preparation.paths.variant_key,
             retention_policy=preflight.setup.request.retention_policy,
         )
 
@@ -1835,15 +2311,46 @@ def check_audiobook(
     if not report.passed:
         raise typer.Exit(code=1)
 
-
-def _project_paths_for_narration(project: Path, narration: str | None) -> ProjectPaths:
+def _project_paths_for_narration(
+    project: Path,
+    narration: str | None,
+    service: AudiobookApplicationService,
+) -> ProjectPaths:
     root = project.expanduser()
-    return (
-        ProjectPaths.for_root(root)
-        if narration is None
-        else ProjectPaths.for_variant(root, narration)
-    )
-
+    root_paths = ProjectPaths.for_root(root)
+    if narration is None:
+        return root_paths
+    try:
+        identifier = NarrationId(narration).value
+    except ValueError as error:
+        raise InputValidationError(str(error)) from error
+    if identifier == "primary":
+        return root_paths
+    variant_paths = ProjectPaths.for_variant(root, identifier)
+    variants_root = root / "variants"
+    if any(
+        path.is_symlink()
+        for path in (
+            variants_root,
+            variant_paths.setup_root,
+            variant_paths.intent,
+            variant_paths.profile,
+        )
+    ):
+        raise InputValidationError(
+            f"Narration {identifier!r} contains a symlinked setup path."
+        )
+    variants = {item.variant_key: item for item in service.list_variants(root_paths)}
+    variant = variants.get(identifier)
+    if variant is None:
+        raise InputValidationError(
+            f"Narration {identifier!r} does not exist in {root}."
+        )
+    if variant.error is not None:
+        raise InputValidationError(
+            f"Narration {identifier!r} has an invalid saved setup: {variant.error}"
+        )
+    return variant_paths
 
 @app.command("storage")
 def storage(
@@ -1853,10 +2360,10 @@ def storage(
     debug: Annotated[bool, typer.Option("--debug")] = False,
 ) -> None:
     """Inspect generated intermediate audio without changing project files."""
-    paths = _project_paths_for_narration(project, narration)
 
     def inspect() -> Mapping[str, object]:
         backend, service = _service()
+        paths = _project_paths_for_narration(project, narration, service)
         request = service.load_saved_setup(paths)
         if request is None:
             raise OperationConflictError(
@@ -1888,10 +2395,10 @@ def clean(
     debug: Annotated[bool, typer.Option("--debug")] = False,
 ) -> None:
     """Remove eligible generated intermediate audio after verifying the final output."""
-    paths = _project_paths_for_narration(project, narration)
 
     def prepare() -> tuple[Any, RetentionPolicy, Mapping[str, object], Any | None]:
         backend, service = _service()
+        paths = _project_paths_for_narration(project, narration, service)
         request = service.load_saved_setup(paths)
         if request is None:
             raise OperationConflictError(

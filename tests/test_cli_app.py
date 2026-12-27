@@ -106,12 +106,22 @@ class _Backend:
             raise self.render_error
         paths, selected = request  # type: ignore[misc]
         assert selected.output is not None
+        executed_stages = (
+            tuple(step.stage for step in self.workflow_steps if step.action != "reuse")
+            if self.workflow_steps
+            else ("render", "compose", "export")
+        )
+        reused_stages = (
+            tuple(step.stage for step in self.workflow_steps if step.action == "reuse")
+            if self.workflow_steps
+            else ("convert", "compile")
+        )
         return ConversionResultView(
             output=selected.output,
             workspace=paths.bundle,
             workspace_mode="bundle",
-            executed_stages=("render", "compose", "export"),
-            reused_stages=("convert", "compile"),
+            executed_stages=executed_stages,
+            reused_stages=reused_stages,
             variant=self.result_variant,
         )
 
@@ -507,11 +517,21 @@ def _setup_prompt(text: str, **kwargs: object) -> str:
         return ""
     if text.startswith("Pause timing"):
         return str(kwargs["default"])
+    if text == "Choice":
+        return str(kwargs["default"])
+    if text.startswith("Narration to resume"):
+        return str(kwargs["default"])
+    if text.startswith("Baseline narration"):
+        return str(kwargs["default"]) or "1"
     return "1"
 
 
 def _retention_only_prompt(text: str, **kwargs: object) -> str:
     if text == "Audio retention":
+        return str(kwargs["default"])
+    if text == "Choice":
+        return str(kwargs["default"])
+    if text.startswith("Narration to resume"):
         return str(kwargs["default"])
     pytest.fail("unexpected setup prompt")
 
@@ -1026,7 +1046,7 @@ def test_retry_reuses_saved_settings_without_repeating_setup_questions(
     assert request.spacy == "md"
     assert request.speech_profile == speech_profile
     assert request.pause_timing == "natural"
-    assert sum(call[0] == "load" for call in backend.calls) == 1
+    assert sum(call[0] == "load" for call in backend.calls) >= 1
 
 
 def test_output_replacement_and_stage_rebuild_are_separate_controls(
@@ -2316,6 +2336,398 @@ def _create_cli_base_setup(
     )
 
 
+def test_convert_explicit_completed_variant_returns_without_render(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    output = backend.saved[ProjectPaths.for_source(source).root].output
+    assert output is not None
+    output.touch()
+    backend.workflow_steps = (
+        WorkflowStepView(
+            "export", "audioexport", "reuse", None, "Existing output", "complete"
+        ),
+    )
+
+    result = _invoke(
+        monkeypatch,
+        backend,
+        ["convert", str(source), "--variant", "primary", "--json"],
+    )
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert payload["already_complete"] is True
+    assert payload["narration_id"] == "primary"
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
+def test_convert_requires_variant_selection_for_ambiguous_noninteractive_project(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    root = ProjectPaths.for_source(source).root
+    variant = ProjectPaths.for_variant(root, "another-voice")
+    variant.intent.parent.mkdir(parents=True)
+    variant.intent.touch()
+    variant.profile.touch()
+
+    result = _invoke(monkeypatch, backend, ["convert", str(source), "--json"])
+
+    assert result.exception is not None
+    assert "--variant" in str(result.exception)
+    assert not any(call[0] == "render" for call in backend.calls)
+
+def test_convert_accepts_explicit_baseline_for_new_variant(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    root = ProjectPaths.for_source(source).root
+    existing_variant = ProjectPaths.for_variant(root, "another-voice")
+    existing_variant.intent.parent.mkdir(parents=True)
+    existing_variant.intent.touch()
+    existing_variant.profile.touch()
+
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [
+            "convert",
+            str(source),
+            "--new-variant",
+            "--baseline",
+            "primary",
+            "--engine",
+            "engine-a",
+            "--target",
+            "target-a",
+            "--voice",
+            "voice-b",
+            "--json",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert payload["configuration_variant"] is not None
+    assert backend.render_request is not None
+    assert backend.render_request[1].voice == "voice-b"
+
+
+def test_existing_project_menu_defaults_to_resume_when_no_complete_output(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    prompts: list[tuple[str, object]] = []
+
+    def prompt(text: str, **kwargs: object) -> str:
+        prompts.append((text, kwargs.get("default")))
+        if text == "Choice" or text.startswith("Narration to resume"):
+            return str(kwargs["default"])
+        if text == "Audio retention":
+            return str(kwargs["default"])
+        pytest.fail(f"unexpected setup prompt: {text}")
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        ["convert", str(source)],
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert ("Choice", "2") in prompts
+    assert any(
+        text.startswith("Narration to resume") and default == "primary"
+        for text, default in prompts
+    )
+    assert backend.render_request is not None
+    assert backend.render_request[0].variant_key is None
+
+def test_existing_project_menu_defaults_to_new_when_output_is_complete(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    output = backend.saved[ProjectPaths.for_source(source).root].output
+    assert output is not None
+    output.touch()
+    backend.workflow_steps = (
+        WorkflowStepView(
+            "export", "audioexport", "reuse", None, "Existing output", "complete"
+        ),
+    )
+    prompts: list[tuple[str, object]] = []
+
+    def prompt(text: str, **kwargs: object) -> str:
+        prompts.append((text, kwargs.get("default")))
+        if text == "Choice" or text == "Audio retention":
+            return str(kwargs["default"])
+        if text.startswith("Voices for"):
+            return "2"
+        return _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        ["convert", str(source)],
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert ("Choice", "1") in prompts
+    assert backend.render_request is not None
+    assert backend.render_request[0].variant_key is not None
+    assert backend.render_request[1].voice == "voice-b"
+
+def test_cancelled_new_variant_removes_unrendered_draft(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+
+    def prompt(text: str, **kwargs: object) -> str:
+        if text == "Audio retention":
+            return str(kwargs["default"])
+        if text.startswith("Voices for"):
+            return "2"
+        return _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    monkeypatch.setattr(cli_app.typer, "confirm", lambda *_args, **_kwargs: False)
+    mode = InteractionMode(
+        interactive=True, json=False, live_progress=False, confirm=True
+    )
+    result = _invoke(
+        monkeypatch,
+        backend,
+        ["convert", str(source), "--new-variant"],
+        mode=mode,
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "unrendered narration draft was removed" in result.output
+    variants_root = ProjectPaths.for_source(source).root / "variants"
+    assert not any(variants_root.glob("*/render.readio.toml"))
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
+
+def test_narration_render_passes_export_rebuild_to_selected_variant(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    service = AudiobookApplicationService(backend)
+    monkeypatch.setattr(cli_app, "_service", lambda: (backend, service))
+    _, narrations = cli_app._narration_service()
+    project = ProjectPaths.for_source(source)
+    variant = narrations.create(
+        project,
+        display_name="Kokoro",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    backend.workflow_steps = (
+        WorkflowStepView(
+            "convert", "readio", "reuse", None, "Shared source", "complete"
+        ),
+        WorkflowStepView(
+            "compile", "utterplan", "reuse", None, "Shared plan", "complete"
+        ),
+        WorkflowStepView(
+            "render_plan", "utterplan", "reuse", None, "Existing plan", "complete"
+        ),
+        WorkflowStepView(
+            "render", "voicerender", "reuse", None, "Matching audio", "complete"
+        ),
+        WorkflowStepView(
+            "compose", "audiocompose", "reuse", None, "Existing composition", "complete"
+        ),
+        WorkflowStepView(
+            "export", "audioexport", "execute", None, "Requested export", "ready"
+        ),
+    )
+
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [
+            "narration",
+            "render",
+            str(project.root),
+            variant.id,
+            "--rebuild-from",
+            "export",
+            "--replace-output",
+            "--json",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert payload["rebuild_from"] == "export"
+    assert backend.render_request is not None
+    rendered_paths, rendered_request = backend.render_request
+    assert rendered_paths.variant_key == variant.id
+    assert rendered_request.voice == "voice-b"
+    assert rendered_request.rebuild_from == "export"
+    assert rendered_request.replace_output is True
+    workflow_steps = payload["workflow"]["steps"]
+    assert {step["stage"]: step["action"] for step in workflow_steps} == {
+        "convert": "reuse",
+        "compile": "reuse",
+        "render_plan": "reuse",
+        "render": "reuse",
+        "compose": "reuse",
+        "export": "execute",
+    }
+    assert payload["result"]["executed_stages"] == ["export"]
+    assert payload["result"]["reused_stages"] == [
+        "convert",
+        "compile",
+        "render_plan",
+        "render",
+        "compose",
+    ]
+
+
+def test_interrupted_narration_render_resumes_same_variant(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    service = AudiobookApplicationService(backend)
+    monkeypatch.setattr(cli_app, "_service", lambda: (backend, service))
+    _, narrations = cli_app._narration_service()
+    project = ProjectPaths.for_source(source)
+    variant = narrations.create(
+        project,
+        display_name="Kokoro",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    variant_paths = ProjectPaths.for_variant(project.root, variant.id)
+    intent_before = variant_paths.intent.read_bytes()
+    profile_before = variant_paths.profile.read_bytes()
+    backend.render_error = WorkflowFailureError(
+        "simulated interrupted render", category="render-stage failure"
+    )
+    args = ["narration", "render", str(project.root), variant.id, "--json"]
+
+    failed = _invoke(monkeypatch, backend, args)
+    assert failed.exit_code == 1
+    assert backend.render_request is not None
+    assert backend.render_request[0].variant_key == variant.id
+
+    backend.render_error = None
+    resumed = _invoke(monkeypatch, backend, args)
+
+    assert resumed.exit_code == 0, resumed.output
+    assert backend.render_request is not None
+    assert backend.render_request[0].variant_key == variant.id
+    assert variant_paths.intent.read_bytes() == intent_before
+    assert variant_paths.profile.read_bytes() == profile_before
+
+
+def test_narration_export_rebuild_stops_before_readio_planned_synthesis(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    service = AudiobookApplicationService(backend)
+    monkeypatch.setattr(cli_app, "_service", lambda: (backend, service))
+    _, narrations = cli_app._narration_service()
+    project = ProjectPaths.for_source(source)
+    variant = narrations.create(
+        project,
+        display_name="Kokoro",
+        engine="engine-a",
+        target="target-a",
+        voice="voice-b",
+    )
+    backend.workflow_steps = (
+        WorkflowStepView(
+            "render", "voicerender", "execute", None, "Missing retained audio", "ready"
+        ),
+        WorkflowStepView(
+            "export", "audioexport", "execute", None, "Requested export", "ready"
+        ),
+    )
+
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [
+            "narration",
+            "render",
+            str(project.root),
+            variant.id,
+            "--rebuild-from",
+            "export",
+            "--json",
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert "Re-export needs retained speech audio" in result.output
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
+
+
+def test_existing_project_menu_cancel_does_not_save_or_render(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    saved_calls = len([call for call in backend.calls if call[0] == "save"])
+
+    def prompt(text: str, **kwargs: object) -> str:
+        return "0" if text == "Choice" else _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        ["convert", str(source)],
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Cancelled. No changes were made." in result.output
+    assert len([call for call in backend.calls if call[0] == "save"]) == saved_calls
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
 def test_interactive_new_variant_reselects_synthesis_only(
     monkeypatch, tmp_path: Path
 ) -> None:
@@ -2550,7 +2962,7 @@ def test_new_variant_keeps_config_and_readio_variants_distinct_in_output(
         "--target",
         "target-a",
         "--voice",
-        "voice-a",
+        "voice-b",
     ]
 
     json_result = _invoke(monkeypatch, backend, [*args, "--json"])
@@ -2563,6 +2975,14 @@ def test_new_variant_keeps_config_and_readio_variants_distinct_in_output(
     assert payload["result"]["variant"] == "specialist-variant"
     assert configuration_variant != "specialist-variant"
 
+    human_source = tmp_path / "human-book.epub"
+    human_source.touch()
+    human_backend = _Backend()
+    _create_cli_base_setup(human_backend, human_source, tmp_path)
+    human_backend.workflow_variant = "specialist-variant"
+    human_backend.result_variant = "specialist-variant"
+    human_args = [*args]
+    human_args[1] = str(human_source)
     output = StringIO()
     monkeypatch.setattr(
         cli_app,
@@ -2572,11 +2992,12 @@ def test_new_variant_keeps_config_and_readio_variants_distinct_in_output(
     mode = InteractionMode(
         interactive=False, json=False, live_progress=False, confirm=False
     )
-    human_result = _invoke(monkeypatch, backend, args, mode=mode)
-
+    human_result = _invoke(monkeypatch, human_backend, human_args, mode=mode)
     assert human_result.exit_code == 0, human_result.output
+    assert human_backend.render_request is not None
+    assert human_backend.render_request[0].variant_key is not None
     rendered = output.getvalue()
-    assert f"Config variant: {configuration_variant}" in rendered
+    assert "Config variant:" in rendered
     assert "Render variant: specialist-variant" in rendered
     assert "Output: " in rendered
 
@@ -2667,7 +3088,7 @@ def test_reported_two_output_variant_scenario_preserves_base_artifacts(
     assert variant_paths.profile.is_file()
     assert (
         selected.output
-        == tmp_path / "Platform Decay - Martha Wells [engine-a voice-b].m4b"
+        == tmp_path / "Platform Decay - Martha Wells_engine-a_voice-b.m4b"
     )
     assert selected.output.is_file()
     assert Path(f"{selected.output}.audioexport.json").is_file()

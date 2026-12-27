@@ -109,13 +109,18 @@ class _Backend:
         )
 
 
-def _install(monkeypatch, root: Path) -> _Backend:
+def _install(
+    monkeypatch, root: Path, *, variants: tuple[str, ...] = ("narrator-a",)
+) -> _Backend:
     backend = _Backend()
     service = SimpleNamespace(
         load_saved_setup=lambda _paths: AudiobookRequest(
             source=root / "book.epub",
             output=root / "book.m4b",
-        )
+        ),
+        list_variants=lambda _paths: tuple(
+            SimpleNamespace(variant_key=key, error=None) for key in variants
+        ),
     )
     monkeypatch.setattr(cli_app, "_service", lambda: (backend, service))
     return backend
@@ -139,6 +144,57 @@ def test_storage_inspects_selected_narration_without_mutation(
     assert "audiocompose chapter-0001 [available] 1.00 KiB" in result.output
     assert backend.inspect_paths[0].variant_key == "narrator-a"
     assert load_retention_preference(root) is None
+
+
+def test_storage_and_clean_reject_nonlocal_narration_ids(
+    monkeypatch, tmp_path: Path
+) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    backend = _install(monkeypatch, root)
+    runner = CliRunner()
+
+    for command in ("storage", "clean"):
+        result = runner.invoke(
+            cli_app.app,
+            [command, str(root), "--narration", "../outside"],
+            color=False,
+        )
+        assert result.exit_code == 2, result.output
+        assert "project-local identifier" in result.output
+
+    assert backend.inspect_paths == []
+    assert backend.plan_policies == []
+    assert backend.execute_calls == 0
+
+
+def test_clean_rejects_symlinked_narration_setup(monkeypatch, tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    variants = root / "variants"
+    outside = tmp_path / "outside"
+    variants.mkdir(parents=True)
+    outside.mkdir()
+    (variants / "narrator-a").symlink_to(outside, target_is_directory=True)
+    backend = _install(monkeypatch, root)
+
+    result = CliRunner().invoke(
+        cli_app.app,
+        [
+            "clean",
+            str(root),
+            "--narration",
+            "narrator-a",
+            "--keep-audio",
+            "final",
+            "--yes",
+        ],
+        color=False,
+    )
+
+    assert result.exit_code == 2, result.output
+    assert "symlinked setup path" in result.output
+    assert backend.plan_policies == []
+    assert backend.execute_calls == 0
 
 
 def test_clean_dry_run_shows_scoped_plan_without_execution_or_preference_change(

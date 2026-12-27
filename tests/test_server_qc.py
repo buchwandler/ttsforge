@@ -74,6 +74,10 @@ class _Audiobook:
         return self.workflow
 
 
+    def inspect_saved_setup(self, paths, request):
+        return self.workflow
+
+
 def test_studio_metadata_chapter_and_qc_routes(tmp_path: Path) -> None:
     project = tmp_path / "book.ttsforge"
     project.mkdir()

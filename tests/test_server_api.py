@@ -34,6 +34,7 @@ from ttsforge.application.models import (
     SetupPreparation,
     SpacyModelView,
     WorkflowPlanView,
+    WorkflowStepView,
 )
 from ttsforge.server.app import (
     _with_job_activity,
@@ -301,6 +302,38 @@ class FakeActiveJobManager:
     def active_job(self):
         return self.job
 
+
+
+class FakeNarrationJobs:
+    def __init__(self) -> None:
+        self.calls: list[tuple[object, object, str | None]] = []
+
+    def submit(self, request, overrides, *, narration_id: str | None = None):
+        self.calls.append((request, overrides, narration_id))
+        return SimpleNamespace(
+            id="narration-job", state=SimpleNamespace(value="queued")
+        )
+
+
+class CapturingConversion:
+    def __init__(self) -> None:
+        self.calls: list[tuple[object, object, object]] = []
+
+    def prepare(self, request, overrides, *, preparation):
+        self.calls.append((request, overrides, preparation))
+        workflow = WorkflowPlanView(
+            source=request.source,
+            workspace=preparation.paths.bundle,
+            workspace_mode="modern",
+            output=request.output,
+            steps=(),
+            variant=preparation.paths.variant_key,
+        )
+        return SimpleNamespace(
+            resolved=SimpleNamespace(preparation=preparation, request=request),
+            preflight=SimpleNamespace(workflow=workflow),
+            spacy_model=None,
+        )
 
 def make_client(
     tmp_path: Path,
@@ -781,6 +814,129 @@ def test_project_narration_routes_expose_user_facing_ids_and_names(
     assert response.json()["narrations"][0]["display_name"] == "Additional narration"
     assert detail.json()["primary"] is False
     assert missing.status_code == 404
+
+
+
+def _save_api_variant(
+    audiobook: FakeAudiobook, project: Path, source: Path
+) -> None:
+    audiobook.saved_setups[(project, "kokoro-en-voice-a")] = AudiobookRequest(
+        source=source,
+        project=project,
+        output=project.parent / "book_kokoro.m4b",
+        engine="kokoro",
+        target="target-a",
+        voice="voice-a",
+    )
+
+
+def test_narration_preflight_api_uses_variant_action_options(
+    tmp_path: Path,
+) -> None:
+    conversion = CapturingConversion()
+    client, audiobook, _ = make_client(tmp_path, conversion=conversion)
+    project = tmp_path / "book.ttsforge"
+    _save_api_variant(audiobook, project, tmp_path / "book.epub")
+
+    response = client.post(
+        "/api/v1/projects/narrations/kokoro-en-voice-a/preflight",
+        params={"project": str(project)},
+        headers=auth_headers(),
+        json={
+            "rebuild_from": "render",
+            "replace_output": True,
+            "retention_policy": "rendered",
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    request, _overrides, preparation = conversion.calls[0]
+    assert preparation.paths.variant_key == "kokoro-en-voice-a"
+    assert request.rebuild_from == "render"
+    assert request.replace_output is True
+    assert request.retention_policy == "rendered"
+    assert response.json()["configuration_variant"] == "kokoro-en-voice-a"
+
+
+def test_narration_job_api_forwards_variant_actions_and_rejects_shared_rebuild(
+    tmp_path: Path,
+) -> None:
+    jobs = FakeNarrationJobs()
+    client, audiobook, _ = make_client(tmp_path, job_manager=jobs)
+    project = tmp_path / "book.ttsforge"
+    _save_api_variant(audiobook, project, tmp_path / "book.epub")
+    url = "/api/v1/projects/narrations/kokoro-en-voice-a/jobs"
+    params = {"project": str(project)}
+
+    response = client.post(
+        url,
+        params=params,
+        headers=auth_headers(),
+        json={
+            "rebuild_from": "export",
+            "replace_output": True,
+            "retention_policy": "final",
+        },
+    )
+
+    assert response.status_code == 202, response.text
+    request, _overrides, narration_id = jobs.calls[0]
+    assert narration_id == "kokoro-en-voice-a"
+    assert request.new_variant is True
+    assert request.rebuild_from == "export"
+    assert request.replace_output is True
+    assert request.retention_policy == "final"
+
+    rejected = client.post(
+        url,
+        params=params,
+        headers=auth_headers(),
+        json={"rebuild_from": "compile"},
+    )
+    assert rejected.status_code == 400
+    assert len(jobs.calls) == 1
+
+def test_narration_api_reports_reconciled_workflow_progress(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, audiobook, _ = make_client(tmp_path)
+    project = tmp_path / "book.ttsforge"
+    _save_api_variant(audiobook, project, tmp_path / "book.epub")
+
+    def inspect_saved_setup(paths: ProjectPaths, _request: AudiobookRequest):
+        return WorkflowPlanView(
+            source=Path("/books/book.epub"),
+            workspace=paths.root,
+            workspace_mode="modern",
+            output=Path("/books/book.m4b"),
+            steps=(
+                WorkflowStepView(
+                    "export",
+                    "audioexport",
+                    "reuse",
+                    None,
+                    "Verified export",
+                    "complete",
+                ),
+            ),
+            variant=paths.variant_key,
+        )
+
+    monkeypatch.setattr(
+        audiobook, "inspect_saved_setup", inspect_saved_setup, raising=False
+    )
+    response = client.get(
+        "/api/v1/projects/narrations",
+        params={"project": str(project)},
+        headers=auth_headers(),
+    )
+
+    assert response.status_code == 200, response.text
+    narration = response.json()["narrations"][0]
+    assert narration["id"] == "kokoro-en-voice-a"
+    assert narration["state"] == "complete"
+    assert narration["export_available"] is True
+    assert narration["intermediate_audio"] == "unknown"
 
 
 def test_runtime_endpoint_exposes_only_normalized_package_and_tool_status(

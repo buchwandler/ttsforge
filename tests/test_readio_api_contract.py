@@ -1,4 +1,4 @@
-"""Contract checks for the Readio 0.6.15 public API used by TTSForge."""
+"""Contract checks for the Readio 0.6.16 public API used by TTSForge."""
 
 from __future__ import annotations
 
@@ -48,11 +48,19 @@ def test_required_public_api_symbols_are_available() -> None:
         "render_request_from_intent",
         "save_render_intent",
         "validate_profile",
+        "CleanupPlan",
+        "CleanupResult",
+        "FinalOutputReceipt",
+        "StorageInspection",
+        "execute_cleanup",
+        "inspect_final_output",
+        "inspect_storage",
+        "plan_cleanup",
     }
     missing = sorted(name for name in required if not hasattr(readio_api, name))
     assert not missing, (
         "The installed Readio does not provide TTSForge's required public API: "
-        f"{', '.join(missing)}. Install Readio >=0.6.15,<0.7."
+        f"{', '.join(missing)}. Install Readio >=0.6.16,<0.7."
     )
 
 
@@ -167,6 +175,15 @@ def test_normalized_catalog_dtos_and_workflow_results_are_public_contracts() -> 
     assert "executable" in dir(readio_api.WorkflowPlan)
     assert {"source", "workspace", "output", "steps", "warnings"} <= plan_fields
 
+
+
+def test_scoped_audio_retention_is_a_public_contract() -> None:
+    request_fields = {field.name for field in fields(readio_api.RenderRequest)}
+    assert "retention_policy" in request_fields
+
+    app = readio_api.Readio()
+    for name in ("inspect_audio_storage", "plan_audio_cleanup"):
+        assert callable(getattr(app, name))
 
 def test_readio_gateway_exposes_normalized_catalog_and_capability_methods() -> None:
     app = readio_api.Readio()

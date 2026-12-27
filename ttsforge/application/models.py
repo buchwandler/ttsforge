@@ -309,6 +309,12 @@ class NarrationId:
             )
 
 
+NarrationState = Literal[
+    "not_started", "partial", "running", "complete", "failed", "stale", "unknown"
+]
+IntermediateAudioState = Literal["retained", "pruned", "partial", "unknown"]
+
+
 @dataclass(frozen=True, slots=True)
 class NarrationView:
     id: str
@@ -319,7 +325,9 @@ class NarrationView:
     target: str | None = None
     voice: str | None = None
     error: str | None = None
-
+    state: NarrationState = "unknown"
+    export_available: bool | None = None
+    intermediate_audio: IntermediateAudioState = "unknown"
 
 @dataclass(frozen=True, slots=True)
 class SpacyModelView:
