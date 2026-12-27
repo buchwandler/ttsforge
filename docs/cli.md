@@ -36,12 +36,23 @@ ttsforge convert novel.epub
 | `--offline` / `--refresh`       | Control Readio discovery/resource behavior for this request.                                      |
 | `--rebuild-from STAGE`          | Ask Readio to rebuild from `convert`, `compile`, `render_plan`, `render`, `compose`, or `export`. |
 | `--replace-output`              | Explicitly authorize replacing an existing M4B output.                                            |
+| `--keep-audio POLICY`           | Choose `final`, `rendered`, or `all`; in interactive mode it sets the prompt default.             |
+| `--dry-run`                     | Resolve setup and retention policy without rendering, cleanup, or saving a new choice.            |
 | `--fresh`                       | Use a separate new TTSForge project directory. Does not replace output or force a rebuild.        |
 | `--new-variant`                 | Deprecated compatibility adapter. Prefer the `narration` commands.                                |
 | `-y, --yes`                     | Skip final confirmation only.                                                                     |
 | `--non-interactive`             | Disable prompts; new variants require explicit engine and target selectors.                       |
 | `--json`                        | Emit structured output without prompts or progress prose.                                         |
 | `--debug`                       | Show a traceback after an error.                                                                  |
+
+## `storage` and `clean`
+
+See [Audio retention and cleanup](audio-retention.md) for policy behavior and safety
+details. `ttsforge storage PROJECT` is read-only. `ttsforge clean PROJECT` uses the
+saved retention policy or keeps all audio if no preference exists. Cleanup supports
+`--dry-run`; actual deletion requires confirmation, which defaults to no. `--yes`
+explicitly authorizes the cleanup plan. Manual cleanup never changes the saved
+preference.
 
 ## Pronunciation sources
 

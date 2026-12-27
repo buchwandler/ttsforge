@@ -510,6 +510,12 @@ def _setup_prompt(text: str, **kwargs: object) -> str:
     return "1"
 
 
+def _retention_only_prompt(text: str, **kwargs: object) -> str:
+    if text == "Audio retention":
+        return str(kwargs["default"])
+    pytest.fail("unexpected setup prompt")
+
+
 def _language_prompt(text: str, **kwargs: object) -> str:
     return "de" if text == "Language" else _setup_prompt(text, **kwargs)
 
@@ -1004,7 +1010,7 @@ def test_retry_reuses_saved_settings_without_repeating_setup_questions(
     monkeypatch.setattr(
         cli_app.typer,
         "prompt",
-        lambda *args, **kwargs: pytest.fail("retry must reuse saved setup"),
+        _retention_only_prompt,
     )
 
     retry = _invoke(
@@ -1864,7 +1870,7 @@ def test_saved_none_suppresses_discovery_and_chapter_prompts(
     monkeypatch.setattr(
         cli_app.typer,
         "prompt",
-        lambda *args, **kwargs: pytest.fail("saved setup must not prompt"),
+        _retention_only_prompt,
     )
 
     result = _invoke(
@@ -2814,3 +2820,378 @@ def test_check_cli_preserves_json_report_and_failure_exit_code(
     payload = json.loads(result.output)
     assert payload["passed"] is False
     assert payload["findings"][0]["id"] == "metadata.year_invalid"
+
+
+@pytest.mark.parametrize(
+    ("existing_project", "expected_default"),
+    [(False, "1"), (True, "3")],
+)
+def test_interactive_retention_defaults_for_new_and_existing_projects(
+    monkeypatch, tmp_path: Path, existing_project: bool, expected_default: str
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    paths = ProjectPaths.for_source(source)
+    if existing_project:
+        _create_cli_base_setup(backend, source, tmp_path)
+
+    defaults: list[str] = []
+
+    def prompt(text: str, **kwargs: object) -> str:
+        if text == "Audio retention":
+            defaults.append(str(kwargs["default"]))
+            return str(kwargs["default"])
+        return _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        ["convert", str(source), "--project", str(paths.root)]
+        if existing_project
+        else _interactive_convert_args(source),
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert defaults == [expected_default]
+
+
+def test_interactive_retention_prompt_uses_saved_choice_on_each_run(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    paths = ProjectPaths.for_source(source)
+    cli_app.save_retention_preference(paths.root, "rendered")
+    defaults: list[str] = []
+
+    def prompt(text: str, **kwargs: object) -> str:
+        if text == "Audio retention":
+            defaults.append(str(kwargs["default"]))
+            return "1"
+        return _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    monkeypatch.setattr(cli_app.typer, "confirm", lambda *_args, **_kwargs: True)
+    mode = replace(_interactive_mode(), confirm=True)
+
+    for _ in range(2):
+        result = _invoke(
+            monkeypatch,
+            backend,
+            ["convert", str(source), "--project", str(paths.root)],
+            mode=mode,
+        )
+        assert result.exit_code == 0, result.output
+
+    assert defaults == ["2", "1"]
+    assert cli_app.load_retention_preference(paths.root) == "final"
+    assert backend.render_request is not None
+    assert backend.render_request[1].retention_policy == "final"
+    assert sum(call[0] == "render" for call in backend.calls) == 2
+
+
+def test_interactive_retention_prompt_precedes_cached_final_reuse(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    paths = ProjectPaths.for_source(source)
+    cli_app.save_retention_preference(paths.root, "rendered")
+    events: list[str] = []
+    original_render = backend.render
+
+    def prompt(text: str, **kwargs: object) -> str:
+        if text == "Audio retention":
+            events.append("prompt")
+            return str(kwargs["default"])
+        return _setup_prompt(text, **kwargs)
+
+    def render(request: object, *, on_progress=None) -> ConversionResultView:
+        events.append("render")
+        result = original_render(request, on_progress=on_progress)
+        return replace(result, executed_stages=(), reused_stages=("export",))
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    monkeypatch.setattr(backend, "render", render)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        ["convert", str(source), "--project", str(paths.root), "--yes"],
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert events == ["prompt", "render"]
+    assert "Existing audiobook verified and reused" in result.output
+    assert "Audio retention: Keep rendered speech" in result.output
+
+
+def test_noninteractive_policy_precedence_and_persistence(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    monkeypatch.setattr(
+        cli_app.typer,
+        "prompt",
+        lambda *_args, **_kwargs: pytest.fail(
+            "noninteractive conversion must not prompt"
+        ),
+    )
+    mode = InteractionMode(False, False, False, False)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [
+            *_interactive_convert_args(source),
+            "--non-interactive",
+            "--keep-audio",
+            "final",
+        ],
+        mode=mode,
+    )
+
+    assert result.exit_code == 0, result.output
+    paths = ProjectPaths.for_source(source)
+    assert cli_app.load_retention_preference(paths.root) == "final"
+    assert backend.render_request is not None
+    assert backend.render_request[1].retention_policy == "final"
+
+    second_source = tmp_path / "second.epub"
+    second_source.touch()
+    second_backend = _Backend()
+    fallback = _invoke(
+        monkeypatch,
+        second_backend,
+        [
+            *_interactive_convert_args(second_source),
+            "--non-interactive",
+        ],
+        mode=mode,
+    )
+
+    assert fallback.exit_code == 0, fallback.output
+    second_paths = ProjectPaths.for_source(second_source)
+    assert cli_app.load_retention_preference(second_paths.root) is None
+    assert second_backend.render_request is not None
+    assert second_backend.render_request[1].retention_policy == "all"
+
+
+def test_interactive_dry_run_does_not_render_or_save_retention(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+
+    def prompt(text: str, **kwargs: object) -> str:
+        if text == "Audio retention":
+            return "2"
+        return _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [*_interactive_convert_args(source), "--dry-run"],
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Audio retention: Keep rendered speech" in result.output
+    assert "no rendering, export, cleanup, or preference changes" in result.output
+    assert (
+        cli_app.load_retention_preference(ProjectPaths.for_source(source).root) is None
+    )
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
+def test_noninteractive_dry_run_uses_explicit_policy_without_saving(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    monkeypatch.setattr(
+        cli_app.typer,
+        "prompt",
+        lambda *_args, **_kwargs: pytest.fail("dry-run must not prompt"),
+    )
+    mode = InteractionMode(False, True, False, False)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [
+            *_interactive_convert_args(source),
+            "--non-interactive",
+            "--dry-run",
+            "--keep-audio",
+            "final",
+            "--json",
+        ],
+        mode=mode,
+    )
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["dry_run"] is True
+    assert payload["retention_policy"] == "final"
+    assert payload["cleanup_estimate_bytes"] is None
+    assert (
+        cli_app.load_retention_preference(ProjectPaths.for_source(source).root) is None
+    )
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
+def test_cancelled_interactive_conversion_does_not_save_retention(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    monkeypatch.setattr(cli_app.typer, "prompt", _setup_prompt)
+    monkeypatch.setattr(cli_app.typer, "confirm", lambda *_args, **_kwargs: False)
+
+    result = _invoke(
+        monkeypatch,
+        backend,
+        _interactive_convert_args(source),
+        mode=replace(_interactive_mode(), confirm=True),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert (
+        cli_app.load_retention_preference(ProjectPaths.for_source(source).root) is None
+    )
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
+def test_explicit_policy_prefills_interactive_prompt_even_with_yes(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    defaults: list[str] = []
+
+    def prompt(text: str, **kwargs: object) -> str:
+        if text == "Audio retention":
+            defaults.append(str(kwargs["default"]))
+            return "3"
+        return _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        [*_interactive_convert_args(source), "--keep-audio", "final", "--yes"],
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert defaults == ["1"]
+    assert (
+        cli_app.load_retention_preference(ProjectPaths.for_source(source).root) == "all"
+    )
+    assert backend.render_request is not None
+    assert backend.render_request[1].retention_policy == "all"
+
+
+def test_eof_during_retention_prompt_aborts_without_saving(
+    monkeypatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+
+    def prompt(text: str, **kwargs: object) -> str:
+        if text == "Audio retention":
+            raise EOFError
+        return _setup_prompt(text, **kwargs)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+    result = _invoke(
+        monkeypatch,
+        backend,
+        _interactive_convert_args(source),
+        mode=_interactive_mode(),
+    )
+
+    assert result.exit_code != 0
+    assert "Audio retention selection aborted." in result.output
+    assert (
+        cli_app.load_retention_preference(ProjectPaths.for_source(source).root) is None
+    )
+    assert not any(call[0] == "render" for call in backend.calls)
+
+
+def test_retention_prompt_retries_invalid_choice(monkeypatch, capsys) -> None:
+    answers = iter(("invalid", "2"))
+
+    def prompt(text: str, **kwargs: object) -> str:
+        assert text == "Audio retention"
+        del kwargs
+        return next(answers)
+
+    monkeypatch.setattr(cli_app.typer, "prompt", prompt)
+
+    assert cli_app._prompt_audio_retention("all") == "rendered"
+    assert "Choose 1, 2, or 3." in capsys.readouterr().out
+
+
+def test_completion_reports_retention_outcomes_and_reclaimed_bytes() -> None:
+    output = StringIO()
+    result = ConversionResultView(
+        output=Path("book.m4b"),
+        workspace=None,
+        workspace_mode="bundle",
+        executed_stages=("export",),
+        reused_stages=(),
+        retention={
+            "policy": "final",
+            "status": "partial",
+            "bytes_unlinked": 1024,
+            "events": [
+                {"status": "pruned"},
+                {"status": "pruned"},
+                {"status": "protected"},
+                {"status": "failed"},
+            ],
+        },
+    )
+
+    cli_app.render_completion(
+        result, Console(file=output, width=120), retention_policy="all"
+    )
+
+    summary = output.getvalue()
+    assert "Audio retention: Final audiobook only" in summary
+    assert "Intermediate audio: 2 files removed" in summary
+    assert "Storage reclaimed: ~1.00 KiB" in summary
+    assert "Protected artifacts: 1" in summary
+    assert "Cleanup failures: 1" in summary
+
+
+def test_completion_reports_reused_final_output_as_verified() -> None:
+    output = StringIO()
+    result = ConversionResultView(
+        output=Path("book.m4b"),
+        workspace=None,
+        workspace_mode="bundle",
+        executed_stages=(),
+        reused_stages=("export",),
+    )
+
+    cli_app.render_completion(result, Console(file=output, width=120))
+
+    summary = output.getvalue()
+    assert "Existing audiobook verified and reused" in summary
+    assert "Output verification: Passed" in summary

@@ -357,6 +357,7 @@ class AudiobookRequestModel(StrictModel):
     replace_output: bool = False
     fresh: bool = False
     new_variant: bool = False
+    retention_policy: Literal["final", "rendered", "all"] = "all"
 
 
 class AudiobookRequestViewModel(AudiobookRequestModel):
@@ -926,6 +927,7 @@ class ConversionResultResponseModel(StrictModel):
     warnings: list[str]
     variant: str | None
     execution: ExecutionSummaryResponseModel | None
+    retention: dict[str, JsonValue] | None = None
 
 
 class DocumentRenderResultResponseModel(StrictModel):
@@ -937,6 +939,7 @@ class DocumentRenderResultResponseModel(StrictModel):
     warnings: list[str]
     variant: str
     report: dict[str, JsonValue] | None = None
+    retention: dict[str, JsonValue] | None = None
 
 
 JobKindLiteral = Literal["audiobook", "document"]

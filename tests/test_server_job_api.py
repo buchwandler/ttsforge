@@ -244,6 +244,7 @@ def test_job_status_serializes_successful_conversion_result(tmp_path: Path) -> N
         "warnings": ["used cached cover"],
         "variant": "kokoro-target-voice",
         "execution": None,
+        "retention": None,
     }
     assert status["kind"] == "audiobook"
     assert status["error"] is None

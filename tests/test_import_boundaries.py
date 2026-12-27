@@ -202,6 +202,7 @@ def test_cli_registers_only_the_supported_audiobook_commands() -> None:
     help_text = _semantic_output(result.stdout)
     for command in (
         "convert",
+        "library",
         "preview",
         "list",
         "info",

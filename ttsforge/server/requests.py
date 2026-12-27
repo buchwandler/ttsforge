@@ -111,6 +111,7 @@ def application_request(
         rebuild_from=model.rebuild_from,
         replace_output=model.replace_output,
         fresh=model.fresh,
+        retention_policy=model.retention_policy,
         new_variant=model.new_variant,
     )
 

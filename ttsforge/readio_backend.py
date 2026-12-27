@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -23,6 +24,7 @@ from .application.models import (
     PreviewAudio,
     ProjectPaths,
     PronunciationSelection,
+    RetentionPolicy,
     SpacyModelView,
     StageExecutionView,
     WorkflowArtifactView,
@@ -801,7 +803,7 @@ class ReadioBackend:
     ) -> object:
         try:
             intent = self.load_intent(paths.intent)
-            return readio_api.render_request_from_intent(
+            render_request = readio_api.render_request_from_intent(
                 intent,
                 source=request.source,
                 bundle=paths.bundle,
@@ -809,11 +811,64 @@ class ReadioBackend:
                 rebuild_from=request.rebuild_from,
                 replace_output=request.replace_output,
             )
+            if "retention_policy" not in render_request.__dataclass_fields__:
+                if request.retention_policy != "all":
+                    raise InputValidationError(
+                        "The installed Readio version does not support audio retention "
+                        "policies other than 'all'."
+                    )
+                return render_request
+            if render_request.retention_policy == request.retention_policy:
+                return render_request
+            return replace(render_request, retention_policy=request.retention_policy)
         except readio_api.ReadioError as error:
             raise _workflow_failure(
                 error,
                 category="configuration / setup invalid",
             ) from error
+
+    def inspect_audio_storage(
+        self, paths: ProjectPaths, request: AudiobookRequest
+    ) -> dict[str, object]:
+        render_request = self._retention_render_request(paths, request)
+        receipt, storage = self._app.inspect_audio_storage(render_request)
+        return {
+            "workspace": str(render_request.bundle),
+            "variant": render_request.variant,
+            "chapters": render_request.chapters,
+            "speech": render_request.voice_render.speech,
+            "final_output": receipt.to_dict(),
+            "storage": storage.to_dict(),
+        }
+
+    def plan_audio_cleanup(
+        self,
+        paths: ProjectPaths,
+        request: AudiobookRequest,
+        policy: RetentionPolicy,
+    ) -> readio_api.CleanupPlan:
+        render_request = self._retention_render_request(paths, request)
+        return self._app.plan_audio_cleanup(render_request, policy)
+
+    @staticmethod
+    def execute_audio_cleanup(plan: readio_api.CleanupPlan) -> readio_api.CleanupResult:
+        return readio_api.execute_cleanup(plan)
+
+    def _retention_render_request(
+        self, paths: ProjectPaths, request: AudiobookRequest
+    ) -> readio_api.RenderRequest:
+        render_request = cast(
+            readio_api.RenderRequest, self.request_from_intent(paths, request)
+        )
+        if render_request.bundle is None:
+            raise InputValidationError(
+                "The saved setup does not identify a persistent workspace."
+            )
+        if render_request.variant is None:
+            raise InputValidationError(
+                "The saved setup does not identify a render variant."
+            )
+        return render_request
 
     def inspect(self, request: object) -> WorkflowPlanView:
         try:
@@ -890,28 +945,75 @@ class ReadioBackend:
         *,
         on_progress: Callable[[ApplicationEvent], None] | None = None,
     ) -> ConversionResultView:
+        selected = cast(readio_api.RenderRequest, request)
+        retention_policy = cast(
+            RetentionPolicy, getattr(selected, "retention_policy", "all")
+        )
+        cleanup_started = False
+
         def forward(event: readio_api.WorkflowEvent) -> None:
-            if on_progress is not None:
-                on_progress(_application_event(event))
+            nonlocal cleanup_started
+            if on_progress is None:
+                return
+            on_progress(_application_event(event))
+            if (
+                retention_policy != "all"
+                and not cleanup_started
+                and _value(event.stage) == "export"
+                and event.kind in {"stage.completed", "stage.reused"}
+            ):
+                cleanup_started = True
+                on_progress(
+                    ApplicationEvent(
+                        stage="cleanup",
+                        kind="stage.started",
+                        message="Applying retention after verified export",
+                    )
+                )
 
         try:
             result = self._app.render(
-                cast(readio_api.RenderRequest, request),
+                selected,
                 on_progress=forward if on_progress is not None else None,
                 include_report=True,
             )
         except readio_api.ReadioError as error:
+            if cleanup_started and on_progress is not None:
+                on_progress(
+                    ApplicationEvent(
+                        stage="cleanup",
+                        kind="stage.failed",
+                        message="Retention cleanup could not be completed",
+                    )
+                )
             failure = _workflow_failure(
                 error,
                 category="runtime/backend unavailable",
             )
-            profile = cast(readio_api.RenderRequest, request).profile
+            profile = selected.profile
             failure.details["saved_setup"] = {
                 "project": str(profile.parent),
                 "intent": str(profile.parent / "render.readio.toml"),
                 "profile": str(profile),
             }
             raise failure from error
+
+        if cleanup_started and on_progress is not None:
+            retention = getattr(result, "retention", None) or {}
+            status = retention.get("status")
+            message = (
+                "Intermediate audio cleanup completed with warnings"
+                if status == "partial"
+                else "Intermediate audio cleanup completed"
+            )
+            on_progress(
+                ApplicationEvent(
+                    stage="cleanup",
+                    kind="stage.completed",
+                    message=message,
+                    details=dict(retention),
+                )
+            )
 
         report = result.report
         execution = (
@@ -947,6 +1049,7 @@ class ReadioBackend:
             warnings=tuple(result.warnings),
             variant=result.variant,
             execution=execution,
+            retention=getattr(result, "retention", None),
         )
 
 

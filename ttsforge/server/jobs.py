@@ -1014,6 +1014,9 @@ def _conversion_result(value: object) -> ConversionResultView:
         )
     if workspace is not None and not isinstance(workspace, str):
         raise _WorkerProtocolError("Worker result workspace must be a path or null.")
+    retention = value.get("retention")
+    if retention is not None and not isinstance(retention, dict):
+        raise _WorkerProtocolError("Worker retention result must be an object or null.")
     return ConversionResultView(
         output=Path(output),
         workspace=Path(workspace) if workspace is not None else None,
@@ -1023,6 +1026,7 @@ def _conversion_result(value: object) -> ConversionResultView:
         warnings=_string_tuple(value.get("warnings", [])),
         variant=_optional_string(value.get("variant")),
         execution=_execution_summary(value.get("execution")),
+        retention=retention,
     )
 
 

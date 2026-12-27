@@ -406,6 +406,7 @@ class AudiobookApplicationService:
             rebuild_from=request.rebuild_from,
             replace_output=request.replace_output,
             fresh=request.fresh,
+            retention_policy=request.retention_policy,
         )
 
     @staticmethod

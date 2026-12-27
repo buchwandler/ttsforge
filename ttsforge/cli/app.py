@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal, TypeVar, cast
 import typer
 from rich.console import Console
 from rich.table import Table
+from typer.main import get_command
 
 from ..application.catalog_service import CatalogApplicationService
 from ..application.chapters import ChapterApplicationService
@@ -37,6 +38,7 @@ from ..application.models import (
     ProjectPaths,
     ProjectVariantView,
     PronunciationSelection,
+    RetentionPolicy,
     SetupPreparation,
     SpacyModelView,
     WorkflowPlanView,
@@ -44,6 +46,10 @@ from ..application.models import (
 from ..application.narrations import NarrationApplicationService
 from ..application.preview import PreviewApplicationService, PreviewRequest
 from ..application.qc import QcApplicationService
+from ..application.retention import (
+    load_retention_preference,
+    save_retention_preference,
+)
 from ..application.service import AudiobookApplicationService
 from ..application.speech_profiles import discover_speech_replacement_profiles
 from ..runtime import runtime_doctor, runtime_status, verify_runtime
@@ -59,10 +65,14 @@ from .chapters import choose_chapters
 from .interaction import resolve_interaction_mode
 from .presenters import (
     render_catalog,
+    render_cleanup_plan,
+    render_cleanup_result,
     render_completion,
+    render_dry_run_summary,
     render_preflight,
     render_source_info,
     render_source_list,
+    render_storage_summary,
     render_workflow,
 )
 from .progress import LineReadioProgress, LiveReadioProgress, NullReadioProgress
@@ -117,6 +127,30 @@ runtime_app = typer.Typer(add_completion=False, no_args_is_help=True)
 app.add_typer(runtime_app, name="runtime")
 pronunciation_app = typer.Typer(add_completion=False, no_args_is_help=True)
 app.add_typer(pronunciation_app, name="pronunciation")
+
+
+@app.command(
+    "library",
+    context_settings={
+        "allow_extra_args": True,
+        "ignore_unknown_options": True,
+        "help_option_names": [],
+    },
+)
+def library_command(ctx: typer.Context) -> None:
+    """Run the optional TTSForge Library addon."""
+    from ..addons import AddonError, load_addon
+
+    try:
+        registration = load_addon("library")
+    except AddonError as exc:
+        typer.echo(f"Unable to start TTSForge Library: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+    addon_command = get_command(registration.app)
+    addon_command.main(
+        args=list(ctx.args), prog_name="ttsforge library", standalone_mode=True
+    )
 
 
 @app.callback()
@@ -964,6 +998,41 @@ def _prompt_speech_profile(
     return Path(selection).expanduser() if selection else None
 
 
+def _retention_label(policy: RetentionPolicy) -> str:
+    return {
+        "final": "Final audiobook only",
+        "rendered": "Keep rendered speech",
+        "all": "Keep all audio",
+    }[policy]
+
+
+def _prompt_audio_retention(default: RetentionPolicy) -> RetentionPolicy:
+    _output.print("Audio retention after successful export")
+    _output.print("  1. Final audiobook only, remove generated intermediate audio")
+    _output.print("  2. Keep rendered speech, remove composed intermediate audio")
+    _output.print("  3. Keep all audio")
+    _output.print(
+        "Changing this later will not restore removed audio; "
+        "future edits may require synthesis again."
+    )
+    choices: dict[str, RetentionPolicy] = {
+        "1": "final",
+        "2": "rendered",
+        "3": "all",
+    }
+    default_choice = {policy: choice for choice, policy in choices.items()}[default]
+    while True:
+        try:
+            choice = typer.prompt("Audio retention", default=default_choice).strip()
+        except EOFError as error:
+            _output.print("Audio retention selection aborted.")
+            raise typer.Abort() from error
+        selected = choices.get(choice)
+        if selected is not None:
+            return selected
+        _output.print("Choose 1, 2, or 3.")
+
+
 def _confirm_language(language: str | None, preparation: SetupPreparation) -> str:
     if preparation.origins.should_confirm_derived("language"):
         if language is None:
@@ -1259,6 +1328,20 @@ def convert(
     ] = None,
     bitrate: Annotated[str | None, typer.Option("--bitrate")] = None,
     target_lufs: Annotated[float | None, typer.Option("--target-lufs")] = None,
+    keep_audio: Annotated[
+        RetentionPolicy | None,
+        typer.Option(
+            "--keep-audio",
+            help="Audio retained after verified export: final, rendered, or all.",
+        ),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            "--dry-run",
+            help="Resolve setup and retention policy without rendering or cleanup.",
+        ),
+    ] = False,
     title: Annotated[str | None, typer.Option("--title")] = None,
     author: Annotated[str | None, typer.Option("--author")] = None,
     cover: Annotated[
@@ -1362,6 +1445,7 @@ def convert(
         replace_output=replace_output,
         fresh=fresh,
         new_variant=new_variant,
+        retention_policy=keep_audio or "all",
     )
     overrides = _overrides(
         chapters=chapters,
@@ -1385,7 +1469,7 @@ def convert(
 
     def action() -> tuple[
         SetupPreparation,
-        PreflightView,
+        PreflightView | None,
         ConversionResultView | None,
         SpacyModelView | None,
         float | None,
@@ -1407,10 +1491,41 @@ def convert(
             raise InputValidationError(
                 "Convert requires a book source such as an EPUB."
             )
+        saved_retention = load_retention_preference(preparation.paths.root)
+        if interaction.interactive:
+            default_retention = (
+                keep_audio
+                or saved_retention
+                or ("all" if preparation.paths.root.exists() else "final")
+            )
+            retention_policy = _prompt_audio_retention(default_retention)
+        else:
+            retention_policy = keep_audio or saved_retention or "all"
+        preparation = replace(
+            preparation,
+            request=replace(preparation.request, retention_policy=retention_policy),
+        )
+        if dry_run:
+            if interaction.json:
+                _json_dump(
+                    {
+                        "dry_run": True,
+                        "project": str(preparation.paths.root),
+                        "retention_policy": retention_policy,
+                        "cleanup_estimate_bytes": None,
+                        "cleanup_estimate_reason": (
+                            "No verified output or storage inventory was checked."
+                        ),
+                    }
+                )
+            else:
+                render_dry_run_summary(retention_policy, _output)
+            return preparation, None, None, None, None
         if interaction.interactive:
             selected = _complete_interactive_setup(backend, preparation)
         else:
             selected = preparation.request
+        selected = replace(selected, retention_policy=retention_policy)
 
         spacy_was_missing = False
 
@@ -1453,6 +1568,10 @@ def convert(
         ):
             _output.print("Cancelled. The saved setup is ready to retry.")
             return preparation, preflight, None, spacy_model, None
+        if (interaction.interactive and (interaction.confirm or yes)) or (
+            not interaction.interactive and keep_audio is not None
+        ):
+            save_retention_preference(preparation.paths.root, retention_policy)
         progress = (
             NullReadioProgress()
             if interaction.json
@@ -1505,6 +1624,7 @@ def convert(
             _output,
             elapsed_seconds=elapsed_seconds,
             configuration_variant=preparation.paths.variant_key,
+            retention_policy=preflight.setup.request.retention_policy,
         )
 
 
@@ -1714,6 +1834,150 @@ def check_audiobook(
         raise typer.Exit(code=2)
     if not report.passed:
         raise typer.Exit(code=1)
+
+
+def _project_paths_for_narration(project: Path, narration: str | None) -> ProjectPaths:
+    root = project.expanduser()
+    return (
+        ProjectPaths.for_root(root)
+        if narration is None
+        else ProjectPaths.for_variant(root, narration)
+    )
+
+
+@app.command("storage")
+def storage(
+    project: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    narration: Annotated[str | None, typer.Option("--narration")] = None,
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+    debug: Annotated[bool, typer.Option("--debug")] = False,
+) -> None:
+    """Inspect generated intermediate audio without changing project files."""
+    paths = _project_paths_for_narration(project, narration)
+
+    def inspect() -> Mapping[str, object]:
+        backend, service = _service()
+        request = service.load_saved_setup(paths)
+        if request is None:
+            raise OperationConflictError(
+                f"No saved TTSForge setup exists in {paths.root}."
+            )
+        return backend.inspect_audio_storage(paths, request)
+
+    payload = _run(inspect, debug=debug, failure_code=2)
+    if json_mode:
+        _json_dump(payload)
+    else:
+        render_storage_summary(payload, _output)
+
+
+@app.command("clean")
+def clean(
+    project: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    narration: Annotated[str | None, typer.Option("--narration")] = None,
+    keep_audio: Annotated[
+        RetentionPolicy | None,
+        typer.Option("--keep-audio", help="Retention scope: final, rendered, or all."),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Preview cleanup without removing audio."),
+    ] = False,
+    yes: Annotated[bool, typer.Option("-y", "--yes")] = False,
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+    debug: Annotated[bool, typer.Option("--debug")] = False,
+) -> None:
+    """Remove eligible generated intermediate audio after verifying the final output."""
+    paths = _project_paths_for_narration(project, narration)
+
+    def prepare() -> tuple[Any, RetentionPolicy, Mapping[str, object], Any | None]:
+        backend, service = _service()
+        request = service.load_saved_setup(paths)
+        if request is None:
+            raise OperationConflictError(
+                f"No saved TTSForge setup exists in {paths.root}."
+            )
+        policy = keep_audio or load_retention_preference(paths.root) or "all"
+        if policy == "all":
+            storage_payload = backend.inspect_audio_storage(paths, request)
+            return backend, policy, storage_payload, None
+        plan = backend.plan_audio_cleanup(paths, request, policy)
+        return backend, policy, {}, plan
+
+    backend, policy, storage_payload, plan = _run(prepare, debug=debug, failure_code=2)
+    if policy == "all":
+        payload = {
+            "dry_run": dry_run,
+            "policy": policy,
+            "cleaned": False,
+            "reason": "The selected policy retains all intermediate audio.",
+            "inspection": storage_payload,
+        }
+        if json_mode:
+            _json_dump(payload)
+        else:
+            render_storage_summary(storage_payload, _output)
+            _output.print(
+                "Audio retention is Keep all audio. No cleanup was performed."
+            )
+        return
+    if plan is None:
+        raise RuntimeError("The cleanup plan was not created.")
+
+    plan_payload = plan.to_dict()
+    candidate_groups = cast(Any, plan_payload["candidate_artifact_ids"])
+    candidate_count = len(candidate_groups["audiocompose"]) + sum(
+        len(artifact_ids) for artifact_ids in candidate_groups["voicerender"].values()
+    )
+    if not json_mode:
+        render_cleanup_plan(plan_payload, _output)
+    if dry_run:
+        if json_mode:
+            _json_dump({"dry_run": True, "plan": plan_payload, "result": None})
+        else:
+            _output.print("Dry run: no files were removed.")
+        return
+
+    confirmed = yes
+    if not confirmed and candidate_count > 0:
+        interaction = resolve_interaction_mode(
+            json_mode=json_mode,
+            assume_yes=False,
+            force_non_interactive=False,
+        )
+        if interaction.interactive:
+            confirmed = typer.confirm(
+                f"Remove {candidate_count} eligible intermediate audio artifacts?",
+                default=False,
+            )
+    if not confirmed and candidate_count > 0:
+        payload = {
+            "dry_run": False,
+            "confirmed": False,
+            "plan": plan_payload,
+            "result": None,
+        }
+        if json_mode:
+            _json_dump(payload)
+        else:
+            _output.print(
+                "Cleanup was not confirmed. No files were removed. "
+                "Use --yes to authorize it."
+            )
+        return
+
+    result = backend.execute_audio_cleanup(plan).to_dict()
+    if json_mode:
+        _json_dump(
+            {
+                "dry_run": False,
+                "confirmed": confirmed,
+                "plan": plan_payload,
+                "result": result,
+            }
+        )
+    else:
+        render_cleanup_result(result, _output)
 
 
 @app.command("list")

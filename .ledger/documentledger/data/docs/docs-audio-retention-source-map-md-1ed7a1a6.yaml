@@ -1,0 +1,458 @@
+schema: documentledger.doc_record.v5
+doc_path: docs/audio-retention-source-map.md
+linked_sources:
+  - ttsforge/application/conversion.py
+  - ttsforge/application/service.py
+  - ttsforge/cli/app.py
+  - ttsforge/cli/interaction.py
+sections:
+  - section_id: md:section:docs/audio-retention-source-map.md::audio-retention-source-map
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+    heading_slug: audio-retention-source-map
+    line_span:
+      - 1
+      - 4
+    section_hash: 31a27aa97ac8be1091980b5335933f25aabf189480db466c2080be432ad222a0
+    body_hash: 9e4f0846fb0a37c4ff7d1e8f3823a2c1348a6ff14514de0604553160202245fc
+    body_length: 259
+    summary: Audio retention source map
+    text: "# Audio retention source map
+
+
+      Initial audit snapshot for task-0066 across the five local `main` checkouts. The
+      original owner and dependency findings below are historical. The implementation
+      status and tested safety matrix at the end are current; this document does not
+      authorize deletion."
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::checkouts-and-dependency-state
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Checkouts and dependency state
+    heading_slug: checkouts-and-dependency-state
+    line_span:
+      - 5
+      - 16
+    section_hash: 22323a6482202ee801f6753d1649b07e89ac5c71729b52959679fac56c012a81
+    body_hash: 00956f498b37dc7164b9caeece310b400dc24e036f46f6678167a7a90cd8d77e
+    body_length: 1331
+    summary: Checkouts and dependency state
+    text: "## Checkouts and dependency state
+
+
+      | Repository | HEAD | Checked-out version evidence | TTSForge declared lower bound
+      | Existing work |
+
+      | --- | --- | --- | --- | --- |
+
+      | `../voicerender` | `1e44c09` (`v0.2.18`) | generated `_version.py`: `0.2.18` |
+      `>=0.2.17,<0.3` | clean at audit |
+
+      | `../audiocompose` | `a81995e` (`v0.3.14`) | generated `_version.py`: `0.3.14` |
+      transitive through Readio `>=0.3.14,<0.4` | clean at audit |
+
+      | `../audioexport` | `f4cc0b0` (`v0.1.9`) | generated `_version.py`: `0.1.9` |
+      transitive through Readio `>=0.1.9,<0.2` | clean at audit |
+
+      | `../readio` | `aea92f5` (`v0.6.15-dirty`) | checkout is dirty; inspect its
+      tracked edits before any changes | `>=0.6.15,<0.7` | pre-existing modified
+      workflow, integration, API, tests and untracked `uv.lock`; preserve all |
+
+      | TTSForge (`.`) | `fc80119` (`v0.5.4-5-gfc80119`) | generated `_version.py` says
+      `0.5.5.dev3+g97d8c0d3e.d19800101`; investigate version-generation mismatch before
+      release metadata edits | n/a | supplied brief and its Zone.Identifier are
+      untracked user files; preserve |
+
+
+      The TTSForge `.venv` currently imports VoiceRender `0.2.17`, AudioCompose
+      `0.3.14`, AudioExport `0.1.8` and Readio `0.6.15`, not all current sibling
+      checkout versions. Package tests and integration must make their intended import
+      source explicit; do not assume installed builds contain sibling changes."
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::artifact-ownership-and-cache-contracts
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Artifact ownership and cache contracts
+    heading_slug: artifact-ownership-and-cache-contracts
+    line_span:
+      - 17
+      - 18
+    section_hash: 28004539196bd4fdaa9e1c15cf69784536d1f3b8dbbc4ed503e4c6b3e6558493
+    body_hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    body_length: 0
+    summary: Artifact ownership and cache contracts
+    text: "## Artifact ownership and cache contracts"
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::voicerender
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Artifact ownership and cache contracts
+      - VoiceRender
+    heading_slug: voicerender
+    line_span:
+      - 19
+      - 25
+    section_hash: a9ea79345afc36ecd4e357d1fc83567fec3e56a398c0c90ff240583cf7589b8d
+    body_hash: a1c9bb02d897b4f6452977bc5ec9c3a2c0a5ba74458d3fbf5ab9a34df8605574
+    body_length: 1262
+    summary: VoiceRender
+    text: "### VoiceRender
+
+
+      - Owner implementation: `voicerender/renderplan_render.py`; bundle discovery and
+      validation are integrated through `bundle_render_inspect.py` and related bundle
+      modules.
+
+      - A render output root contains variant/unit directories. A unit's
+      `render-manifest.toml` registers utterance WAV paths and SHA-256 identities;
+      render diagnostics and preflight are separate lightweight artifacts.
+      `_load_existing_artifacts` only reuses registered WAVs that pass `verified_wav`,
+      so historical manifest completion does not establish physical availability.
+
+      - The synthesis cache defaults outside the output tree (sibling
+      `.voicerender-cache`) and is keyed by render identity. It is not project-owned
+      output and must never be retention-pruned. This cache can make a later output
+      regeneration cheaper, but it does not make an absent registered output reusable as
+      a downstream file.
+
+      - `renderplan_render` executes under `exclusive_render_lock(out)` for each unit
+      output root. That lock does not by itself serialize project-wide cleanup across
+      multiple unit roots or compose/export readers. Inventory and prune must use the
+      same per-owner lock contract or a documented wider guard, revalidate manifest
+      revision and safe path immediately before unlink, and retain manifest/provenance."
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::audiocompose
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Artifact ownership and cache contracts
+      - AudioCompose
+    heading_slug: audiocompose
+    line_span:
+      - 26
+      - 32
+    section_hash: 7d5a8800cdd18ba75734dba3677207836adfd35c498e76ad59b1208742c3f017
+    body_hash: 338c5a215cb769f56bfc82cb3a364d1d91eac4b1b1880d8c6a7f31ed96efee34
+    body_length: 1048
+    summary: AudioCompose
+    text: "### AudioCompose
+
+
+      - Actual composition owner: `audiocompose/book.py` for book chapter WAVs and
+      reports; `document.py` covers document composition. Bundle selection/inspection is
+      in `variants.py`.
+
+      - Book output files are `<output-root>/<variant>/<chapter-id>.wav`;
+      `compose-report.toml` records per-unit state and upstream render identities, while
+      per-unit job/audiojob metadata and timing data are separate. Report and manifest
+      ownership is meaningful; a WAV extension alone is not.
+
+      - Current inspection checks report identity and that completed output paths
+      resolve to regular files, and checks current VoiceRender identity. The observed
+      inspection path does not provide an independent pruned/available state contract.
+      Report writing is atomic, but the package-wide source search found no
+      inter-process book-composition lock. An owner lock and compatibility with
+      concurrent composers/readers are unresolved prerequisites for deletion.
+
+      - Final WAV exports live in AudioExport output paths, not in this
+      composed-intermediate ownership set, even when both use PCM WAV."
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::audioexport
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Artifact ownership and cache contracts
+      - AudioExport
+    heading_slug: audioexport
+    line_span:
+      - 33
+      - 39
+    section_hash: 1a6ee1b5f870b53a4e0d40fd26a1b0258d24fad853dc92fd7ae5437d53c15563
+    body_hash: 09245d6057a88441a3d5dcb37d351512a3f8259dea2c1979505691b0d12befba
+    body_length: 1216
+    summary: AudioExport
+    text: "### AudioExport
+
+
+      - Book receipt/cache identity: `audioexport/audiobook.py`; read-only bundle
+      inspection: `audioexport/bundle_inspection.py`; atomic export and output lock:
+      `pipeline.py`.
+
+      - Current book cache manifests bind request ID, output checksum, source
+      names/checksums, metadata/options, cover/resources, producer version and recorded
+      FFmpeg/FFprobe versions. `_cached_result` verifies output is a regular file, its
+      checksum matches, and request identity matches without invoking encoders.
+
+      - `inspect_bundle_export` deliberately avoids invoking FFmpeg/FFprobe, but book
+      inspection first calls `book.resolve_book_export`, which currently resolves and
+      validates composed chapter WAV inputs and uses their bytes in request identity.
+      Thus the current API is not independent of pruned upstream WAVs. A missing WAV
+      prevents proving the receipt even when the final output and sidecar are intact.
+      The implementation must preserve existing identity checks while adding trustworthy
+      recorded semantic upstream identity, and must fail closed for legacy receipts that
+      do not contain enough evidence.
+
+      - Output operations already have a per-output lock in `audioexport/pipeline.py`.
+      Do not reuse or weaken it as a render/compose cleanup lock."
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::orchestration-and-cli
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Orchestration and CLI
+    heading_slug: orchestration-and-cli
+    line_span:
+      - 40
+      - 41
+    section_hash: 739f630e4fa8ac3797e2b121f2a2ae7fc294fa89a99841c8a477473d50e4f81e
+    body_hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    body_length: 0
+    summary: Orchestration and CLI
+    text: "## Orchestration and CLI"
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::readio
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Orchestration and CLI
+      - Readio
+    heading_slug: readio
+    line_span:
+      - 42
+      - 48
+    section_hash: ecce0d9d06e442b56fce34e67613a7d89ac50c0cfba442f72473956c5d5f1299
+    body_hash: 939ea8bd5ffd8fe107e5dd04130db2f21ee8ffff48e8dabb020b83c933662652
+    body_length: 1167
+    summary: Readio
+    text: "### Readio
+
+
+      - Main workflow planning and execution: `readio/render_workflow.py`; stage model
+      and artifact references: `readio/workflow.py`; public service and API:
+      `readio/api/service.py` and `readio/api`.
+
+      - The stage DAG is convert, compile, render-plan, render, compose, export. Readio
+      inspects stages to decide execute/reuse/replace and exports through AudioExport's
+      public `inspect_bundle_export` and `export_bundle` adapters.
+
+      - Current preflight composes specialist inspection. Since AudioExport's book
+      inspection depends on composed WAVs, there is no final-first cached reuse after
+      those inputs disappear. Readio has no observed retention policy, storage API or
+      workflow-wide lock. A public typed policy and cleanup coordinator must revalidate
+      receipt and owner revisions, protect active readers, preserve normal stage
+      invalidation, and keep retention outside semantic request identity.
+
+      - The TTSForge checkout of Readio is already dirty in files that overlap the
+      likely implementation surface (`readio/api/__init__.py`, `api/service.py`,
+      `integrations/voicerender.py` and related tests). Review and preserve those user
+      changes before edits; do not reset or overwrite them."
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::ttsforge
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Orchestration and CLI
+      - TTSForge
+    heading_slug: ttsforge
+    line_span:
+      - 49
+      - 56
+    section_hash: 67eb2f87369cece115a111a8858b13a4e14079fb75caa5450fb5f53345f05924
+    body_hash: b74c555a3e0dda6d2957a6e6724b18d929887dcf24ea82ae81e05f40a3a2823e
+    body_length: 1738
+    summary: TTSForge
+    text: "### TTSForge
+
+
+      - Interactive convert entry point: `ttsforge/cli/app.py:convert`; terminal policy:
+      `ttsforge/cli/interaction.py`; conversion preparation:
+      `ttsforge/application/conversion.py`; project setup persistence:
+      `ttsforge/application/service.py` and backend interface.
+
+      - `--non-interactive` disables prompts. `--json` also disables interactive
+      behavior through `resolve_interaction_mode`. `--yes` skips only the final `Create
+      this audiobook?` confirmation; it is not the non-interactive switch. There is no
+      convert `--dry-run` option in the current documented CLI.
+
+      - CLI does read-only `prepare_setup`, completes interactive selections, then
+      `ConversionCoordinator.prepare` saves the setup, prepares any configured spaCy
+      model, and runs preflight; the final confirmation occurs after that. To meet the
+      brief, retention must be prompted on every interactive invocation, including cache
+      hits, before expensive provisioning, and its preference must not be persisted on
+      cancellation. Existing setup-saving timing is a separate current behavior and must
+      not accidentally cause retention preference changes to leak through it.
+
+      - Primary project intent/profile are `render.readio.toml` and
+      `narrator.renderprofile.toml`; additional narrations store intent/profile under
+      `variants/<id>` while sharing the book bundle. Project-level policy ownership and
+      a compatible atomic settings location must be chosen without polluting
+      speech/render identities. A manual command must follow these variant/workspace
+      ownership rules.
+
+      - Human run completion and JSON output are both centralized in `convert`; progress
+      is adapted around Readio workflow events. Manual storage/clean commands should
+      call the public Readio API, not implement filesystem deletion in the CLI."
+    links:
+      - source_id: py:method:ttsforge/application/conversion.py::ConversionCoordinator.prepare
+        source_path: ttsforge/application/conversion.py
+        coverage: json-contract
+        impact: schema
+        reason: Evidence appears in schema or data-contract documentation.
+        tracked_hashes:
+          public_contract_hash: 1f212f598efc5435d3d63833809ebadc569097462b9a50cf022c2879db53eb72
+      - source_id: py:module:ttsforge/application/conversion.py
+        source_path: ttsforge/application/conversion.py
+        coverage: json-contract
+        impact: schema
+        reason: Evidence appears in schema or data-contract documentation.
+        tracked_hashes:
+          public_contract_hash: deaf8f16212619b37c0cf4bfce7a913f9560517aae314c23b3c03826dd9b6fc8
+      - source_id: py:module:ttsforge/application/service.py
+        source_path: ttsforge/application/service.py
+        coverage: json-contract
+        impact: schema
+        reason: Evidence appears in schema or data-contract documentation.
+        tracked_hashes:
+          public_contract_hash: e8e6f5cd7cf2ea116db60de501e06bb7c737d46eab7a34f4d380ce8f2811988d
+      - source_id: py:module:ttsforge/cli/app.py
+        source_path: ttsforge/cli/app.py
+        coverage: json-contract
+        impact: schema
+        reason: Evidence appears in schema or data-contract documentation.
+        tracked_hashes:
+          public_contract_hash: a9caa7be9740640c41bc63f0a88d51639e328a197b40179706d086a4a22f9582
+      - source_id: py:module:ttsforge/cli/interaction.py
+        source_path: ttsforge/cli/interaction.py
+        coverage: json-contract
+        impact: schema
+        reason: Evidence appears in schema or data-contract documentation.
+        tracked_hashes:
+          public_contract_hash: 1226f19012cfe66df702005497553b60e530b3aa983c63bf5ae4efe136db8c91
+  - section_id: md:section:docs/audio-retention-source-map.md::initial-audit-gaps-and-fail-closed-decisions-historical-snapshot
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Initial audit gaps and fail-closed decisions (historical snapshot)
+    heading_slug: initial-audit-gaps-and-fail-closed-decisions-historical-snapshot
+    line_span:
+      - 57
+      - 67
+    section_hash: 4d09156c2ba3660571d11053afccb101af0b08642083b607cdc234f2c0180a00
+    body_hash: 447866b9a89b60487716548188c0de31729ba83ca636e7faa605b7750e30f1c0
+    body_length: 1109
+    summary: Initial audit gaps and fail-closed decisions (historical snapshot)
+    text: "## Initial audit gaps and fail-closed decisions (historical snapshot)
+
+
+      1. No owner-level retention inventory/prune API exists in the inspected public
+      surfaces.
+
+      2. AudioCompose has no observed process-wide composition lock. Concurrent cleanup
+      cannot be enabled until an owner-safe exclusion/revision protocol exists.
+
+      3. AudioExport's current book inspector requires composed WAVs to recompute source
+      identity. Existing receipts cannot be presumed sufficient after pruning.
+
+      4. Readio has no final-first cleanup coordinator or workflow lock. Specialist
+      locks alone do not prove absence of readers in another stage.
+
+      5. Rendered utterances are individually registered and checksum-validated; shared
+      synthesis cache entries are separate and out of retention scope.
+
+      6. Variants share a bundle and source but own separate setup and stage variant
+      paths. Partial selections must derive eligible files from a validated
+      request/receipt and preserve all other unit IDs.
+
+      7. Until schema/provenance and compatible lock contracts are implemented and
+      tested, unknown, missing, shared, legacy or changed artifacts must be retained. No
+      recursive project deletion or glob-based pruning is acceptable."
+    links: []
+  - section_id: md:section:docs/audio-retention-source-map.md::post-audit-implementation-status-and-safety-matrix
+    doc_path: docs/audio-retention-source-map.md
+    heading_path:
+      - Audio retention source map
+      - Post-audit implementation status and safety matrix
+    heading_slug: post-audit-implementation-status-and-safety-matrix
+    line_span:
+      - 68
+      - 86
+    section_hash: 38151c09f3571eb5817d7febe479fba94dfd06849c94650846b7464444f09089
+    body_hash: a5fc1d903cf4b8e843b678fd4b953c90380654b8f9198a308e62470e9e670c60
+    body_length: 3258
+    summary: Post-audit implementation status and safety matrix
+    text: "## Post-audit implementation status and safety matrix
+
+
+      The specialist packages own inventory and deletion for their artifacts.
+      VoiceRender inventories selected, manifest-registered render outputs and prunes
+      only paths whose ownership and report revision still match. AudioCompose binds
+      plans to compose-report identity, serializes composition and pruning, and protects
+      final outputs. AudioExport verifies a final receipt independently of composed
+      inputs only when Readio explicitly enables `verify_composed_inputs=False`; strict
+      input verification remains the default. Readio coordinates specialist cleanup
+      under a workflow lock and the AudioExport output lock. It also exposes
+      `Readio.inspect_audio_storage()` and `Readio.plan_audio_cleanup()` for scoped
+      requests. TTSForge uses those APIs instead of deleting paths directly.
+
+
+      TTSForge's `convert --keep-audio` policy is `final`, `rendered`, or `all`.
+      Interactive conversions ask on every invocation, including cached-output reuse.
+      Confirmed choices are saved atomically; cancellation and dry-run do not save a new
+      choice. `ttsforge storage` is read-only. `ttsforge clean` uses an explicit policy,
+      the saved policy, or `all`; it does not save a preference. It supports a read-only
+      `--dry-run`, and deletion requires confirmation unless `--yes` is explicit. `all`
+      never plans deletion. A verified final receipt plus selection-specific VoiceRender
+      inspection is required before Readio reuses outputs after pruning.
+
+
+      | Condition | Required behavior |
+
+      | --- | --- |
+
+      | Final receipt missing, stale, or not independently verified | Do not authorize
+      intermediate cleanup; retain candidates and report why. |
+
+      | Ownership record missing, artifact path unsafe, report revision changed, or
+      owner inventory uncertain | Keep the affected artifact. Never fall back to
+      extension scans or recursive deletion. |
+
+      | Readio workflow lock, owner lock, or AudioExport output lock cannot be
+      established | Fail closed and retain candidate audio. |
+
+      | User declines cleanup confirmation | Do not execute the plan. Do not change the
+      saved retention preference. |
+
+      | `clean --dry-run` or conversion dry-run | Inspect or plan only. Do not execute
+      cleanup and do not persist a new preference. |
+
+      | Policy is `all` | Keep all generated audio; no cleanup plan is executed. |
+
+      | Scope selects a narration, chapter range, or speech set | Only owner-reported
+      artifacts in that validated scope are eligible. Other variants and units remain
+      untouched. |
+
+      | Cleanup has completed and intermediates are absent | Reuse the final only when
+      AudioExport verifies its receipt and VoiceRender confirms the selected
+      intermediates are intentionally pruned; otherwise rebuild the missing stage. |
+
+      | Source documents, project configuration, final audio, shared synthesis cache,
+      reports, manifests, receipts, plans, or provenance | These are not intermediate
+      cleanup candidates and remain protected. |
+
+
+      Regression coverage spans VoiceRender inventory/pruning, AudioCompose retention
+      and locking, AudioExport receipt verification, Readio cleanup/reuse, and TTSForge
+      CLI/backend workflows. Full package and local-source integration test evidence is
+      recorded in Taskledger task-0066. Package-index resolution still needs the
+      required Readio and AudioExport versions to be published before a clean lock can
+      be generated."
+    links: []
+last_fresh_scan_version: 0
+last_fresh_hash: ""
+notes: ""
+coverage_resolution: null
+version: 44

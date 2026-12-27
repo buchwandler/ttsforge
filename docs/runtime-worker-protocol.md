@@ -53,7 +53,7 @@ manifest. Separately, worker preflight/render can authorize Readio's public spaC
 provisioning through the explicit `allow_model_downloads` request flag; the default is
 false.
 
-The package supports Python `>=3.10` and Readio `>=0.6.11,<0.7`. The audit environment
+The package supports Python `>=3.10` and Readio `>=0.6.15,<0.7`. The audit environment
 used Readio 0.6.14. Runtime specifications distinguish native and container targets, and
 accelerator choices are validated against the declared target. The schema rejects ROCm.
 A valid specification is not evidence that an engine or accelerator has been tested.

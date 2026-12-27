@@ -1,0 +1,193 @@
+schema: documentledger.doc_record.v5
+doc_path: docs/audio-retention.md
+linked_sources:
+  - ttsforge/application/retention.py
+  - ttsforge/cli/app.py
+sections:
+  - section_id: md:section:docs/audio-retention.md::audio-retention-and-cleanup
+    doc_path: docs/audio-retention.md
+    heading_path:
+      - Audio retention and cleanup
+    heading_slug: audio-retention-and-cleanup
+    line_span:
+      - 1
+      - 4
+    section_hash: cda9ad81799ed635a03bee173cb805ad9e95a03d93536143d72f35577c595758
+    body_hash: 5910366e92d9d0d50cef89989350a8f77353aabd2808d0fc29dfe786b6ee81bf
+    body_length: 236
+    summary: Audio retention and cleanup
+    text: "# Audio retention and cleanup
+
+
+      TTSForge can remove generated intermediate audio after a verified final export.
+      The final audiobook, project setup, source document, reports, manifests, receipts,
+      plans, shared synthesis cache, and provenance are not cleanup candidates."
+    links: []
+  - section_id: md:section:docs/audio-retention.md::retention-policies
+    doc_path: docs/audio-retention.md
+    heading_path:
+      - Audio retention and cleanup
+      - Retention policies
+    heading_slug: retention-policies
+    line_span:
+      - 5
+      - 23
+    section_hash: e0c5bc8be8cd3df778f9bd523499fa010cbe01b9911ce0c60977e0a0c0bd6a67
+    body_hash: 61bb68afcf0cd8856d94f084280ce1f0d7d34f8f75c2142db4d7e421e5613a42
+    body_length: 1104
+    summary: Retention policies
+    text: "## Retention policies
+
+
+      `final`, `rendered`, and `all` describe which generated audio to keep:
+
+
+      | Policy | Rendered speech | Composed chapter audio | Final audiobook |
+
+      | --- | --- | --- | --- |
+
+      | `final` | Remove eligible intermediates | Remove eligible intermediates | Keep |
+
+      | `rendered` | Keep | Remove eligible intermediates | Keep |
+
+      | `all` | Keep | Keep | Keep |
+
+
+      For interactive `convert`, TTSForge asks for a retention choice on every
+      invocation, including when a verified final output may be reused. The prompt
+      defaults to the saved project preference. Without a saved preference, a new
+      project defaults to `final` and an existing project defaults to `all`.
+
+
+      For non-interactive or JSON conversion, the policy is the explicit `--keep-audio`
+      value, then the saved preference, then `all`. A choice is persisted only after the
+      interactive conversion is confirmed or when a non-interactive invocation
+      explicitly supplies `--keep-audio`. Cancellation and `--dry-run` do not save a new
+      preference.
+
+
+      ```bash
+
+      ttsforge convert novel.epub --keep-audio final
+
+      ttsforge convert novel.epub --keep-audio rendered --non-interactive
+
+      ```"
+    links:
+      - source_id: py:module:ttsforge/application/retention.py
+        source_path: ttsforge/application/retention.py
+        coverage: json-contract
+        impact: schema
+        reason:
+          Documents the retention policy values and persisted preference behavior
+          implemented by the application retention module.
+        tracked_hashes:
+          public_contract_hash: f81074340c05f12d8536f4012b476d75cb293671469a56da7e917bd7ddc479bd
+      - source_id: py:function:ttsforge/cli/app.py::convert
+        source_path: ttsforge/cli/app.py
+        coverage: json-contract
+        impact: schema
+        reason: Documents the retention policy passed through the convert command.
+        tracked_hashes:
+          public_contract_hash: cd96da93cf8d5b33db52110e6ab75d38ede85d7953919bca27a3296a75535536
+  - section_id: md:section:docs/audio-retention.md::inspect-storage
+    doc_path: docs/audio-retention.md
+    heading_path:
+      - Audio retention and cleanup
+      - Inspect storage
+    heading_slug: inspect-storage
+    line_span:
+      - 24
+      - 34
+    section_hash: f23535a4f3fcd9d14031ced84f05cdf8ee6e863ff44621fc3844a1a3953c39fb
+    body_hash: 46a702e99f3ce92f78f401236636cba9ee11f80e6505fd3f694506bbb8001f8a
+    body_length: 383
+    summary: Inspect storage
+    text: "## Inspect storage
+
+
+      `storage` inspects owner-verified generated intermediates and the final-output
+      receipt. It is read-only.
+
+
+      ```bash
+
+      ttsforge storage novel.ttsforge
+
+      ttsforge storage novel.ttsforge --narration NARRATION_ID --json
+
+      ```
+
+
+      The command reports the selected setup, artifact ownership and availability, and
+      eligible reclaimable bytes. It does not scan by file extension or modify project
+      files."
+    links:
+      - source_id: py:function:ttsforge/cli/app.py::storage
+        source_path: ttsforge/cli/app.py
+        coverage: json-contract
+        impact: schema
+        reason: Documents scoped storage inspection and its structured output.
+        tracked_hashes:
+          public_contract_hash: 60bf6fc6d5de1c1ac45ab1cf3caa02fde3dba20887aced3df626f9595985426d
+  - section_id: md:section:docs/audio-retention.md::clean-manually
+    doc_path: docs/audio-retention.md
+    heading_path:
+      - Audio retention and cleanup
+      - Clean manually
+    heading_slug: clean-manually
+    line_span:
+      - 35
+      - 47
+    section_hash: e961c9c6af8315f6b4c3738ee82b96314628108e05f17d1c100182def2cd4524
+    body_hash: 08f17dda77b18709789a1e37204f60686fae91dc7e49c9d3a319cd9dd411386d
+    body_length: 1189
+    summary: Clean manually
+    text: "## Clean manually
+
+
+      `clean` plans cleanup for the saved project setup. The policy defaults to the
+      saved preference or `all` if none exists. An explicit `--keep-audio` applies only
+      to this cleanup command and never changes the saved preference.
+
+
+      ```bash
+
+      ttsforge clean novel.ttsforge --keep-audio final --dry-run
+
+      ttsforge clean novel.ttsforge --keep-audio final
+
+      ttsforge clean novel.ttsforge --narration NARRATION_ID --keep-audio rendered --yes
+
+      ```
+
+
+      `--dry-run` displays the plan without removing audio. Otherwise, an interactive
+      cleanup asks for confirmation and defaults to no. A non-interactive cleanup also
+      declines unless `--yes` is supplied. `--yes` skips that confirmation. Policy `all`
+      performs no cleanup.
+
+
+      Cleanup is fail-closed. Readio must verify the final export receipt, specialist
+      ownership reports must still match, and the workflow and output locks must be
+      available. Unverified, changed, shared, or out-of-scope artifacts are retained.
+      Cleanup is idempotent. After intermediates are pruned, Readio reuses the final
+      audiobook only when AudioExport verifies its receipt and VoiceRender confirms the
+      selected intermediate outputs are intentionally absent; otherwise the missing
+      stage is rebuilt."
+    links:
+      - source_id: py:function:ttsforge/cli/app.py::clean
+        source_path: ttsforge/cli/app.py
+        coverage: cli-command
+        impact: behavior
+        reason:
+          Documents preview and confirmation behavior implemented by the clean command.
+        tracked_hashes:
+          signature_hash: 43e601b00513dc8e5b0e683857d8cfc63266e0780f35bb36d37682df95c8c2ec
+          decorator_hash: 73e1d16c591caae18a453dade4393d952c8c5a60c7715869cf2fc327f856acfd
+          public_contract_hash: 7f37093872cfec6ce5d7b599bc5d2842020d5da39cfbcfe9fef242887f0a2433
+last_fresh_scan_version: 0
+last_fresh_hash: ""
+notes: ""
+coverage_resolution: null
+version: 44

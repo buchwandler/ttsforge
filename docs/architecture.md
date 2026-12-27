@@ -32,7 +32,7 @@ Sources: `README.md`, `docs/application-architecture.md`, `docs/studio-api.md`.
 
 # Architecture Constraints
 
-The package requires Python 3.10 or later and Readio `>=0.6.11,<0.7`. The base
+The package requires Python 3.10 or later and Readio `>=0.6.15,<0.7`. The base
 installation is provider-neutral; server dependencies are optional. The local server is
 limited to loopback and uses bearer authentication. Readio's public API is the
 production integration boundary.

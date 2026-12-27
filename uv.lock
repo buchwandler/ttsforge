@@ -2148,15 +2148,15 @@ wheels = [
 
 [[package]]
 name = "phrasplit"
-version = "0.3.9"
+version = "0.3.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d7/19/f101b07d77167da95823c22f1061bec54dd76020e0f4f9eaee1dbc68725f/phrasplit-0.3.9.tar.gz", hash = "sha256:3bd3dde6462204050d53903dc577db665b349deb28be527adbbf35b1820d8880", size = 195842, upload-time = "2026-09-14T05:42:02.859Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ce/04/c50dfb0085e4245d09cef4a7444cd921cc1ea238a0297d738288812e8cda/phrasplit-0.3.10.tar.gz", hash = "sha256:cd657d6c6172de884042d1d5ce58dcc75b1d491aeae479f48e491e1e1df18730", size = 198918, upload-time = "2026-12-26T14:12:49.483Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7b/1b/da3c1fcdbb0523eab53b8671b85ea75e4a187ea234e0ff2baee997218e25/phrasplit-0.3.9-py3-none-any.whl", hash = "sha256:d8f5d07cfbb54a111ef163c2147325856a4998cb13a801b7a672a9fa55ffc7a2", size = 56067, upload-time = "2026-09-14T05:42:01.648Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/b9/7e8d5d1d792dfb55f90d7e0df753f00677ed9f8d0b5f6ce8dda3231a404f/phrasplit-0.3.10-py3-none-any.whl", hash = "sha256:ff3396d97ee2f135f729b9de6d819ba30835899a746abf091656e80823787230", size = 56063, upload-time = "2026-12-26T14:12:48.354Z" },
 ]
 
 [[package]]
@@ -3749,7 +3749,7 @@ wheels = [
 
 [[package]]
 name = "utterplan"
-version = "0.6.19"
+version = "0.6.20"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "phrasplit" },
@@ -3759,9 +3759,9 @@ dependencies = [
     { name = "ttsready" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/35/ec/2204b55ff3e01c776ad046a728aa1d2305a4154f2c89d5e72812d49faece/utterplan-0.6.19.tar.gz", hash = "sha256:cb2070231704a3e0cbee928f5745a934fa3c74b889826fe26484118949b1d5b9", size = 446680, upload-time = "2026-11-09T11:36:18.004Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/79/f6/c69ea73a399f5fee6e9a748df3414024cb8e48ac59e112462fce78718245/utterplan-0.6.20.tar.gz", hash = "sha256:1b53bd20baf847f74bd97b0f0e1c95feee9c0d8a5c79ad32f60ead4a935da9ab", size = 451762, upload-time = "2026-12-26T14:36:51.132Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b9/0b/2a4c44593d7e86639e09bec1341ff3dfe82949b3a3601b7a4674ab5c332c/utterplan-0.6.19-py3-none-any.whl", hash = "sha256:e2c5a035c4932af9ba010f0fd774a7a2703dbeddc3df678dc7fad1019b12d69e", size = 252579, upload-time = "2026-11-09T11:36:16.378Z" },
+    { url = "https://files.pythonhosted.org/packages/49/6c/933af20438012d5656d8c1b77c1db21b7cdcf7165c86984a0af6724f1ad9/utterplan-0.6.20-py3-none-any.whl", hash = "sha256:e2b8646134030728c8899d0c12813d6ef9da33ca819c93bc04e8a9ffb4452bf4", size = 253981, upload-time = "2026-12-26T14:36:49.968Z" },
 ]
 
 [package.optional-dependencies]

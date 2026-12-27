@@ -41,20 +41,27 @@ sections:
     heading_slug: context
     line_span:
       - 8
-      - 11
-    section_hash: 66f3acae9758504ac1b1f07a58c306dce1ace6c3293e6a31d9c63c12032a93fc
-    body_hash: 8d968ffc7a4878d0acf46e703bf2f968614c98d51908f8aa506c71efe672d19c
+      - 15
+    section_hash: d7d164e51ce71ba12556a784e3be3db5a0430d5ceabd472203fee3b05eec5e68
+    body_hash: d892f0d4465ab7656d812860c5d2c84c80fa488e67cf48012f0c314df62abc90
     body_length: 396
     summary: Context
     text: "## Context
 
 
       The runtime and worker brief requires TTSForge to own runtime configuration and
+
       normalized worker transport while leaving specialist dependency semantics,
-      workflow state and artifact ownership with Readio and its specialists. This audit
-      records current HEAD and local capability evidence before behavior changes. It
-      does not treat the historical contract snapshot as evidence about this checkout."
+      workflow
+
+      state and artifact ownership with Readio and its specialists. This audit records
+      current
+
+      HEAD and local capability evidence before behavior changes. It does not treat the
+
+      historical contract snapshot as evidence about this checkout."
     links: []
+    pending_section_hash: 66f3acae9758504ac1b1f07a58c306dce1ace6c3293e6a31d9c63c12032a93fc
   - section_id: md:section:docs/adr/0001-runtime-and-worker-protocol-audit.md::observed-baseline
     doc_path: docs/adr/0001-runtime-and-worker-protocol-audit.md
     heading_path:
@@ -62,73 +69,78 @@ sections:
       - Observed baseline
     heading_slug: observed-baseline
     line_span:
-      - 12
-      - 24
-    section_hash: b8d8a3e436675fcfedd2ed8172f19846f56f22e13ad4cabd4abaac01967710f0
-    body_hash: d884763768ece75a0a8a1d5a137736e5741e1f50c7e9ba8622f91e62ab6b8dc3
-    body_length: 3492
+      - 16
+      - 64
+    section_hash: 83c40d553fcab5836b5fb625d722042d81f3d5716f00b9e9e7043213b6acb841
+    body_hash: 1affd9c304be9114ee610cb72ef3a630e1a21b72316b8f667093eaa455b5dd9f
+    body_length: 3564
     summary: Observed baseline
-    text: "## Observed baseline
-
-
-      - Project metadata declares Python `>=3.10`, TTSForge dependencies include
-      `readio>=0.6.11,<0.7`, and the repository has no uv lockfile or runtime-spec
-      schema. The active interpreter is Python 3.13.17. Installed distributions report
-      TTSForge `0.5.1.dev3+g4e185dcc8.d19800101` and Readio `0.6.14`; uv `0.11.21` is
-      available.
-
-      - Available host is Linux x86_64. `ffmpeg` and `ffprobe` resolve on PATH. Docker
-      and `nvidia-smi` do not. This does not certify any engine or accelerator
-      configuration.
-
-      - The CLI in `ttsforge/cli/app.py` exposes conversion, status, discovery, and
-      local `serve` commands. It has no `runtime` command group. The optional local API
-      and standalone CLI are separate frontends over shared application services.
-
-      - The Studio OpenAPI file declares 53 paths and 58 operations. Its local-only
-      surface includes preflight, persistent jobs, event history and cancellation.
-      `docs/studio-api.md` documents the current capability map and normalized runtime
-      status.
-
-      - `ttsforge/application/conversion.py` centralizes preparation and execution.
-      `AudiobookApplicationService.preflight` delegates to the Readio-backed workflow
-      inspection; render delegates to the same backend. Setup preparation applies source
-      defaults, chapter selection, saved configuration and variants. Preparation can
-      save configuration and ensure spaCy, so it is not inherently read-only.
-
-      - `ttsforge/readio_backend.py` is the production adapter importing `readio.api`.
-      Readio 0.6.14 publicly exposes source inspection, engine/model/voice discovery,
-      workflow inspection, status, render, workflow events, cancellation tokens,
-      structured workflow results and runtime-provider APIs. The installed public API
-      has no `inventory`, `inspect_state`, `resolve_setup`, `preflight`, `cancel`, or
-      `ping` method on `Readio`. Public workflow inspection, status and render are
-      available; artifact refs and workflow-state types exist, but no generic
-      authoritative portability inventory API was identified.
-
-      - The existing `ttsforge/server/worker.py` is an isolated one-request JSON worker,
-      not a negotiated JSONL session. `ttsforge/server/jobs.py` supervises subprocesses,
-      bounds protocol lines at 1 MiB, stores event history and terminates process trees.
-      Worker stdout is separated from diagnostics. `ApplicationEvent` already normalizes
-      stage, kind, message, package, selector, current/total, elapsed time and details.
-      The current coordinator does not expose a worker-neutral frozen preflight token or
-      generic artifact manifest.
-
-      - Readio's `Readio.render` accepts progress and cancellation and can return a
-      report with stage records. TTSForge maps report fields to a result, but the audit
-      has not established that every successful return proves the final workflow state
-      is reusable and every output passes an independent integrity check. Do not equate
-      process success or audio-file presence with completion.
-
-      - This repository has an active Releaseledger manifest and data store.
-      Releaseledger reports healthy, version 0.5.0. Release 0.5.4 is planned from 0.5.3
-      with one entry and a drifted stored Git snapshot. `docs/changelog.md` contains
-      generated release history through 0.5.3 and an unreleased 0.5.4 section. Git tags
-      include 0.5.4, while the checkout describes as `v0.5.4-1-gfe64c79`. No release
-      action or version assumption is implied by this audit.
-
-      - No Docker executable is available, so local container builds and smoke tests
-      cannot be claimed. No evidence currently supports a CUDA image digest or real GPU
-      certification."
+    text: "## Observed baseline\n\n- Project metadata declares Python `>=3.10`,
+      TTSForge\
+      \ dependencies include\n  `readio>=0.6.11,<0.7`, and the repository has no uv\
+      \ lockfile or runtime-spec schema.\n  The active interpreter is Python 3.13.17.\
+      \ Installed distributions report TTSForge\n  `0.5.1.dev3+g4e185dcc8.d19800101`\
+      \ and Readio `0.6.14`; uv `0.11.21` is available.\n- Available host is Linux
+      x86_64.\
+      \ `ffmpeg` and `ffprobe` resolve on PATH. Docker and\n  `nvidia-smi` do not. This\
+      \ does not certify any engine or accelerator configuration.\n- The CLI in
+      `ttsforge/cli/app.py`\
+      \ exposes conversion, status, discovery, and local\n  `serve` commands. It has\
+      \ no `runtime` command group. The optional local API and\n  standalone CLI are\
+      \ separate frontends over shared application services.\n- The Studio OpenAPI file\
+      \ declares 53 paths and 58 operations. Its local-only surface\n  includes
+      preflight,\
+      \ persistent jobs, event history and cancellation.\n  `docs/studio-api.md`
+      documents\
+      \ the current capability map and normalized runtime\n  status.\n-
+      `ttsforge/application/conversion.py`\
+      \ centralizes preparation and
+      execution.\n  `AudiobookApplicationService.preflight`\
+      \ delegates to the Readio-backed workflow\n  inspection; render delegates to the\
+      \ same backend. Setup preparation applies source\n  defaults, chapter selection,\
+      \ saved configuration and variants. Preparation can save\n  configuration and\
+      \ ensure spaCy, so it is not inherently read-only.\n-
+      `ttsforge/readio_backend.py`\
+      \ is the production adapter importing `readio.api`. Readio\n  0.6.14 publicly\
+      \ exposes source inspection, engine/model/voice discovery,
+      workflow\n  inspection,\
+      \ status, render, workflow events, cancellation tokens, structured workflow\n\
+      \  results and runtime-provider APIs. The installed public API has no
+      `inventory`,\n\
+      \  `inspect_state`, `resolve_setup`, `preflight`, `cancel`, or `ping` method on\
+      \ `Readio`.\n  Public workflow inspection, status and render are available;
+      artifact\
+      \ refs and\n  workflow-state types exist, but no generic authoritative
+      portability\
+      \ inventory API was\n  identified.\n- The existing `ttsforge/server/worker.py`\
+      \ is an isolated one-request JSON worker, not a\n  negotiated JSONL session.
+      `ttsforge/server/jobs.py`\
+      \ supervises subprocesses, bounds\n  protocol lines at 1 MiB, stores event
+      history\
+      \ and terminates process trees. Worker\n  stdout is separated from diagnostics.\
+      \ `ApplicationEvent` already normalizes stage,\n  kind, message, package,
+      selector,\
+      \ current/total, elapsed time and details. The current\n  coordinator does not\
+      \ expose a worker-neutral frozen preflight token or generic\n  artifact
+      manifest.\n\
+      - Readio's `Readio.render` accepts progress and cancellation and can return a\
+      \ report\n  with stage records. TTSForge maps report fields to a result, but the\
+      \ audit has not\n  established that every successful return proves the final
+      workflow\
+      \ state is reusable\n  and every output passes an independent integrity check.\
+      \ Do not equate process success\n  or audio-file presence with completion.\n-\
+      \ This repository has an active Releaseledger manifest and data store.
+      Releaseledger\n\
+      \  reports healthy, version 0.5.0. Release 0.5.4 is planned from 0.5.3 with one\
+      \ entry and\n  a drifted stored Git snapshot. `docs/changelog.md` contains
+      generated\
+      \ release history\n  through 0.5.3 and an unreleased 0.5.4 section. Git tags
+      include\
+      \ 0.5.4, while the\n  checkout describes as `v0.5.4-1-gfe64c79`. No release
+      action\
+      \ or version assumption is\n  implied by this audit.\n- No Docker executable is\
+      \ available, so local container builds and smoke tests cannot be\n  claimed. No\
+      \ evidence currently supports a CUDA image digest or real GPU certification."
     links:
       - source_id: py:module:ttsforge/application/conversion.py
         source_path: ttsforge/application/conversion.py
@@ -172,6 +184,7 @@ sections:
         reason: Evidence appears in schema or data-contract documentation.
         tracked_hashes:
           public_contract_hash: cf0189157a2c5b0b7f165a2a849a3dbb0a4c5d163115f93a07b2b7474f9d69a8
+    pending_section_hash: b8d8a3e436675fcfedd2ed8172f19846f56f22e13ad4cabd4abaac01967710f0
   - section_id: md:section:docs/adr/0001-runtime-and-worker-protocol-audit.md::ownership-and-decisions
     doc_path: docs/adr/0001-runtime-and-worker-protocol-audit.md
     heading_path:
@@ -179,42 +192,37 @@ sections:
       - Ownership and decisions
     heading_slug: ownership-and-decisions
     line_span:
-      - 25
-      - 34
-    section_hash: 089d1066029e2fb0f4faa3f7177be955027054c87f90e1635fedac1ebd0591ee
-    body_hash: e4ecfd319a00b39147509b77322c03fa92d1ff1298b5848e79e9f024e469f280
-    body_length: 1438
+      - 65
+      - 87
+    section_hash: ceeb799197e03181e4a05afdb0f134a1cd6f46b3c3061c8bc9b157fae6cde5c7
+    body_hash: 43838827ca1e3b003f4eef3e4ab459d1fcc6c5c3a049b2d332edb85c7325174f
+    body_length: 1477
     summary: Ownership and decisions
-    text: "## Ownership and decisions
-
-
-      1. Keep `ttsforge/readio_backend.py` as the sole production Readio adapter and
-      keep CLI, API and worker operations on the shared application services. Do not
-      reconstruct workflow state from filesystem counts.
-
-      2. Implement only public, testable contracts. Gate completion verification,
-      artifact portability or runtime combinations when upstream public APIs cannot
-      establish the relevant invariant. Record an explicit upstream contract gap instead
-      of importing private specialist internals.
-
+    text: "## Ownership and decisions\n\n1. Keep `ttsforge/readio_backend.py` as the\
+      \ sole production Readio adapter and keep CLI,\n   API and worker operations on\
+      \ the shared application services. Do not reconstruct\n   workflow state from\
+      \ filesystem counts.\n2. Implement only public, testable contracts. Gate
+      completion\
+      \ verification, artifact\n   portability or runtime combinations when upstream\
+      \ public APIs cannot establish the\n   relevant invariant. Record an explicit\
+      \ upstream contract gap instead of importing\n   private specialist internals.\n\
       3. Add runtime-spec and protocol schemas as versioned package/repository
-      artifacts. Keep secrets, absolute caches and arbitrary package sources out of
-      portable requests. Do not install dependencies from worker requests.
-
-      4. Treat the current worker as reusable execution logic, not as the protocol
-      itself. Add a separate control/transport layer without changing the existing
-      one-shot worker or Studio OpenAPI contract unless a regression test proves
-      compatibility.
-
-      5. Keep preflight side effects explicit and policy-controlled. Revalidate request
-      and runtime identity before execution; do not silently repeat mutating setup
-      during remote execution.
-
-      6. Mark portability unknown where owner validation is absent. Do not rewrite
-      Readio-owned paths or certify cross-machine reuse from hashes alone.
-
-      7. Define CPU/CUDA image builds and CI gates, but do not publish or advertise
-      hardware support without actual build, provenance and hardware test evidence."
+      artifacts.\
+      \ Keep\n   secrets, absolute caches and arbitrary package sources out of portable\
+      \ requests. Do\n   not install dependencies from worker requests.\n4. Treat the\
+      \ current worker as reusable execution logic, not as the protocol itself. Add\n\
+      \   a separate control/transport layer without changing the existing one-shot\
+      \ worker or\n   Studio OpenAPI contract unless a regression test proves
+      compatibility.\n\
+      5. Keep preflight side effects explicit and policy-controlled. Revalidate request\
+      \ and\n   runtime identity before execution; do not silently repeat mutating
+      setup\
+      \ during\n   remote execution.\n6. Mark portability unknown where owner
+      validation\
+      \ is absent. Do not rewrite\n   Readio-owned paths or certify cross-machine reuse\
+      \ from hashes alone.\n7. Define CPU/CUDA image builds and CI gates, but do not\
+      \ publish or advertise hardware\n   support without actual build, provenance and\
+      \ hardware test evidence."
     links:
       - source_id: py:module:ttsforge/readio_backend.py
         source_path: ttsforge/readio_backend.py
@@ -223,6 +231,7 @@ sections:
         reason: Evidence appears in schema or data-contract documentation.
         tracked_hashes:
           public_contract_hash: ad5e9e601494ce0a0621cd974124376454bd46b4ca04137db9969ad77252629d
+    pending_section_hash: 089d1066029e2fb0f4faa3f7177be955027054c87f90e1635fedac1ebd0591ee
   - section_id: md:section:docs/adr/0001-runtime-and-worker-protocol-audit.md::gaps-and-release-gates
     doc_path: docs/adr/0001-runtime-and-worker-protocol-audit.md
     heading_path:
@@ -230,36 +239,36 @@ sections:
       - Gaps and release gates
     heading_slug: gaps-and-release-gates
     line_span:
-      - 35
-      - 42
-    section_hash: 32c3c190cad60de1a2ac893f752fbae4a9419efd5f4a5d68c785dee6a7c7004f
-    body_hash: ef045f81afc2337c4ccc557c7f45fd207d72b0248f87e219338b9352675f08b1
-    body_length: 1099
+      - 88
+      - 105
+    section_hash: 5660ee4da90e494131bb09cad832d8d6c7da610680d3ee2cfc070c8ff5b0c44c
+    body_hash: 47dae5c91da1e8b616d5870b1c46b4a9d19d30ef80b1e3f8478888a2cf85d264
+    body_length: 1119
     summary: Gaps and release gates
-    text: "## Gaps and release gates
-
-
-      - No runtime-spec, target lock, runtime plan/sync/doctor CLI, staged environment
-      provisioner, image definitions or protocol-v1 schemas exist at the audited
-      revision.
-
-      - Readio exposes workflow inspection/status/render and report types, but this
-      audit did not find a generic owner-backed artifact inventory and portability
-      contract. Exact completion/reuse guarantees need focused public API contract
-      tests; if absent, affected success or relocation claims must remain gated.
-
-      - The installed Readio capabilities report runnable engines locally, but this is
-      an observation of one host, not a supported-platform matrix. Engine metadata and
-      dependency profiles must come from public specialist metadata rather than TTSForge
-      guesses.
-
-      - Docker, GPU hardware and CUDA driver evidence are unavailable in this
-      environment. Native/Docker integration and hardware claims remain unverified.
-
-      - The existing release 0.5.4 record has snapshot drift. Release state must not be
-      changed as part of this audit. Any later release entry/build belongs to the
-      project release workflow and needs an explicit version decision."
+    text: "## Gaps and release gates\n\n- No runtime-spec, target lock, runtime
+      plan/sync/doctor\
+      \ CLI, staged environment\n  provisioner, image definitions or protocol-v1
+      schemas\
+      \ exist at the audited revision.\n- Readio exposes workflow
+      inspection/status/render\
+      \ and report types, but this audit did\n  not find a generic owner-backed
+      artifact\
+      \ inventory and portability contract. Exact\n  completion/reuse guarantees need\
+      \ focused public API contract tests; if absent,\n  affected success or relocation\
+      \ claims must remain gated.\n- The installed Readio capabilities report runnable\
+      \ engines locally, but this is an\n  observation of one host, not a
+      supported-platform\
+      \ matrix. Engine metadata and\n  dependency profiles must come from public
+      specialist\
+      \ metadata rather than TTSForge\n  guesses.\n- Docker, GPU hardware and CUDA
+      driver\
+      \ evidence are unavailable in this environment.\n  Native/Docker integration and\
+      \ hardware claims remain unverified.\n- The existing release 0.5.4 record has\
+      \ snapshot drift. Release state must not be\n  changed as part of this audit.\
+      \ Any later release entry/build belongs to the project\n  release workflow and\
+      \ needs an explicit version decision."
     links: []
+    pending_section_hash: 32c3c190cad60de1a2ac893f752fbae4a9419efd5f4a5d68c785dee6a7c7004f
   - section_id: md:section:docs/adr/0001-runtime-and-worker-protocol-audit.md::evidence-and-follow-up
     doc_path: docs/adr/0001-runtime-and-worker-protocol-audit.md
     heading_path:
@@ -267,33 +276,49 @@ sections:
       - Evidence and follow-up
     heading_slug: evidence-and-follow-up
     line_span:
-      - 43
-      - 50
-    section_hash: 83dc79edc382faf409c3176b89e139588529244bd97b619cdb0de3e3ac88fb5d
-    body_hash: 62dd6ce372921902b6732567e54120d7d1fbd2fdd391c30366d18a3c53b1dce8
+      - 106
+      - 124
+    section_hash: c0e8a1feec82b946cd661efc64283c2dac5ea73c7e2a0312648a6eb86fc18341
+    body_hash: a3cf5170ed69e63046cf1937f13d2e762579792481935585e70c79b4c27b6494
     body_length: 983
     summary: Evidence and follow-up
     text: "## Evidence and follow-up
 
 
       Source inspected: `pyproject.toml`, `ttsforge/cli/app.py`,
+
       `ttsforge/application/conversion.py`, `ttsforge/application/service.py`,
+
       `ttsforge/application/events.py`, `ttsforge/readio_backend.py`,
+
       `ttsforge/server/worker.py`, `ttsforge/server/jobs.py`, `ttsforge/server/app.py`,
+
       `docs/studio-api.md`, `docs/api/openapi-v1.json`, `docs/changelog.md`, and
+
       `.ledger/ledger.toml`.
 
 
       Runtime evidence: Python 3.13.17, TTSForge 0.5.1.dev3+g4e185dcc8.d19800101, Readio
+
       0.6.14, uv 0.11.21, Linux x86_64, ffmpeg and ffprobe present, Docker and
-      nvidia-smi absent. Releaseledger status was healthy; 0.5.4 was planned with a
-      drifted snapshot. These are local observations, not universal support claims.
+      nvidia-smi
+
+      absent. Releaseledger status was healthy; 0.5.4 was planned with a drifted
+      snapshot.
+
+      These are local observations, not universal support claims.
 
 
       Next, capture golden CLI/API/preflight/variant/partial-state/event regression
-      tests before making implementation changes. Then implement the accepted plan in
-      independently testable runtime and worker increments. Keep external, Docker, GPU
-      and cross-machine evidence distinct from mocked tests."
+      tests
+
+      before making implementation changes. Then implement the accepted plan in
+      independently
+
+      testable runtime and worker increments. Keep external, Docker, GPU and
+      cross-machine
+
+      evidence distinct from mocked tests."
     links:
       - source_id: py:module:ttsforge/application/conversion.py
         source_path: ttsforge/application/conversion.py
@@ -351,6 +376,7 @@ sections:
         reason: Evidence appears in schema or data-contract documentation.
         tracked_hashes:
           public_contract_hash: cf0189157a2c5b0b7f165a2a849a3dbb0a4c5d163115f93a07b2b7474f9d69a8
+    pending_section_hash: 83dc79edc382faf409c3176b89e139588529244bd97b619cdb0de3e3ac88fb5d
   - section_id: md:section:docs/adr/0001-runtime-and-worker-protocol-audit.md::golden-regression-baseline
     doc_path: docs/adr/0001-runtime-and-worker-protocol-audit.md
     heading_path:
@@ -358,10 +384,10 @@ sections:
       - Golden regression baseline
     heading_slug: golden-regression-baseline
     line_span:
-      - 51
-      - 62
-    section_hash: 73382df9e2605f7a4722daf5498ff69699b5eaefe05ab46e40253fb0a7c92f67
-    body_hash: 3a258f2bc0702de47aabe78cf79bf75c5fc096d2465ecbb7a3260e905426fd44
+      - 125
+      - 140
+    section_hash: 847f0c46096bce5af3205853cdd72a3eaf17c9034a1722c9bb71df29e7f870a5
+    body_hash: 233604e4ed311a5ccfd2ac2420b5c4ff9d422623fd2272740cd2e7d8a750295c
     body_length: 908
     summary: Golden regression baseline
     text: "## Golden regression baseline
@@ -384,12 +410,22 @@ sections:
 
 
       This baseline exercises CLI conversion and variants, normalized progress, worker
+
       stdout/error/cancellation behavior, process supervision, API job lifecycle, and
-      the checked-in Studio OpenAPI contract. Non-rendering workflow preflight is the
-      current dry-run equivalent and has a test asserting that it does not execute
-      rendering. The CLI has no separate `--dry-run` option at this revision; this is an
-      observed contract gap, not an added behavior assumption."
+      the
+
+      checked-in Studio OpenAPI contract. Non-rendering workflow preflight is the
+      current
+
+      dry-run equivalent and has a test asserting that it does not execute rendering.
+      The CLI
+
+      has no separate `--dry-run` option at this revision; this is an observed contract
+      gap,
+
+      not an added behavior assumption."
     links: []
+    pending_section_hash: 73382df9e2605f7a4722daf5498ff69699b5eaefe05ab46e40253fb0a7c92f67
   - section_id: md:section:docs/adr/0001-runtime-and-worker-protocol-audit.md::artifact-inventory-follow-up
     doc_path: docs/adr/0001-runtime-and-worker-protocol-audit.md
     heading_path:
@@ -397,31 +433,46 @@ sections:
       - Artifact inventory follow-up
     heading_slug: artifact-inventory-follow-up
     line_span:
-      - 63
-      - 67
-    section_hash: 7b5f5662558defa8e16a7eded4c6b54b1b4e89a99b4c3e04147739ab302c82ba
-    body_hash: 9cab0109bbe70bc7bdf1f17deec09bcf05f44f6f59ba10f501b735d84aee68d0
+      - 141
+      - 153
+    section_hash: f8cac0c4d904b694f824547a45385168d6730aedba8ad0899cfa25e4267b1858
+    body_hash: 43b5cb436b94f6e85977706eca5e4631d1c9a109524a7be0fa2dd8936dbd7e96
     body_length: 778
     summary: Artifact inventory follow-up
     text: "## Artifact inventory follow-up
 
 
       A public-API check against the installed Readio 0.6.14 confirmed that
-      `WorkflowStep` exposes `inputs` and `outputs` as `WorkflowArtifactRef` values with
-      `kind`, `owner`, optional `path`, `identity`, and `state`. TTSForge now maps these
-      references for worker state inspection and hashes only their explicit file paths.
-      It does not scan project directories.
+      `WorkflowStep`
+
+      exposes `inputs` and `outputs` as `WorkflowArtifactRef` values with `kind`,
+      `owner`,
+
+      optional `path`, `identity`, and `state`. TTSForge now maps these references for
+      worker
+
+      state inspection and hashes only their explicit file paths. It does not scan
+      project
+
+      directories.
 
 
       Readio's public references do not certify relocation or define a complete portable
+
       project inventory. The worker manifest is scoped to those workflow references,
-      verifies stable file reads and SHA-256 values, binds them to request and runtime
-      identities, reports portability as `unknown`, and refuses import. This narrows the
-      earlier gap from absent artifact references to missing completeness and
-      portability guarantees."
+      verifies
+
+      stable file reads and SHA-256 values, binds them to request and runtime
+      identities,
+
+      reports portability as `unknown`, and refuses import. This narrows the earlier gap
+      from
+
+      absent artifact references to missing completeness and portability guarantees."
     links: []
+    pending_section_hash: 7b5f5662558defa8e16a7eded4c6b54b1b4e89a99b4c3e04147739ab302c82ba
 last_fresh_scan_version: 0
 last_fresh_hash: ""
 notes: ""
 coverage_resolution: null
-version: 30
+version: 33

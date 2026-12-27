@@ -226,6 +226,11 @@
 
 ## [0.5.5] - Unreleased
 
+### Added
+
+- Added configurable intermediate-audio retention with scoped inspection and confirmed
+  cleanup
+
 ### Changed
 
 - Improved live conversion progress reporting and renderer failure diagnostics

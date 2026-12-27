@@ -116,14 +116,14 @@ sections:
     line_span:
       - 33
       - 43
-    section_hash: 7863984693b403fc07c04c6e9fbcef8e47ff05c5684d3e7a5d660d685ef897bb
-    body_hash: ff927fba591171bb9b009adf4d6f3c424e9a9b56cfed2eff5a7c667550c4864e
+    section_hash: 70bee55ca0cfc0a580efdc0958c77b81077c9597f426b6c823a4e7700ea50eae
+    body_hash: 80b870c5bf3892f2f03ae98fc0ef29d086df21c94cab97bbf8ff30a3fb453ff2
     body_length: 417
     summary: Architecture Constraints
     text: "# Architecture Constraints
 
 
-      The package requires Python 3.10 or later and Readio `>=0.6.11,<0.7`. The base
+      The package requires Python 3.10 or later and Readio `>=0.6.15,<0.7`. The base
 
       installation is provider-neutral; server dependencies are optional. The local
       server is
@@ -147,6 +147,7 @@ sections:
           signature_hash: 22a8dd3539d91a0c3dfe732f8ab4f35e5f3a883c6903b2428810851dc285a441
           decorator_hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
           public_contract_hash: ad5e9e601494ce0a0621cd974124376454bd46b4ca04137db9969ad77252629d
+    pending_section_hash: 7863984693b403fc07c04c6e9fbcef8e47ff05c5684d3e7a5d660d685ef897bb
   - section_id: md:section:docs/architecture.md::context-and-scope
     doc_path: docs/architecture.md
     heading_path:
@@ -657,4 +658,4 @@ last_fresh_scan_version: 0
 last_fresh_hash: ""
 notes: ""
 coverage_resolution: null
-version: 30
+version: 33

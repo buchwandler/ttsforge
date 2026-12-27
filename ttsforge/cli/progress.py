@@ -34,6 +34,7 @@ _STAGE_LABELS = {
     "render": "Rendering speech",
     "compose": "Composing audiobook",
     "export": "Writing M4B",
+    "cleanup": "Cleaning intermediate audio",
 }
 
 

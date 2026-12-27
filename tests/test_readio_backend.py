@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
 from readio.api import (
+    CompositionOptions,
+    ExportOptions,
     Readio,
     RenderIntent,
     RenderRequest,
+    VoiceRenderOptions,
     WorkflowEvent,
     WorkflowStageError,
 )
 
 import ttsforge.readio_backend as backend_module
-from ttsforge.application.errors import WorkflowFailureError
+from ttsforge.application.errors import InputValidationError, WorkflowFailureError
 from ttsforge.application.events import ApplicationEvent
 from ttsforge.application.models import (
     AudiobookMetadata,
@@ -882,6 +886,37 @@ def test_load_setup_recovers_spacy_profile_and_pause_timing(
     assert not request.pronunciation.specified
 
 
+def test_request_bridge_supports_readio_without_retention_policy(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    paths = ProjectPaths.for_variant(tmp_path / "book.ttsforge", "piper-key")
+
+    @dataclass(frozen=True)
+    class LegacyRenderRequest:
+        source: Path
+        profile: Path
+
+    resolved = LegacyRenderRequest(source=tmp_path / "book.epub", profile=paths.profile)
+    monkeypatch.setattr(
+        backend_module.readio_api,
+        "load_render_intent",
+        lambda path: object(),
+    )
+    monkeypatch.setattr(
+        backend_module.readio_api,
+        "render_request_from_intent",
+        lambda *args, **kwargs: resolved,
+    )
+    backend = ReadioBackend(app=cast(Readio, object()))
+    request = AudiobookRequest(source=tmp_path / "book.epub")
+
+    assert backend.request_from_intent(paths, request) is resolved
+    with pytest.raises(InputValidationError, match="does not support audio retention"):
+        backend.request_from_intent(
+            paths, AudiobookRequest(source=request.source, retention_policy="final")
+        )
+
+
 def test_request_bridge_uses_persisted_intent_and_runtime_controls(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -892,8 +927,17 @@ def test_request_bridge_uses_persisted_intent_and_runtime_controls(
         rebuild_from="render",
         replace_output=True,
         new_variant=True,
+        retention_policy="rendered",
     )
-    resolved = cast(RenderRequest, object())
+
+    @dataclass(frozen=True)
+    class RetentionRenderRequest(RenderRequest):
+        retention_policy: str = "all"
+
+    resolved = RetentionRenderRequest(
+        source=tmp_path / "book.epub",
+        profile=paths.profile,
+    )
     calls: list[tuple[str, object]] = []
     api = backend_module.readio_api
     monkeypatch.setattr(api, "load_render_intent", lambda path: intent)
@@ -907,7 +951,10 @@ def test_request_bridge_uses_persisted_intent_and_runtime_controls(
     monkeypatch.setattr(api, "render_request_from_intent", render_request_from_intent)
     backend = ReadioBackend(app=cast(Readio, object()))
 
-    assert backend.request_from_intent(paths, request) is resolved
+    converted = backend.request_from_intent(paths, request)
+    assert converted.source == resolved.source
+    assert converted.profile == resolved.profile
+    assert converted.retention_policy == "rendered"
     assert calls == [
         (
             "request",
@@ -1091,6 +1138,47 @@ def test_inspect_and_render_map_public_gateway_results() -> None:
     ]
 
 
+def test_render_reports_cleanup_progress_after_export_is_reused() -> None:
+    request = RenderRequest(
+        source=Path("book.epub"),
+        profile=Path("narrator.renderprofile.toml"),
+        retention_policy="final",
+    )
+    export_event = WorkflowEvent(stage="export", kind="stage.reused")
+    result = SimpleNamespace(
+        output=Path("book.m4b"),
+        workspace=Path("book.ssmd-bundle"),
+        workspace_mode="bundle",
+        executed_stages=(),
+        reused_stages=("export",),
+        warnings=(),
+        variant="variant-a",
+        report=None,
+        retention={"policy": "final", "status": "completed", "bytes_unlinked": 1024},
+    )
+
+    def render(
+        value: RenderRequest, *, on_progress=None, include_report=False
+    ) -> object:
+        assert value is request
+        assert include_report is True
+        on_progress(export_event)
+        return result
+
+    backend = ReadioBackend(app=cast(Readio, SimpleNamespace(render=render)))
+    events: list[ApplicationEvent] = []
+
+    converted = backend.render(request, on_progress=events.append)
+
+    assert [event.stage for event in events] == ["export", "cleanup", "cleanup"]
+    assert [event.kind for event in events] == [
+        "stage.reused",
+        "stage.started",
+        "stage.completed",
+    ]
+    assert converted.retention == result.retention
+
+
 def test_normalize_workflow_error_retains_public_stage_context() -> None:
     details = {
         "specialist_code": "synthesis.backend_error",
@@ -1191,3 +1279,78 @@ def test_render_failure_reports_persisted_setup_paths() -> None:
         "intent": str(profile.parent / "render.readio.toml"),
         "profile": str(profile),
     }
+
+
+def test_retention_backend_uses_public_scoped_readio_apis(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "book.epub"
+    workspace = tmp_path / "book.ssmd-bundle"
+    final_output = tmp_path / "book.m4b"
+    composition = CompositionOptions(
+        renderplan_root=tmp_path / "renderplan",
+        voicerender_root=tmp_path / "voicerender",
+        output_root=tmp_path / "audiocompose",
+    )
+    render_request = RenderRequest(
+        source=source,
+        profile=tmp_path / "profile.toml",
+        chapters="1",
+        bundle=workspace,
+        variant="narrator",
+        output=final_output,
+        format="m4b",
+        voice_render=VoiceRenderOptions(speech="1"),
+        composition=composition,
+        export=ExportOptions(metadata={"title": "Book"}, cover=tmp_path / "cover.jpg"),
+    )
+    receipt = SimpleNamespace(
+        to_dict=lambda: {"verified": True, "output": str(final_output)}
+    )
+    storage = SimpleNamespace(
+        to_dict=lambda: {"artifact_count": 1, "reclaimable_bytes": 12}
+    )
+    plan = SimpleNamespace(to_dict=lambda: {"policy": "final"})
+    cleanup = SimpleNamespace(to_dict=lambda: {"status": "completed"})
+    observed: list[tuple[str, object, object | None]] = []
+
+    def inspect_audio_storage(request: RenderRequest) -> tuple[object, object]:
+        observed.append(("inspect", request, None))
+        return receipt, storage
+
+    def plan_audio_cleanup(request: RenderRequest, policy: str) -> object:
+        observed.append(("plan", request, policy))
+        return plan
+
+    app = SimpleNamespace(
+        inspect_audio_storage=inspect_audio_storage,
+        plan_audio_cleanup=plan_audio_cleanup,
+    )
+    backend = ReadioBackend(app=cast(Readio, app))
+    monkeypatch.setattr(
+        backend,
+        "request_from_intent",
+        lambda _paths, _request: render_request,
+    )
+    monkeypatch.setattr(
+        backend_module.readio_api,
+        "execute_cleanup",
+        lambda selected: cleanup if selected is plan else None,
+    )
+
+    paths = ProjectPaths.for_root(tmp_path / "project")
+    request = AudiobookRequest(source=source)
+    inspection = backend.inspect_audio_storage(paths, request)
+    selected_plan = backend.plan_audio_cleanup(paths, request, "final")
+    result = backend.execute_audio_cleanup(selected_plan)
+
+    assert inspection["final_output"] == {
+        "verified": True,
+        "output": str(final_output),
+    }
+    assert inspection["storage"] == {"artifact_count": 1, "reclaimable_bytes": 12}
+    assert observed == [
+        ("inspect", render_request, None),
+        ("plan", render_request, "final"),
+    ]
+    assert result.to_dict() == {"status": "completed"}

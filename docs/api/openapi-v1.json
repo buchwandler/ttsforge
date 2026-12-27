@@ -8193,6 +8193,12 @@
             "title": "Fresh",
             "default": false
           },
+          "retention_policy": {
+            "type": "string",
+            "enum": ["final", "rendered", "all"],
+            "title": "Retention Policy",
+            "default": "all"
+          },
           "new_variant": {
             "type": "boolean",
             "title": "New Variant",
@@ -8434,6 +8440,12 @@
             "type": "boolean",
             "title": "Fresh",
             "default": false
+          },
+          "retention_policy": {
+            "type": "string",
+            "enum": ["final", "rendered", "all"],
+            "title": "Retention Policy",
+            "default": "all"
           },
           "new_variant": {
             "type": "boolean",
@@ -8790,6 +8802,20 @@
                 "type": "null"
               }
             ]
+          },
+          "retention": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention"
           }
         },
         "additionalProperties": false,
@@ -9134,6 +9160,20 @@
               }
             ],
             "title": "Report"
+          },
+          "retention": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention"
           }
         },
         "additionalProperties": false,

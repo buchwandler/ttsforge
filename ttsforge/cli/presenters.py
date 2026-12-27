@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import cast
 
 from rich.console import Console
 from rich.table import Table
@@ -15,6 +16,7 @@ from ..application.models import (
     ConversionResultView,
     PreflightView,
     ProjectVariantView,
+    RetentionPolicy,
     SpacyModelView,
     WorkflowPlanView,
 )
@@ -114,6 +116,7 @@ def render_preflight(
     table.add_row("Chapters", _show(request.chapters))
     table.add_row("Output", _show(request.output))
     table.add_row("Format", "M4B")
+    table.add_row("Audio retention", _retention_label(request.retention_policy))
     table.add_row("Language", _show(request.language))
     table.add_row("Engine", _show(request.engine))
     table.add_row("Target", _show(request.target))
@@ -138,19 +141,117 @@ def render_preflight(
     render_workflow(preflight.workflow, console)
 
 
+def _retention_label(policy: RetentionPolicy) -> str:
+    return {
+        "final": "Final audiobook only",
+        "rendered": "Keep rendered speech",
+        "all": "Keep all audio",
+    }[policy]
+
+
+def render_dry_run_summary(policy: RetentionPolicy, console: Console) -> None:
+    console.print(
+        "Dry run: no rendering, export, cleanup, or preference changes were performed."
+    )
+    console.print(f"Audio retention: {_retention_label(policy)}")
+    if policy == "all":
+        console.print("Intermediate audio: retained")
+    else:
+        console.print("Cleanup estimate unavailable until final output verification.")
+
+
+def _format_storage_bytes(value: int) -> str:
+    size = float(value)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if size < 1024 or unit == "TiB":
+            return f"{size:.2f} {unit}" if unit != "B" else f"{int(size)} B"
+        size /= 1024
+    return f"{size:.2f} TiB"
+
+
+def render_storage_summary(payload: Mapping[str, object], console: Console) -> None:
+    receipt = cast(Mapping[str, object], payload["final_output"])
+    storage = cast(Mapping[str, object], payload["storage"])
+    console.print(f"Workspace: {payload['workspace']}")
+    console.print(f"Variant: {payload['variant']}")
+    console.print(f"Chapters: {payload['chapters']}")
+    console.print(f"Speech: {payload['speech']}")
+    status = "verified" if receipt.get("verified") else "not verified"
+    console.print(f"Final output: {receipt.get('output') or 'not recorded'} ({status})")
+    console.print(f"Intermediate artifacts: {storage.get('artifact_count', 0)}")
+    available_bytes = int(storage.get("reclaimable_bytes", 0) or 0)
+    console.print(
+        f"Available intermediate storage: ~{_format_storage_bytes(available_bytes)}"
+    )
+    artifacts = cast(Sequence[Mapping[str, object]], storage.get("artifacts", ()))
+    for artifact in artifacts:
+        size = artifact.get("size_bytes")
+        size_label = (
+            _format_storage_bytes(size) if isinstance(size, int) else "size unknown"
+        )
+        reason = artifact.get("reason")
+        suffix = f"; {reason}" if reason else ""
+        console.print(
+            f"  {artifact.get('owner')} {artifact.get('scope')} "
+            f"[{artifact.get('availability')}] {size_label} "
+            f"{artifact.get('path')}{suffix}"
+        )
+    errors = cast(Sequence[str], storage.get("errors", ()))
+    for error in errors:
+        console.print(f"Warning: {error}")
+
+
+def render_cleanup_plan(plan: Mapping[str, object], console: Console) -> None:
+    receipt = cast(Mapping[str, object], plan["receipt"])
+    candidates = cast(Mapping[str, object], plan["candidate_artifact_ids"])
+    composed = cast(Sequence[object], candidates.get("audiocompose", ()))
+    rendered = cast(Mapping[str, Sequence[object]], candidates.get("voicerender", {}))
+    candidate_count = len(composed) + sum(len(ids) for ids in rendered.values())
+    console.print(f"Workspace: {plan['workspace']}")
+    console.print(f"Variant: {plan['variant']}")
+    console.print(f"Chapters: {plan['chapters']}")
+    console.print(
+        f"Retention: {_retention_label(cast(RetentionPolicy, plan['policy']))}"
+    )
+    console.print(f"Verified final output: {receipt.get('output')}")
+    console.print(f"Candidate artifacts: {candidate_count}")
+    estimated = int(plan.get("reclaimable_bytes", 0) or 0)
+    console.print(f"Estimated storage: ~{_format_storage_bytes(estimated)}")
+    errors = cast(Sequence[str], plan.get("inspection_errors", ()))
+    for error in errors:
+        console.print(f"Warning: {error}")
+
+
+def render_cleanup_result(result: Mapping[str, object], console: Console) -> None:
+    events = cast(Sequence[Mapping[str, object]], result.get("events", ()))
+    removed = sum(event.get("status") == "pruned" for event in events)
+    console.print(f"Cleanup status: {result.get('status')}")
+    console.print(f"Intermediate artifacts removed: {removed}")
+    reclaimed = int(result.get("bytes_unlinked", 0) or 0)
+    console.print(f"Storage reclaimed: ~{_format_storage_bytes(reclaimed)}")
+    warnings = cast(Sequence[str], result.get("warnings", ()))
+    for warning in warnings:
+        console.print(f"Warning: {warning}")
+
+
 def render_completion(
     result: ConversionResultView,
     console: Console,
     *,
     elapsed_seconds: float | None = None,
     configuration_variant: str | None = None,
+    retention_policy: RetentionPolicy | None = None,
 ) -> None:
-    console.print("Audiobook created")
+    if "export" in result.reused_stages:
+        console.print("Existing audiobook verified and reused")
+    else:
+        console.print("Audiobook created successfully")
     if configuration_variant is not None:
         console.print(f"Config variant: {configuration_variant}")
     if result.variant is not None:
         console.print(f"Render variant: {result.variant}")
     console.print(f"Output: {result.output}")
+    console.print("Output verification: Passed")
     if elapsed_seconds is not None:
         console.print(f"Elapsed: {format_elapsed(elapsed_seconds)}")
     if result.workspace is not None:
@@ -159,6 +260,37 @@ def render_completion(
         console.print(f"Executed: {', '.join(result.executed_stages)}")
     if result.reused_stages:
         console.print(f"Reused: {', '.join(result.reused_stages)}")
+
+    retention = result.retention or {}
+    raw_policy = retention.get("policy", retention_policy)
+    if raw_policy in {"final", "rendered", "all"}:
+        policy = cast(RetentionPolicy, raw_policy)
+        console.print(f"Audio retention: {_retention_label(policy)}")
+        if policy != "all":
+            events = retention.get("events", [])
+            outcomes = (
+                [event for event in events if isinstance(event, dict)]
+                if isinstance(events, (list, tuple))
+                else []
+            )
+            removed = sum(event.get("status") == "pruned" for event in outcomes)
+            protected = sum(event.get("status") == "protected" for event in outcomes)
+            failed = sum(event.get("status") == "failed" for event in outcomes)
+            if retention.get("status") == "skipped":
+                console.print("Intermediate audio: cleanup skipped")
+            elif removed:
+                console.print(f"Intermediate audio: {removed:,} files removed")
+            else:
+                console.print("Intermediate audio: no eligible files removed")
+            bytes_unlinked = retention.get("bytes_unlinked", 0)
+            if isinstance(bytes_unlinked, int) and bytes_unlinked > 0:
+                console.print(
+                    f"Storage reclaimed: ~{_format_storage_bytes(bytes_unlinked)}"
+                )
+            if protected:
+                console.print(f"Protected artifacts: {protected}")
+            if failed:
+                console.print(f"Cleanup failures: {failed}")
     for warning in result.warnings:
         console.print(f"Warning: {warning}")
 

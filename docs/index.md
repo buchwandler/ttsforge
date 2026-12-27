@@ -9,7 +9,7 @@ and does not change the CLI workflow. See the [server guide](server.md), the
 [Studio API reference](studio-api.md), and the checked-in
 [OpenAPI schema](api/openapi-v1.json).
 
-TTSForge requires Readio `>=0.6.11,<0.7`. The base installation remains
+TTSForge requires Readio `>=0.6.15,<0.7`. The base installation remains
 provider-neutral; engine integrations are installed separately. See
 [Installation](installation.md).
 
@@ -23,6 +23,7 @@ migration-readio
 Historical migration notes <migration-v0.4>
 quickstart
 cli
+audio-retention
 server
 projects
 configuration
@@ -35,6 +36,12 @@ adr/0001-runtime-and-worker-protocol-audit
 application-architecture
 changelog
 Documentation sources <README>
+```
+
+```{toctree}
+:hidden:
+
+Audio retention source map <audio-retention-source-map>
 ```
 
 ```{toctree}

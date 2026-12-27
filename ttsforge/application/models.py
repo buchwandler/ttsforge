@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+RetentionPolicy = Literal["final", "rendered", "all"]
+
 
 @dataclass(frozen=True, slots=True)
 class ProjectPaths:
@@ -148,8 +150,11 @@ class AudiobookRequest:
     replace_output: bool = False
     fresh: bool = False
     new_variant: bool = False
+    retention_policy: RetentionPolicy = "all"
 
     def __post_init__(self) -> None:
+        if self.retention_policy not in {"final", "rendered", "all"}:
+            raise ValueError("retention_policy must be 'final', 'rendered', or 'all'")
         metadata = self.metadata.overlay(
             AudiobookMetadata(title=self.title, author=self.author, cover=self.cover)
         )
@@ -478,3 +483,4 @@ class ConversionResultView:
     warnings: tuple[str, ...] = ()
     variant: str | None = None
     execution: ExecutionSummaryView | None = None
+    retention: Mapping[str, object] | None = None

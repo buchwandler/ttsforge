@@ -225,3 +225,4 @@
 {"data":{"row_count":1},"event":"audit.created","event_id":"event-0225","record_revisions":{"commit_audit_sheet":1},"release_version":"0.5.5","schema_version":2}
 {"data":{"updated_rows":1},"event":"audit.updated","event_id":"event-0226","record_revisions":{"commit_audit_sheet":2},"release_version":"0.5.5","schema_version":2}
 {"data":{"entry_ids":["entry-0001"],"synced_audit_rows":1},"event":"entry.batch_added","event_id":"event-0227","record_revisions":{"commit_audit_sheet":3,"entry:0.5.5/entry-0001":1,"release:0.5.5":3},"release_version":"0.5.5","schema_version":2}
+{"data":{"kind":"added","status":"accepted"},"entry_id":"entry-0002","event":"entry.added","event_id":"event-0228","record_revisions":{"entry:0.5.5/entry-0002":1,"release:0.5.5":4},"release_version":"0.5.5","schema_version":2}
