@@ -280,6 +280,8 @@ ttsforge server start --port 8765 --state-dir ~/.local/state/ttsforge
 The default host is `127.0.0.1`; non-loopback bind addresses are rejected. Use `--port 0` to request an ephemeral port. Startup writes one JSON `server.ready` record to stdout with the actual port and API version. Normal diagnostics go to stderr. Use repeatable `--allow-origin ORIGIN` options only for trusted browser origins. Wildcard origins are rejected.
 
 During the transition, `ttsforge serve` and `python -m ttsforge.server` remain compatible wrappers when the addon is installed. See the [server guide](server.md) and [Studio API reference](studio-api.md).
+`ttsforge server status` performs a bounded health probe. `ttsforge server doctor [--state-dir PATH] [--json]` checks local prerequisites without modifying server state. Status exits 0 when healthy, 1 for an unhealthy or unreachable server, and 2 for invalid configuration; doctor exits 1 when a required check fails.
+
 
 ## `doctor` (audiobook prerequisites)
 

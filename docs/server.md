@@ -51,6 +51,12 @@ The v1 OpenAPI 3.1 schema is checked in at
 but `GET /openapi.json` publicly serves the runtime schema as contract metadata.
 Protected API operations declare HTTP bearer authentication in both schemas.
 
+## Status and doctor
+
+`ttsforge server status` checks `/api/v1/health` once with a bounded timeout and response-size limit. It does not send a bearer token. Use `--endpoint` for a base URL or `--host` and `--port` for the default loopback endpoint. Exit codes are 0 for healthy, 1 for unreachable, unhealthy, or incompatible responses, and 2 for invalid configuration.
+
+`ttsforge server doctor` checks package versions and addon compatibility, required imports, the worker module, and state-directory accessibility. It does not create state, start workers, or read or print bearer-token values. A missing state directory is a warning. Required-check failures return exit code 1. `--json` produces machine-readable output.
+
 ## Managed G2Lex assets
 
 All pronunciation routes require the bearer token. Upload a local dictionary with
