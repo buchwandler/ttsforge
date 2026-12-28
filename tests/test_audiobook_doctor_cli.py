@@ -5,6 +5,7 @@ from importlib import import_module
 from io import StringIO
 from typing import Any
 
+import click
 import readio.api as readio_api
 from rich.console import Console
 from typer.testing import CliRunner
@@ -249,9 +250,9 @@ def test_root_doctor_selector_errors_are_usage_errors(monkeypatch) -> None:
     empty_engine = _invoke(["doctor", "--engine", " "])
 
     assert missing_engine.exit_code == 2
-    assert "--target requires --engine" in missing_engine.output
+    assert "--target requires --engine" in click.unstyle(missing_engine.output)
     assert empty_engine.exit_code == 2
-    assert "--engine cannot be empty" in empty_engine.output
+    assert "--engine cannot be empty" in click.unstyle(empty_engine.output)
 
 
 def test_root_doctor_catalog_errors_are_redacted_in_json(monkeypatch) -> None:
@@ -291,4 +292,4 @@ def test_root_doctor_is_listed_with_documented_selectors() -> None:
     assert "doctor" in root_help.stdout
     assert doctor_help.exit_code == 0
     for option in ("--engine", "--target", "--language", "--json", "--debug"):
-        assert option in doctor_help.stdout
+        assert option in click.unstyle(doctor_help.stdout)
