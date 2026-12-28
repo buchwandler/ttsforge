@@ -261,25 +261,25 @@ runnable targets. `voices` lists voices available for the optional
 engine/target/language filters. Discovery results depend on the installed Readio
 integrations and local environment. All three commands support `--json` and `--debug`.
 
-## `serve`
+## `server` and legacy `serve`
 
-Run the optional local HTTP API used by TTSForge Studio:
+Install the optional HTTP server addon in the same environment as TTSForge:
 
 ```bash
-ttsforge serve --port 8765 --token "$TTSFORGE_TOKEN" \
-  --state-dir ~/.local/state/ttsforge
+python -m pip install ttsforge-server
 ```
 
-The server extra is required. The default host is `127.0.0.1`; non-loopback bind
-addresses are rejected. Use `--port 0` to request an ephemeral port. Startup writes one
-JSON `server.ready` record to stdout with the actual port and API version. Normal
-diagnostics go to stderr. The bearer token can be provided through `TTSFORGE_TOKEN`
-instead of `--token`.
+Start it through the core command or the standalone command:
 
-Use repeatable `--allow-origin ORIGIN` options only for trusted browser origins.
-Wildcard origins are rejected. The command also accepts `--state-dir`, `--log-level`,
-and `--debug`. `python -m ttsforge.server` provides the same options and launcher. See
-the [server guide](server.md) and [Studio API reference](studio-api.md).
+```bash
+export TTSFORGE_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+ttsforge server start --port 8765 --state-dir ~/.local/state/ttsforge
+# or: ttsforge-server start --port 8765 --state-dir ~/.local/state/ttsforge
+```
+
+The default host is `127.0.0.1`; non-loopback bind addresses are rejected. Use `--port 0` to request an ephemeral port. Startup writes one JSON `server.ready` record to stdout with the actual port and API version. Normal diagnostics go to stderr. Use repeatable `--allow-origin ORIGIN` options only for trusted browser origins. Wildcard origins are rejected.
+
+During the transition, `ttsforge serve` and `python -m ttsforge.server` remain compatible wrappers when the addon is installed. See the [server guide](server.md) and [Studio API reference](studio-api.md).
 
 ## `doctor` (audiobook prerequisites)
 

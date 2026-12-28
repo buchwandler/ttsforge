@@ -60,6 +60,27 @@ included in the published TTSForge 0.5.4 package. See the
 [CLI reference](https://github.com/buchwandler/ttsforge/blob/main/docs/cli.md) for its
 scope.
 
+## Optional TTSForge Library addon
+
+TTSForge Library is a separate, optional package for ebook catalogue sync, search,
+downloads, and audiobook integration. Install it into the same environment as TTSForge
+to enable `ttsforge library`:
+
+```sh
+uv tool install ttsforge --with ttsforge-library
+```
+
+For audiobook conversion through the addon, install its conversion extra instead:
+
+```sh
+uv tool install ttsforge --with 'ttsforge-library[conversion]'
+```
+
+Separate isolated tool environments do not share addon entry points. The standalone
+`ttsforge-library` command remains usable without the TTSForge host. See the [installation
+and user guide](https://github.com/buchwandler/ttsforge-library). Its documentation covers
+library commands and catalogue behavior.
+
 ## What happens
 
 1. Inspect the EPUB's title, author, and chapters.

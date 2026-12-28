@@ -1,5 +1,21 @@
 # Troubleshooting
 
+## Optional TTSForge Library addon
+
+`ttsforge library` is provided by the separate `ttsforge-library` package. If the host
+reports that no addon is installed, install the addon into the same environment as
+TTSForge. With uv, use `uv tool install ttsforge --with ttsforge-library`. For conversion
+support, use `uv tool install ttsforge --with 'ttsforge-library[conversion]'`. Separate
+isolated tool environments cannot share entry points; the standalone `ttsforge-library`
+command does not require the host.
+
+If the host reports duplicate registrations, remove duplicate addon installations from
+that environment. If it reports an addon API version mismatch, install compatible host
+and addon releases. Do not bypass the compatibility check. See the
+See the [TTSForge Library guide](https://github.com/buchwandler/ttsforge-library) for
+addon details. Read the [host addon contract](api/index.md#cli-addon-contract) for the
+registration and compatibility rules.
+
 ## No synthesis engine appears
 
 `ttsforge list` can inspect an EPUB with the base package. Rendering needs a Readio

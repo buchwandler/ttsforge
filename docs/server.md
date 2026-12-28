@@ -1,61 +1,36 @@
 # Local API server
 
-TTSForge supports the CLI and the local HTTP API used by TTSForge Studio. The server is
-a supported Studio interface, not a browser application: it does not include a browser
-UI, Tauri shell, or frontend assets. Normal CLI use does not start a server or require
-HTTP dependencies.
+The HTTP API is distributed as the optional `ttsforge-server` addon. It is the interface used by TTSForge Studio and other clients, not a browser application. Core-only TTSForge installations do not start an HTTP server.
 
 ## Install and start
 
-Install the `server` extra to add FastAPI, Pydantic, Uvicorn, and multipart upload
-support:
+Install the addon in the same Python environment as TTSForge:
 
 ```bash
-python -m pip install "ttsforge[server]"
+python -m pip install ttsforge-server
 ```
 
-Provide a private bearer token through the `TTSFORGE_TOKEN` environment variable, or
-pass it with `--token`:
+Set a private bearer token, then start the foreground server:
 
 ```bash
 export TTSFORGE_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-ttsforge serve --port 8765 --state-dir ~/.local/state/ttsforge
+ttsforge-server start --port 8765 --state-dir ~/.local/state/ttsforge
 ```
 
-The server binds to `127.0.0.1` by default. `--host` accepts loopback addresses such as
-`127.0.0.1`, `::1`, and `localhost`. Non-loopback addresses, including `0.0.0.0`, are
-rejected. The default port is `8765`; pass `--port 0` to let the operating system choose
-an available port.
+The TTSForge host command is `ttsforge server start`. The standalone module command is `python -m ttsforge_server start`. During the transition, `ttsforge serve` and `python -m ttsforge.server` remain compatible wrappers when the addon is installed.
 
-At startup the process writes one JSON readiness record to stdout after the API has
-started. The record contains `type` (`server.ready`), `host`, the actual `port`, and
-`api_version`. Normal Uvicorn diagnostics are written to stderr. This makes port-zero
-startup usable by a supervising desktop application without parsing log messages.
+The server binds to `127.0.0.1` by default. It accepts loopback addresses such as `127.0.0.1`, `::1`, and `localhost`, and rejects non-loopback hosts. The default port is `8765`; `--port 0` asks the operating system to choose a port. A token is required through `--token` or `TTSFORGE_TOKEN`.
 
-The same launcher is available through the module entry point:
+After Uvicorn starts, the process writes one JSON readiness record to stdout. It contains `type` (`server.ready`), `host`, the actual `port`, and `api_version`. Uvicorn diagnostics go to stderr. Startup failures exit nonzero without a readiness record.
 
-```bash
-python -m ttsforge.server \
-  --host 127.0.0.1 \
-  --port 8765 \
-  --token "$TTSFORGE_TOKEN" \
-  --state-dir ~/.local/state/ttsforge
-```
-
-Both commands accept `--host`, `--port`, `--token`, `--state-dir`, repeatable
-`--allow-origin`, `--log-level`, and `--debug`. `TTSFORGE_TOKEN` can supply the token
-when `--token` is omitted. Log levels are `critical`, `error`, `warning`, `info`,
-`debug`, and `trace`.
-
-If the server dependencies are missing, the launcher prints:
+If HTTP dependencies are missing, the launcher prints:
 
 ```text
-The local API requires the TTSForge server extra.
-Install with: uv pip install "ttsforge[server]"
+The TTSForge server addon requires its HTTP dependencies.
+Install with: uv pip install "ttsforge-server"
 ```
 
-The server logs an unexpected-error traceback only when `--debug` is enabled. The client
-receives the same generic error response in either mode.
+The server logs an unexpected-error traceback only when `--debug` is enabled. The client receives the same generic error response in either mode.
 
 ## Local security boundary
 

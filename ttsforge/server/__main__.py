@@ -1,45 +1,27 @@
-"""Run the TTSForge Studio API with ``python -m ttsforge.server``."""
+"""Compatibility entry point for ``python -m ttsforge.server``."""
 
 from __future__ import annotations
 
-import argparse
-import os
+import sys
 from collections.abc import Sequence
-from pathlib import Path
+
+from typer.main import get_command
+
+from ..addons import AddonError, load_addon
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Run the TTSForge local API.")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, choices=range(65536), default=8765)
-    parser.add_argument("--token", default=os.environ.get("TTSFORGE_TOKEN"))
-    parser.add_argument("--state-dir", type=Path)
-    parser.add_argument(
-        "--allow-origin",
-        action="append",
-        default=[],
-        help="Explicitly allow a browser origin. May be repeated.",
-    )
-    parser.add_argument(
-        "--log-level",
-        choices=("critical", "error", "warning", "info", "debug", "trace"),
-        default="info",
-    )
-    parser.add_argument("--debug", action="store_true")
-    args = parser.parse_args(argv)
-    if not args.token:
-        parser.error("--token is required (or set TTSFORGE_TOKEN).")
+    try:
+        registration = load_addon("server")
+    except AddonError as error:
+        print(f"Unable to start TTSForge Server: {error}", file=sys.stderr)
+        raise SystemExit(1) from error
 
-    from .launcher import run_server
-
-    run_server(
-        host=args.host,
-        port=args.port,
-        token=args.token,
-        state_dir=args.state_dir,
-        allowed_origins=args.allow_origin,
-        log_level=args.log_level,
-        debug=args.debug,
+    forwarded_args = ["start", *(sys.argv[1:] if argv is None else argv)]
+    get_command(registration.app).main(
+        args=forwarded_args,
+        prog_name="python -m ttsforge.server",
+        standalone_mode=True,
     )
 
 

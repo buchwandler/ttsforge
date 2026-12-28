@@ -940,7 +940,7 @@ def test_narration_api_reports_reconciled_workflow_progress(
 def test_runtime_endpoint_exposes_only_normalized_package_and_tool_status(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from ttsforge.server import app as server_app
+    from ttsforge_server import app as server_app
 
     client, _, _ = make_client(tmp_path)
     versions = {

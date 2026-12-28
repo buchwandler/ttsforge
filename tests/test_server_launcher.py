@@ -13,18 +13,51 @@ from pathlib import Path
 from urllib.request import urlopen
 
 import pytest
+import typer
 from typer.testing import CliRunner
 
+from ttsforge import addons
 from ttsforge.cli.app import app
 from ttsforge.server import launcher
 
 
-def test_serve_command_uses_shared_launcher_and_options(
+def test_serve_command_forwards_options_to_server_addon(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    addon_app = typer.Typer(no_args_is_help=False)
     calls: list[dict[str, object]] = []
-    monkeypatch.setattr(launcher, "run_server", lambda **kwargs: calls.append(kwargs))
 
+    @addon_app.callback()
+    def root() -> None:
+        pass
+
+    @addon_app.command()
+    def start(
+        host: str = "127.0.0.1",
+        port: int = 8765,
+        token: str = "",
+        state_dir: Path | None = None,
+        allow_origin: list[str] | None = None,
+        log_level: str = "info",
+        debug: bool = False,
+    ) -> None:
+        calls.append(
+            {
+                "host": host,
+                "port": port,
+                "token": token,
+                "state_dir": state_dir,
+                "allowed_origins": allow_origin,
+                "log_level": log_level,
+                "debug": debug,
+            }
+        )
+
+    def load_addon(command: str) -> addons.AddonRegistration:
+        assert command == "server"
+        return addons.AddonRegistration(addons.ADDON_API_VERSION, addon_app)
+
+    monkeypatch.setattr(addons, "load_addon", load_addon)
     result = CliRunner().invoke(
         app,
         [
@@ -92,8 +125,8 @@ def test_missing_optional_server_dependencies_have_precise_diagnostic(
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == (
-        "The local API requires the TTSForge server extra.\n"
-        'Install with: uv pip install "ttsforge[server]"\n'
+        "The TTSForge server addon requires its HTTP dependencies.\n"
+        'Install with: uv pip install "ttsforge-server"\n'
     )
 
 

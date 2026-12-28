@@ -100,17 +100,47 @@ an existing tool installation, add `--force` to that command. The English spaCy 
 remains a separate data install. `uv` is optional for ordinary pip installation and
 conversion.
 
-## Optional server
+## Optional TTSForge Library addon
 
-The HTTP API is optional and does not install a frontend. Install the existing server
-extra with:
+The library addon is a separate package. Install it in the same environment as TTSForge
+so the host can discover its entry point:
 
 ```sh
-python -m pip install "ttsforge[server]"
+uv tool install ttsforge --with ttsforge-library
 ```
 
-This does not install a synthesis engine. See the [server guide](server.md) and
-[Studio API reference](studio-api.md).
+For conversion integration, install the addon conversion extra:
+
+```sh
+uv tool install ttsforge --with 'ttsforge-library[conversion]'
+```
+
+In an existing virtual environment, use that environment's Python:
+
+```sh
+python -m pip install ttsforge ttsforge-library
+# Or, when using the conversion adapter:
+python -m pip install ttsforge 'ttsforge-library[conversion]'
+```
+
+The library addon independently declares host addon API version 1. Its conversion extra
+requires `ttsforge>=0.5.4,<0.6`; the host rejects an incompatible declared API version
+rather than silently overriding it. Check the installed integration with
+`ttsforge library --help` and `ttsforge library sync --help` verify the installed
+integration. Library synchronization is an explicit provider operation and may use the
+network. The standalone `ttsforge-library` command remains available without the host.
+See the [TTSForge Library guide](https://github.com/buchwandler/ttsforge-library).
+Its documentation covers the menu, providers, sync, and conversion behavior.
+
+## Optional server
+
+The HTTP API is distributed as the `ttsforge-server` addon and does not install a frontend. Install it separately in the same Python environment:
+
+```sh
+python -m pip install ttsforge-server
+```
+
+This does not install a synthesis engine. See the [server guide](server.md) and [Studio API reference](studio-api.md).
 
 ## Development installation
 

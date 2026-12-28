@@ -86,7 +86,10 @@ def load_addon(command: str) -> AddonRegistration:
         raise AddonLoadError(
             f"Addon {entry_point.value!r} returned an invalid CLI application."
         )
-    if registration.api_version != ADDON_API_VERSION:
+    if (
+        type(registration.api_version) is not int
+        or registration.api_version != ADDON_API_VERSION
+    ):
         raise AddonCompatibilityError(
             f"Addon {entry_point.value!r} uses addon API "
             f"{registration.api_version}; TTSForge supports API {ADDON_API_VERSION}."

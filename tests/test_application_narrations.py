@@ -35,6 +35,7 @@ class FakeJobManager:
     def submit(self, request, overrides, *, narration_id=None):
         from types import SimpleNamespace
 
+        pytest.importorskip("ttsforge_server")
         from ttsforge.server.jobs import JobState
 
         return SimpleNamespace(id="narration-job", state=JobState.QUEUED)
@@ -733,6 +734,7 @@ def test_studio_narration_routes_create_list_preflight_job_and_delete(
 
     from fastapi.testclient import TestClient
 
+    pytest.importorskip("ttsforge_server")
     from ttsforge.server.app import create_app
 
     project, _, audiobook, _ = _services(tmp_path)

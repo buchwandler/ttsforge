@@ -161,6 +161,32 @@ def library_command(ctx: typer.Context) -> None:
     )
 
 
+def _server_addon_command(args: list[str], *, prog_name: str) -> None:
+    from ..addons import AddonError, load_addon
+
+    try:
+        registration = load_addon("server")
+    except AddonError as exc:
+        typer.echo(f"Unable to start TTSForge Server: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+    addon_command = get_command(registration.app)
+    addon_command.main(args=args, prog_name=prog_name, standalone_mode=True)
+
+
+@app.command(
+    "server",
+    context_settings={
+        "allow_extra_args": True,
+        "ignore_unknown_options": True,
+        "help_option_names": [],
+    },
+)
+def server_command(ctx: typer.Context) -> None:
+    """Run the optional TTSForge Server addon."""
+    _server_addon_command(list(ctx.args), prog_name="ttsforge server")
+
+
 @app.callback()
 def root(
     version: Annotated[
@@ -2753,18 +2779,25 @@ def serve(
     ] = "info",
     debug: Annotated[bool, typer.Option("--debug")] = False,
 ) -> None:
-    """Run the optional TTSForge Studio local API."""
-    from ..server.launcher import run_server
-
-    run_server(
-        host=host,
-        port=port,
-        token=token,
-        state_dir=state_dir,
-        allowed_origins=allow_origin or (),
-        log_level=log_level,
-        debug=debug,
-    )
+    """Run the optional TTSForge Studio local API through the server addon."""
+    args = [
+        "start",
+        "--host",
+        host,
+        "--port",
+        str(port),
+        "--token",
+        token,
+        "--log-level",
+        log_level,
+    ]
+    if state_dir is not None:
+        args.extend(("--state-dir", str(state_dir)))
+    for origin in allow_origin or ():
+        args.extend(("--allow-origin", origin))
+    if debug:
+        args.append("--debug")
+    _server_addon_command(args, prog_name="ttsforge serve")
 
 
 __all__ = [

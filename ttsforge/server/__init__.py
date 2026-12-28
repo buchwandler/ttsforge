@@ -1,1 +1,1 @@
-"""Optional local HTTP API for TTSForge Studio."""
+"""Compatibility namespace for the optional ttsforge-server addon."""

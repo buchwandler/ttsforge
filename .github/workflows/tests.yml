@@ -36,4 +36,4 @@ jobs:
         run: ruff check ttsforge tests
       - name: Test
         working-directory: ttsforge
-        run: pytest -q
+        run: pytest -q --ignore-glob="tests/test_server_*.py"
