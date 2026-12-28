@@ -10,6 +10,17 @@ ttsforge projects info ~/Audiobooks/Novel.ttsforge --json
 The list command discovers candidate project directories below a library root. Invalid
 candidates remain visible with an `error` field.
 
+## Audiobook prerequisite check
+
+Current source builds provide
+`ttsforge doctor [--engine ENGINE] [--target TARGET] [--language LANG] [--json] [--debug]`.
+It reads local offline catalog/resource inventory, does not prompt or run synthesis, and
+distinguishes inspection readiness from render prerequisites. A `ready` result is not an
+end-to-end synthesis claim or model-cache verification; a first render may still
+download model assets. `--target` requires `--engine`; status `unknown` is not proof of
+missing assets. This command is not in published TTSForge 0.5.4, and remains separate
+from `ttsforge runtime doctor`.
+
 ## Create or reuse an audiobook project
 
 ```bash

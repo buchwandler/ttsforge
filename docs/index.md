@@ -1,17 +1,19 @@
 # TTSForge documentation
 
-TTSForge is an audiobook workflow product over Readio. It inspects EPUBs, resolves
-audiobook setup in a TTSForge project directory, and delegates workflow planning and M4B
-rendering to Readio. TTSForge supports its CLI and a local HTTP API for Studio.
+TTSForge turns DRM-free EPUB ebooks into chaptered M4B audiobooks. It helps select
+chapters, language, and an available speech voice, then delegates workflow planning and
+rendering to Readio. The base install can inspect EPUBs; synthesis needs a separately
+installed engine integration, its inference backend, and local audio tools. See
+[Installation](installation.md) before converting.
 
-The supported local HTTP API is Studio's backend interface. It is installed separately
-and does not change the CLI workflow. See the [server guide](server.md), the
-[Studio API reference](studio-api.md), and the checked-in
-[OpenAPI schema](api/openapi-v1.json).
+The supported product interfaces are the CLI and the local HTTP API for Studio. The
+server is optional. See the [server guide](server.md) and
+[Studio API reference](studio-api.md).
 
-TTSForge requires Readio `>=0.6.15,<0.7`. The base installation remains
-provider-neutral; engine integrations are installed separately. See
-[Installation](installation.md).
+The current source checkout requires Readio `>=0.6.16,<0.7`; the TTSForge base remains
+provider-neutral. The tested Kokoro CPU route uses Readio's `readio[kokoro]` integration
+plus `onnxvoice[cpu]`; model downloads and licenses remain separate. See
+[Installation](installation.md) for the verified route and its platform limits.
 
 ```{toctree}
 :maxdepth: 2
@@ -23,11 +25,12 @@ migration-readio
 Historical migration notes <migration-v0.4>
 quickstart
 cli
+troubleshooting
+voices
 audio-retention
 server
 projects
 configuration
-voices
 ssmd
 filename_templates
 testing
@@ -36,6 +39,7 @@ adr/0001-runtime-and-worker-protocol-audit
 application-architecture
 changelog
 Documentation sources <README>
+Maintainer adoption checklist <maintainer-adoption-checklist>
 ```
 
 ```{toctree}
@@ -43,6 +47,7 @@ Documentation sources <README>
 
 Audio retention source map <audio-retention-source-map>
 Audiobook variant source map <audiobook-variant-source-map>
+Adoption implementation evidence <adoption-implementation-evidence>
 ```
 
 ```{toctree}
@@ -61,21 +66,14 @@ ttsforge convert novel.epub
 ttsforge status novel.ttsforge
 ```
 
-The default project is `novel.ttsforge/` beside the EPUB. It contains a Readio render
-intent, narrator profile, and persistent SSMD bundle. The default final output is
-`novel.m4b`. Readio owns workflow state, reuse decisions, and rendering.
+The default project is `novel.ttsforge/` beside the source, and the default final output
+is `novel.m4b`. The project stores saved setup for retry. Readio owns workflow state,
+reuse decisions, and rendering. TTSForge does not duplicate Readio's internal project
+schema or engine implementation.
 
 See the [Readio API guide](https://github.com/buchwandler/readio/blob/main/docs/api.md)
-and [project guide](https://github.com/buchwandler/readio/blob/main/docs/projects.md)
-for service details. TTSForge does not duplicate Readio's internal project schema or
-engine documentation.
+for the public integration boundary.
 
 ## License
 
 TTSForge is released under the MIT License.
-
-## Indices and tables
-
-- {ref}`genindex`
-- {ref}`modindex`
-- {ref}`search`

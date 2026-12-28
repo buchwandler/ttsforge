@@ -1,6 +1,6 @@
 # Testing and integration checks
 
-TTSForge requires Readio `>=0.6.15,<0.7`. The public API contract test checks the
+TTSForge requires Readio `>=0.6.16,<0.7`. The public API contract test checks the
 workflow gateway, catalog and engine-model inventory/lifecycle APIs, typed
 render/workflow contracts, normalized errors, and progress types required by the
 adapter.
@@ -45,7 +45,7 @@ generated TypeScript, and manifest with
 
 ## Practical acceptance checks
 
-Before a package release, exercise a real conversion with Readio `>=0.6.15,<0.7` and a
+Before a package release, exercise a real conversion with Readio `>=0.6.16,<0.7` and a
 supported engine integration:
 
 1. Convert a fresh EPUB to the default M4B and verify the `.ttsforge/` intent, profile,

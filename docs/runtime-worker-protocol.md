@@ -32,7 +32,12 @@ ttsforge runtime verify --lock PATH --json
 capabilities without loading a model inventory. `verify` without `--lock` is
 observed-only verification; a locked verification requires a runtime lock and can
 optionally use `--smoke-test`. These reports do not certify GPU support, a supported
-platform matrix, portability, or release readiness.
+platform matrix, portability, or release readiness. The separate root command
+`ttsforge doctor` is audiobook-specific. It uses offline, read-only Readio
+catalog/resource observations and does not change `runtime doctor`, `runtime verify`, or
+worker protocol contracts. It does not run synthesis and is available in the current
+source branch, not the published TTSForge 0.5.4 package; see the
+[CLI reference](cli.md).
 
 The v1 runtime specification and lock formats are defined by
 [runtime-v1.schema.json](../schemas/ttsforge-runtime-v1.schema.json) and
@@ -53,7 +58,7 @@ manifest. Separately, worker preflight/render can authorize Readio's public spaC
 provisioning through the explicit `allow_model_downloads` request flag; the default is
 false.
 
-The package supports Python `>=3.10` and Readio `>=0.6.15,<0.7`. The audit environment
+The package supports Python `>=3.10` and Readio `>=0.6.16,<0.7`. The audit environment
 used Readio 0.6.14. Runtime specifications distinguish native and container targets, and
 accelerator choices are validated against the declared target. The schema rejects ROCm.
 A valid specification is not evidence that an engine or accelerator has been tested.

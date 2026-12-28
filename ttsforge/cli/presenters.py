@@ -20,6 +20,7 @@ from ..application.models import (
     SpacyModelView,
     WorkflowPlanView,
 )
+from ..runtime.audiobook_diagnostics import AudiobookDiagnosticReport
 from .catalog import (
     CatalogChoiceView,
     EngineChoiceView,
@@ -378,3 +379,52 @@ def render_catalog(
         console.print(styled)
         for detail in details:
             console.print(Text(f"     {detail}"))
+
+
+def render_audiobook_doctor(
+    report: AudiobookDiagnosticReport, console: Console
+) -> None:
+    console.print("Audiobook readiness")
+    inspection = "ready" if report.inspection_ready else "not ready"
+    readiness = report.render_prerequisites.replace("_", " ")
+    console.print(f"EPUB inspection prerequisites: {inspection}")
+    console.print(f"Render prerequisites: {readiness}")
+    console.print("Synthesis verification: not performed.")
+
+    groups = (
+        (
+            "Required checks",
+            {
+                "python-version",
+                "host-platform",
+                "distribution-ttsforge",
+                "distribution-readio",
+                "distribution-audioexport",
+                "distribution-voicerender",
+                "tool-ffmpeg",
+                "tool-ffprobe",
+                "readio-api",
+                "engine-catalog",
+                "engine-target",
+                "voice-catalog",
+                "model-resources",
+            },
+        ),
+        ("Optional observations", {"tool-uv", "spacy", "accelerator"}),
+    )
+    for heading, check_ids in groups:
+        group_checks = [item for item in report.checks if item.id in check_ids]
+        if not group_checks:
+            continue
+        console.print(heading)
+        for item in group_checks:
+            console.print(f"  {item.status}: {item.message}")
+            if item.remediation:
+                console.print(f"    Remediation: {item.remediation}")
+
+    if report.render_prerequisites == "ready":
+        console.print(
+            "Prerequisites appear ready, but synthesis has not been verified."
+        )
+    else:
+        console.print("Follow the remediation above and rerun `ttsforge doctor`.")

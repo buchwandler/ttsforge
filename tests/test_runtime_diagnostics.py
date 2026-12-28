@@ -55,6 +55,7 @@ def make_inventory() -> dict[str, object]:
         "tools": {
             "ffmpeg": {"available": True, "path": "/ffmpeg", "version": "ffmpeg 7"},
             "ffprobe": {"available": True, "path": "/ffprobe", "version": "ffprobe 7"},
+            "uv": {"available": True, "path": "/uv", "version": "uv 7"},
         },
         "accelerators": {
             "cpu": {"state": "available"},
@@ -285,3 +286,46 @@ def test_runtime_cli_reports_capability_and_lock_errors_as_json(
     assert json.loads(capabilities.output)["error"]["type"] == "InputValidationError"
     assert verification.exit_code == 1
     assert json.loads(verification.output)["error"]["type"] == "RuntimeLockError"
+
+
+def test_runtime_cli_doctor_and_observed_verify_match_baseline_contract(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fixture_path = (
+        Path(__file__).parent / "fixtures" / "runtime_diagnostics_contract_v1.json"
+    )
+    contract = json.loads(fixture_path.read_text(encoding="utf-8"))
+    inventory = make_inventory()
+    monkeypatch.setattr(cli_module, "runtime_status", lambda: inventory)
+    monkeypatch.setattr(diagnostics, "runtime_status", lambda: inventory)
+    runner = CliRunner()
+
+    doctor = runner.invoke(app, ["runtime", "doctor", "--json"])
+    doctor_report = json.loads(doctor.output)
+    expected_doctor = contract["doctor"]
+    assert doctor.exit_code == expected_doctor["ready_exit_code"]
+    assert doctor_report["schema"] == expected_doctor["schema"]
+    assert doctor_report["version"] == expected_doctor["version"]
+    assert set(doctor_report) == set(expected_doctor["required_keys"])
+    assert [check["id"] for check in doctor_report["checks"]] == expected_doctor[
+        "check_ids"
+    ]
+
+    verification = runner.invoke(app, ["runtime", "verify", "--json"])
+    verification_report = json.loads(verification.output)
+    expected_verify = contract["verify"]
+    assert verification.exit_code == expected_verify["ready_exit_code"]
+    assert verification_report["schema"] == expected_verify["schema"]
+    assert verification_report["version"] == expected_verify["version"]
+    assert verification_report["mode"] == expected_verify["observed_mode"]
+    assert set(verification_report) == set(expected_verify["required_keys"])
+    assert verification_report["verified"] is True
+
+    tools = cast(dict[str, dict[str, object]], inventory["tools"])
+    tools["ffprobe"] = {"available": False, "version": None}
+    blocked_doctor = runner.invoke(app, ["runtime", "doctor", "--json"])
+    blocked_verify = runner.invoke(app, ["runtime", "verify", "--json"])
+    assert blocked_doctor.exit_code == expected_doctor["blocked_exit_code"]
+    assert json.loads(blocked_doctor.output)["ready"] is False
+    assert blocked_verify.exit_code == expected_verify["blocked_exit_code"]
+    assert json.loads(blocked_verify.output)["verified"] is False

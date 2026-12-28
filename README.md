@@ -1,107 +1,138 @@
-[![PyPI - Version](https://img.shields.io/pypi/v/ttsforge)](https://pypi.org/project/ttsforge/)
-![PyPI - Python Version](https://img.shields.io/pypi/pyversions/ttsforge)
-![PyPI - Downloads](https://img.shields.io/pypi/dm/ttsforge)
-[![codecov](https://codecov.io/gh/buchwandler/ttsforge/graph/badge.svg?token=iCHXwbjAXG)](https://codecov.io/gh/buchwandler/ttsforge)
+[![PyPI version](https://img.shields.io/pypi/v/ttsforge)](https://pypi.org/project/ttsforge/)
+![Supported Python](https://img.shields.io/pypi/pyversions/ttsforge)
+[![Tests](https://github.com/buchwandler/ttsforge/actions/workflows/tests.yml/badge.svg)](https://github.com/buchwandler/ttsforge/actions/workflows/tests.yml)
 
 # TTSForge
 
-**TTSForge is an audiobook-oriented command-line frontend for Readio.** It turns EPUBs
-into M4B audiobooks while Readio owns workflow planning, synthesis, composition,
-progress, and export.
+Turn your DRM-free EPUB ebooks into chaptered M4B audiobooks you can listen to on your
+own devices. Choose from supported text-to-speech voices, including local synthesis when
+a local engine is installed. TTSForge is free and open-source software with no TTSForge
+subscription.
 
-TTSForge requires `readio>=0.6.16,<0.7`. Its base dependencies are provider-neutral.
-Install and configure a Readio engine integration separately when you want to synthesize
-speech; use Readio's installation documentation for the integrations supported by your
-platform.
+[Installation](https://github.com/buchwandler/ttsforge/blob/main/docs/installation.md) ·
+[Quick start](https://github.com/buchwandler/ttsforge/blob/main/docs/quickstart.md) ·
+[Voices](https://github.com/buchwandler/ttsforge/blob/main/docs/voices.md) ·
+[Troubleshooting](https://github.com/buchwandler/ttsforge/blob/main/docs/troubleshooting.md)
 
-## What it does
+## From EPUB to audiobook
 
-- Inspect EPUB metadata and chapters without creating a project.
-- Guide audiobook setup and persist it for retries.
-- Render and export an M4B through Readio's public workflow API.
-- Inspect workflow status and discover Readio engines, targets, and voices.
-- Create additional narration variants while reusing shared book preparation.
-- Choose intermediate-audio retention, inspect scoped storage, and confirm safe cleanup.
-- Preserve existing TTSForge/Readio 0.4 project data without automatic migration.
+TTSForge inspects a DRM-free EPUB, lets you choose chapters and speech settings, shows a
+workflow preflight, then renders a chaptered M4B. Your project saves its setup so you
+can retry a failed render or create another narration without repeating shared book
+preparation. The default output is next to the EPUB.
 
 ## Quick start
 
-Install TTSForge, then inspect and convert a book:
+The base package can inspect books. Rendering needs a Readio synthesis integration, its
+inference backend and model assets, plus FFmpeg and FFprobe. The tested Kokoro CPU route
+and operating-system notes are in the
+[installation guide](https://github.com/buchwandler/ttsforge/blob/main/docs/installation.md).
 
 ```bash
-python -m pip install ttsforge
+python -m pip install --upgrade pip
+python -m pip install ttsforge "readio[kokoro]" "onnxvoice[cpu]"
+```
+
+Install FFmpeg separately and ensure both `ffmpeg` and `ffprobe` are on `PATH`. The
+tested Linux CPU route also needs the English spaCy model `en_core_web_sm`, installed
+with `python -m spacy download en_core_web_sm`.
+
+The first render may download several hundred megabytes of model, voice, and
+pronunciation assets to local cache. Internet access may be needed. Engine, voice, and
+model licenses are separate from TTSForge's MIT license. The two-chapter CPU workflow
+was verified on Linux x86_64 with Python 3.13; other platforms, accelerators, targets,
+and voices are not certified.
+
+Inspect an EPUB and then convert it:
+
+```bash
 ttsforge list novel.epub
 ttsforge convert novel.epub
 ```
 
-In an interactive terminal, conversion guides you through missing chapter and voice
-setup, shows a read-only preflight, then asks before rendering. Setup is saved before
-rendering, so a failed attempt can be retried with the saved choices.
+The interactive converter helps choose chapters and an available engine, target, and
+voice, then confirms its preflight before rendering. It saves the selected setup for
+retry. The output is `novel.m4b` by default. For inspection only, install just
+`ttsforge` and run `ttsforge list novel.epub`; that base install does not provide speech
+synthesis. The source branch also includes `ttsforge doctor` for offline
+render-prerequisite checks. It does not load models or verify synthesis, and it is not
+included in the published TTSForge 0.5.4 package. See the
+[CLI reference](https://github.com/buchwandler/ttsforge/blob/main/docs/cli.md) for its
+scope.
 
-For automation, specify the chapter selection and any setup values you want to pin:
+## What happens
 
-```bash
-ttsforge convert novel.epub --chapters 1-5 --engine ENGINE --target TARGET --voice VOICE --non-interactive
+1. Inspect the EPUB's title, author, and chapters.
+2. Select chapters and language, then choose an engine, target, and voice available in
+   your environment.
+3. Review the preflight and confirm rendering.
+4. Find the chaptered M4B beside the book, or use `--output` to choose another path.
+5. Re-run with the saved setup, or use narration commands for an additional voice setup.
+
+## Why TTSForge
+
+- Use a local synthesis engine when one is installed and selected.
+- Reuse book preparation and saved settings across retries and narrations.
+- Select chapters, choose speech voices, and adjust pronunciation and pauses through
+  supported settings.
+- Keep intermediate audio according to an explicit retention policy.
+- Inspect and confirm workflow readiness before rendering; TTSForge does not silently
+  replace an existing audiobook.
+
+TTSForge does not remove DRM, bundle every speech engine, or promise that every voice or
+model is freely licensed. It does not certify universal GPU or platform support. Model
+and voice downloads may require internet access and have their own licensing terms.
+
+## Example command output
+
+This short original sample is generated by the repository's
+[small EPUB script](https://github.com/buchwandler/ttsforge/blob/main/examples/create_sample_epub.py).
+The transcript below is from running the installed CLI against that fixture; it is not
+an audiobook performance claim.
+
+```text
+$ python examples/create_sample_epub.py /tmp/ttsforge-sample.epub
+Created original two-chapter EPUB: /tmp/ttsforge-sample.epub
+$ ttsforge list /tmp/ttsforge-sample.epub
+┏━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
+┃ # ┃ Title                ┃ Characters ┃
+┡━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
+│ 1 │ The First Window     │ 138        │
+│ 2 │ A Light Kept Burning │ 137        │
+└───┴──────────────────────┴────────────┘
 ```
 
-`--json` is also prompt-free. See [Quick start](docs/quickstart.md) and the
-[CLI reference](docs/cli.md) for details.
+The example contains original text written for this repository. No generated audio clip
+is included because model and voice redistribution rights have not been established.
 
-## Projects and output
+## Advanced workflows
 
-For `novel.epub`, the default project is `novel.ttsforge/` beside the source, and the
-default output is `novel.m4b`. The project contains Readio's saved render intent and
-narrator profile plus the persistent `book.ssmd-bundle/` workspace. Use `--project` to
-choose another location or `--fresh` to start in a separate project directory. See
-[Projects and outputs](docs/projects.md).
+Use `ttsforge narration create`, `list`, and `render` for additional narrations.
+`preview` can synthesize a short text excerpt with a saved narration. The older
+`convert --new-variant` option remains as a deprecated compatibility adapter; new work
+should use narration commands. See the
+[CLI reference](https://github.com/buchwandler/ttsforge/blob/main/docs/cli.md),
+[projects guide](https://github.com/buchwandler/ttsforge/blob/main/docs/projects.md),
+and
+[audio retention guide](https://github.com/buchwandler/ttsforge/blob/main/docs/audio-retention.md).
 
-Output replacement and stage rebuild are separate explicit controls: use
-`--replace-output` to authorize replacing an existing M4B, and `--rebuild-from STAGE` to
-ask Readio to rebuild from a selected workflow stage.
+## Documentation and support
 
-To use a different synthesis setup while keeping the project's prepared book state, run
-`ttsforge convert novel.epub --new-variant`. TTSForge stores the alternate Readio setup
-under `variants/<configuration-key>/` and writes a separately named M4B. It reuses the
-project's SSMD bundle and leaves the base setup and output untouched. Use
-`ttsforge info` to inspect alternate setups.
+- [Installation](https://github.com/buchwandler/ttsforge/blob/main/docs/installation.md)
+- [Quick start](https://github.com/buchwandler/ttsforge/blob/main/docs/quickstart.md)
+- [Engine and voice discovery](https://github.com/buchwandler/ttsforge/blob/main/docs/voices.md)
+- [Troubleshooting](https://github.com/buchwandler/ttsforge/blob/main/docs/troubleshooting.md)
+- [CLI reference](https://github.com/buchwandler/ttsforge/blob/main/docs/cli.md)
+- [Examples](https://github.com/buchwandler/ttsforge/blob/main/examples/README.md)
+- [Migration guide](https://github.com/buchwandler/ttsforge/blob/main/docs/migration-readio.md)
+- [Report an issue](https://github.com/buchwandler/ttsforge/issues)
+- [MIT license](https://github.com/buchwandler/ttsforge/blob/main/LICENSE)
 
-Use `ttsforge narration render novel.ttsforge NARRATION_ID` to resume a saved narration.
-Use `--rebuild-from STAGE` for an explicit stage rebuild; `--replace-output` separately
-authorizes replacing an existing M4B. An export-only rebuild fails with an explanation
-when required retained render audio is unavailable, rather than silently synthesizing.
+## Architecture
 
-## Discover engines and voices
-
-```bash
-ttsforge engines
-ttsforge targets --engine ENGINE --language en-us
-ttsforge voices --engine ENGINE --target TARGET --language en-us
-```
-
-Catalog contents and runtime availability depend on installed Readio integrations and
-local configuration.
-
-## Migration from TTSForge 0.4
-
-TTSForge 0.5 uses Readio's 0.6.1 workflow-gateway API and a new `.ttsforge/` project
-layout. Existing TTSForge or Readio 0.4 workspaces cannot be resumed by this version.
-They are rejected without automatic migration or mutation. Keep them as-is and start a
-separate project with `--fresh` or an explicit new `--project` path. See the
-[migration guide](docs/migration-readio.md).
-
-The former backend-specific commands and configuration interface are not part of the
-audiobook CLI. TTSForge's supported interface is the command line; Python integrations
-should use Readio's public `readio.api` directly. See the
-[API boundary](docs/api/index.md).
-
-## Documentation
-
-- [Installation](docs/installation.md)
-- [Quick start](docs/quickstart.md)
-- [CLI reference](docs/cli.md)
-- [Project lifecycle](docs/projects.md)
-- [Saved setup](docs/configuration.md)
-- [Engine and voice discovery](docs/voices.md)
-- [Migration guide](docs/migration-readio.md)
-- [Python API boundary](docs/api/index.md)
-- [Examples](examples/README.md)
+TTSForge owns the audiobook-facing CLI, setup, and project workflow. It delegates
+synthesis and rendering to Readio's public workflow API. Readio and the selected engine,
+voice, and model keep their own installation requirements and licenses. Python
+integrations that need Readio workflow APIs should use `readio.api` directly, as
+described in the
+[API boundary](https://github.com/buchwandler/ttsforge/blob/main/docs/api/index.md).

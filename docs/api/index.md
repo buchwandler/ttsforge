@@ -13,7 +13,7 @@ audiobook Skill and its CLI, project, narration, and QC references are packaged 
 distribution.
 
 Python integrations should use Readio's public `readio.api` workflow gateway. TTSForge
-requires Readio `>=0.6.15,<0.7` and uses typed source inspection, render-intent helpers,
+requires Readio `>=0.6.16,<0.7` and uses typed source inspection, render-intent helpers,
 engine discovery, workflow inspection, rendering, and normalized engine-model inventory
 and lifecycle APIs.
 
@@ -59,7 +59,6 @@ execution uses Readio's public `execute_cleanup()` function; TTSForge does not d
 specialist-owned files itself.
 
 Use the [Readio API guide](https://github.com/buchwandler/readio/blob/main/docs/api.md)
-and [project guide](https://github.com/buchwandler/readio/blob/main/docs/projects.md)
 for the complete public contract. See [Installation](../installation.md) for the
 dependency floor and development setup.
 

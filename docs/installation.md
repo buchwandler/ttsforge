@@ -1,103 +1,147 @@
 # Installation
 
-TTSForge is an audiobook frontend for Readio. It delegates rendering to Readio's public
-workflow API and does not bundle a speech engine.
+TTSForge turns DRM-free EPUBs into chaptered M4B audiobooks. It supports Python 3.10 or
+newer. The core package is provider-neutral and can inspect EPUBs without a speech
+engine. Rendering needs a compatible Readio engine integration and FFmpeg tools.
 
 ## Requirements
 
-TTSForge requires Readio `>=0.6.15,<0.7`, which provides the workflow gateway,
-render-intent helpers, source inspection, engine discovery, and normalized engine-model
-inventory and lifecycle APIs used by the CLI and Studio. A Readio source checkout is not
-required for a normal installation.
+- Python 3.10 or newer.
+- A DRM-free EPUB file.
+- For rendering, `ffmpeg` and `ffprobe` available on `PATH`.
+- For synthesis, a Readio engine integration installed in the same Python environment as
+  TTSForge. The integration or model may need internet access for an initial download.
+  Follow the selected engine, voice, and model's own license terms.
 
-TTSForge supports Python 3.10 or newer. Engine runtimes and audio tooling depend on the
-selected Readio integration and platform.
+TTSForge does not install system packages or choose another voice or backend when a
+prerequisite is missing. Hardware and platform support depend on the selected
+integration.
 
-## Install from PyPI
+## Recommended pip installation
 
-```bash
-python -m pip install ttsforge
+Create a virtual environment and activate it. Commands differ by shell.
+
+POSIX shell:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
 ```
 
-The base TTSForge installation is provider-neutral. Install a Readio engine integration
-separately when speech synthesis is needed. Consult the
-[Readio installation guide](https://github.com/buchwandler/readio/blob/main/docs/index.md)
-for the supported integrations and their platform requirements. TTSForge does not guess
-or provide a parallel set of engine extras.
+Windows PowerShell:
 
-## Packaged audiobook Skill
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-The distribution includes the TTSForge audiobook Skill and its CLI, project, narration,
-and QC references under `ttsforge/skills/ttsforge/`. Access the installed resource with
-`importlib.resources`; the Skill routes audiobook production to TTSForge and generic
-speech or document rendering to Readio.
+Install TTSForge, the verified Readio Kokoro integration, and the CPU inference backend
+into the same environment:
 
-## Optional Studio server
+```sh
+python -m pip install --upgrade pip
+python -m pip install ttsforge "readio[kokoro]" "onnxvoice[cpu]"
+python -m spacy download en_core_web_sm
+```
 
-The HTTP API is optional and does not install a frontend. Install its dependencies with:
+Readio 0.6.16 publishes the `kokoro` extra, which installs VoiceRender's Kokoro
+integration. It does not install ONNX Runtime. The tested Linux CPU route therefore also
+installs `onnxvoice[cpu]` in the same environment. TTSForge does not add the Kokoro
+integration extra or ONNX Runtime to its base dependencies; the provider-neutral base
+stays unchanged.
 
-```bash
+The English first-render test used spaCy's separate `en_core_web_sm` model, installed
+above. The first render populated several hundred megabytes of local model, voice, and
+pronunciation assets for this target; sizes and licenses vary.
+
+A two-chapter local CPU conversion using Kokoro target `v1.0` and voice `af_heart` was
+verified on Linux x86_64 with Python 3.13.17, Readio 0.6.16, VoiceRender 0.2.19,
+PyKokoro 0.10.16, ONNX Runtime 1.32.0, and FFmpeg/FFprobe. `ffprobe` confirmed both
+chapter titles. This does not certify other platforms, accelerators, targets, or voices.
+
+Verify the installed packages and the FFmpeg tools:
+
+```sh
+python -m pip show ttsforge readio voicerender pykokoro onnxvoice onnxruntime spacy en-core-web-sm
+ffmpeg -version
+ffprobe -version
+```
+
+Official FFmpeg download and build instructions: <https://ffmpeg.org/download.html>.
+Install a distribution that provides both commands; TTSForge does not install FFmpeg.
+Use the vendor or operating-system package instructions for your platform. Avoid
+`sudo pip`, automatic system package installation, and shell-piped installers.
+
+The current source branch includes the separate, read-only audiobook readiness command
+`ttsforge doctor`. It uses local offline inventory and never loads a model, downloads
+resources, or runs synthesis; a `ready` result is not end-to-end rendering
+certification. This command is absent from the latest published TTSForge package, PyPI
+0.5.4. For that release, inspect available engines with `ttsforge engines` and use the
+normal conversion preflight; see the [CLI reference](cli.md) for the distinction.
+
+## Inspection-only installation
+
+For EPUB inspection without synthesis:
+
+```sh
+python -m pip install ttsforge
+ttsforge list novel.epub
+```
+
+The base package does not install an engine. `ttsforge convert` needs the additional
+rendering prerequisites above.
+
+## Existing environments and uv
+
+If using an existing virtual environment, use its `python -m pip` for TTSForge and both
+optional packages. For uv 0.11.21 or newer, the tested package-resolution route is
+`uv tool install ttsforge --with 'readio[kokoro]' --with 'onnxvoice[cpu]'`. To replace
+an existing tool installation, add `--force` to that command. The English spaCy model
+remains a separate data install. `uv` is optional for ordinary pip installation and
+conversion.
+
+## Optional server
+
+The HTTP API is optional and does not install a frontend. Install the existing server
+extra with:
+
+```sh
 python -m pip install "ttsforge[server]"
 ```
 
-The `studio` extra installs the HTTP server dependencies and Readio's optional spaCy
-support. It does not install a synthesis-engine integration. Install a supported Readio
-engine integration separately when synthesis is needed. See the
-[server guide](server.md) for startup, token, and origin policy options, and the
-[Studio API reference](studio-api.md) for the HTTP contract.
-
-Set `TTSFORGE_TOKEN` and start the local server with an ephemeral port:
-
-```bash
-export TTSFORGE_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-ttsforge serve --port 0
-```
-
-The default host is loopback. The launcher prints one JSON readiness record to stdout
-with the selected port; server diagnostics go to stderr.
+This does not install a synthesis engine. See the [server guide](server.md) and
+[Studio API reference](studio-api.md).
 
 ## Development installation
 
-For local development, check out TTSForge beside a Readio checkout that provides the
-required `>=0.6.15,<0.7` API, then install both editable:
+For local development, use a Readio checkout that satisfies the dependency floor in
+`pyproject.toml`:
 
-```bash
+```sh
 python -m venv .venv
-. .venv/bin/activate                 # Windows: .venv\Scripts\activate
+. .venv/bin/activate                 # Windows: .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e ../readio -e ".[dev]"
 ```
 
-The local Readio checkout must satisfy the declared API version floor. Installing an
-older checkout editable does not provide the required contract.
+The local Readio checkout must provide the declared public API. Installing an older
+checkout editable does not satisfy the dependency contract.
 
-## Verify the environment
+## Troubleshooting
 
-```bash
+See [Troubleshooting](troubleshooting.md) for missing engines or FFmpeg tools,
+unsupported Python/platform combinations, first model downloads, existing output
+protection, and retrying a saved setup.
+
+## Further checks
+
+```sh
 ttsforge --help
 ttsforge engines
-ttsforge targets --engine ENGINE
-```
-
-`engines` reports the engines exposed by Readio. `targets` lists the runnable targets
-for one engine. Availability depends on the installed Readio integrations and local
-environment. The runtime diagnostic commands, JSONL worker, container build definitions,
-and their unsupported portability and hardware boundaries are documented in
-[Runtime and worker protocol](runtime-worker-protocol.md).
-
-For a real workflow, inspect and convert an EPUB:
-
-```bash
 ttsforge list novel.epub
 ttsforge convert novel.epub
 ```
 
-## Tests and lint
-
-From the TTSForge checkout with its development dependencies installed:
-
-```bash
-python -m pytest -q
-ruff check .
-mypy ttsforge
-```
+The interactive converter guides setup, shows a preflight, and confirms before
+rendering. It saves the setup before synthesis so a failed run can be retried. See
+[Quick start](quickstart.md), [Voices](voices.md), and [CLI reference](cli.md).

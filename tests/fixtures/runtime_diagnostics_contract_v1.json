@@ -1,0 +1,38 @@
+{
+  "doctor": {
+    "schema": "ttsforge-runtime-doctor",
+    "version": 1,
+    "required_keys": ["schema", "version", "ready", "scope", "checks", "inventory"],
+    "check_ids": [
+      "python-version",
+      "host-platform",
+      "distribution-ttsforge",
+      "distribution-readio",
+      "distribution-audioexport",
+      "tool-ffmpeg",
+      "tool-ffprobe",
+      "tool-uv",
+      "accelerator-observation"
+    ],
+    "ready_exit_code": 0,
+    "blocked_exit_code": 1
+  },
+  "verify": {
+    "schema": "ttsforge-runtime-verification",
+    "version": 1,
+    "required_keys": [
+      "schema",
+      "version",
+      "mode",
+      "lock_hash",
+      "verified",
+      "checks",
+      "inventory",
+      "claims",
+      "verification_scope"
+    ],
+    "observed_mode": "observed-only",
+    "ready_exit_code": 0,
+    "blocked_exit_code": 1
+  }
+}

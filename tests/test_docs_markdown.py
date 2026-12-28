@@ -27,6 +27,9 @@ def test_installation_and_migration_docs_are_present() -> None:
     for path in (
         ROOT / "README.md",
         DOCS / "installation.md",
+        DOCS / "troubleshooting.md",
+        DOCS / "maintainer-adoption-checklist.md",
+        ROOT / "examples" / "create_sample_epub.py",
         DOCS / "migration-readio.md",
         DOCS / "testing.md",
         DOCS / "server.md",

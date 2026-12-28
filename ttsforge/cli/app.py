@@ -48,6 +48,7 @@ from ..application.models import (
 from ..application.narrations import NarrationApplicationService
 from ..application.preview import PreviewApplicationService, PreviewRequest
 from ..application.qc import QcApplicationService
+from ..application.resources import ResourceApplicationService
 from ..application.retention import (
     load_retention_preference,
     save_retention_preference,
@@ -55,6 +56,10 @@ from ..application.retention import (
 from ..application.service import AudiobookApplicationService
 from ..application.speech_profiles import discover_speech_replacement_profiles
 from ..runtime import runtime_doctor, runtime_status, verify_runtime
+from ..runtime.audiobook_diagnostics import (
+    AudiobookDiagnosticReport,
+    audiobook_diagnostics,
+)
 from .catalog import (
     CatalogChoiceView,
     TargetChoiceView,
@@ -66,6 +71,7 @@ from .catalog import (
 from .chapters import choose_chapters
 from .interaction import InteractionMode, resolve_interaction_mode
 from .presenters import (
+    render_audiobook_doctor,
     render_catalog,
     render_cleanup_plan,
     render_cleanup_result,
@@ -166,6 +172,53 @@ def root(
     del version
 
 
+@app.command("doctor")
+def doctor_command(
+    engine: Annotated[
+        str | None, typer.Option("--engine", help="Limit checks to one engine.")
+    ] = None,
+    target: Annotated[
+        str | None,
+        typer.Option("--target", help="Limit checks to one target; requires --engine."),
+    ] = None,
+    language: Annotated[
+        str | None,
+        typer.Option("--language", help="Limit voice checks to one language."),
+    ] = None,
+    json_mode: Annotated[bool, typer.Option("--json")] = False,
+    debug: Annotated[bool, typer.Option("--debug")] = False,
+) -> None:
+    """Inspect local audiobook render prerequisites without running synthesis."""
+    for value, name in (
+        (engine, "--engine"),
+        (target, "--target"),
+        (language, "--language"),
+    ):
+        if value is not None and not value.strip():
+            raise typer.BadParameter(f"{name} cannot be empty.")
+    if target is not None and engine is None:
+        raise typer.BadParameter("--target requires --engine.")
+
+    def inspect() -> AudiobookDiagnosticReport:
+        backend, _ = _service()
+        return audiobook_diagnostics(
+            CatalogApplicationService(backend),
+            ResourceApplicationService(backend),
+            inventory=runtime_status(),
+            engine=engine,
+            target=target,
+            language=language,
+        )
+
+    report = _run(inspect, debug=debug)
+    if json_mode:
+        _json_dump(asdict(report))
+    else:
+        render_audiobook_doctor(report, _output)
+    if report.render_prerequisites != "ready":
+        raise typer.Exit(code=1)
+
+
 def _service() -> tuple[Any, AudiobookApplicationService]:
     from ..readio_backend import ReadioBackend, create_readio
 
@@ -203,7 +256,35 @@ def _workflow_failure_summary(
     return tuple(summary)
 
 
-def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
+def _should_suggest_doctor(error: Exception) -> bool:
+    message = str(error).casefold()
+    if "ffmpeg" in message or "ffprobe" in message:
+        return True
+    if not isinstance(error, WorkflowFailureError):
+        return False
+    if error.package == "voicerender" and error.stage == "preflight":
+        return True
+    return error.category == "workflow preflight failure" and (
+        error.package in {"voicerender", "audioexport"}
+        or "engine" in message
+        or "renderer" in message
+    )
+
+
+def _print_doctor_hint() -> None:
+    typer.echo(
+        "Run `ttsforge doctor` to check engine and FFmpeg prerequisites.",
+        err=True,
+    )
+
+
+def _run(
+    action: Callable[[], T],
+    *,
+    debug: bool,
+    failure_code: int = 1,
+    suggest_doctor: bool = False,
+) -> T:
     try:
         return action()
     except Exception as error:
@@ -278,6 +359,8 @@ def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
                     default=str,
                 )
                 typer.echo(f"Details: {details_json}", err=True)
+            if suggest_doctor and _should_suggest_doctor(expected):
+                _print_doctor_hint()
             typer.echo("Use --debug for a traceback.", err=True)
         else:
             typer.echo(f"Error: {expected}", err=True)
@@ -290,6 +373,8 @@ def _run(action: Callable[[], T], *, debug: bool, failure_code: int = 1) -> T:
                     json.dumps(details, ensure_ascii=False, default=str),
                     err=True,
                 )
+            if suggest_doctor and _should_suggest_doctor(expected):
+                _print_doctor_hint()
             typer.echo("Use --debug for a traceback.", err=True)
         raise typer.Exit(code=failure_code) from error
 
@@ -2068,7 +2153,7 @@ def convert(
         return preparation, preflight, result, spacy_model, progress.elapsed_seconds
 
     preparation, preflight, result, spacy_model, elapsed_seconds = _run(
-        action, debug=debug
+        action, debug=debug, suggest_doctor=not json_mode
     )
     if result is None:
         return

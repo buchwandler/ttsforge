@@ -281,6 +281,27 @@ Wildcard origins are rejected. The command also accepts `--state-dir`, `--log-le
 and `--debug`. `python -m ttsforge.server` provides the same options and launcher. See
 the [server guide](server.md) and [Studio API reference](studio-api.md).
 
+## `doctor` (audiobook prerequisites)
+
+```bash
+ttsforge doctor [--engine ENGINE] [--target TARGET] [--language LANG] [--json] [--debug]
+```
+
+This source-branch command inspects local render prerequisites through offline,
+read-only catalog and resource inventory. It does not prompt, access the network,
+install or load models, create a project, or run synthesis. It reports EPUB inspection
+readiness separately from render prerequisites. `ready` means the observed Readio
+inventory reports prerequisites present; it is not a cache-content or model-load
+verification, and a first render may still download model assets. It does not certify
+that synthesis works. Missing or unknown required evidence exits 1, ready prerequisites
+exit 0, and invalid selectors exit 2. `--target` requires `--engine`; `--language` is an
+optional filter and no language is assumed by default. `--debug` requests a traceback
+for an exception. `--json` emits the `ttsforge-audiobook-doctor` v1 report. `uv` and
+accelerator observations are informational.
+
+This command is not included in the latest published TTSForge 0.5.4 package. It is
+separate from `ttsforge runtime doctor`, whose existing output contract is unchanged.
+
 ## `runtime` and `worker`
 
 Inspect the installed runtime and start the machine-facing JSONL worker:
@@ -304,7 +325,8 @@ authorization, image limits, and Hub integration.
 The TTSForge 0.5 CLI focuses on `convert`, `narration`, `preview`, `metadata`,
 `chapters`, `check`, `list`, `info`, `status`, `engines`, `targets`, `voices`, and
 optional `serve`. Earlier root-level commands such as `plan`, `config`, `models`,
-`formats`, `doctor`, and `ssmd` are not registered. Runtime diagnostics are exposed
-under `ttsforge runtime`. The former backend-specific `read`, `sample`, `demo`,
-`download`, and `phonemes` commands are also removed. See the
+`formats`, and `ssmd` are not registered. Runtime diagnostics remain under
+`ttsforge runtime`; the separate audiobook readiness `doctor` is documented above and is
+available in the current source branch, not PyPI 0.5.4. The former backend-specific
+`read`, `sample`, `demo`, `download`, and `phonemes` commands are also removed. See the
 [migration guide](migration-readio.md).

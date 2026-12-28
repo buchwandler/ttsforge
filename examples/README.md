@@ -1,53 +1,65 @@
 # TTSForge examples
 
-These examples use the TTSForge CLI and Readio's workflow gateway. TTSForge does not
-implement a renderer directly; Readio owns persistent workflow state, synthesis,
-composition, and export.
+These examples use TTSForge's CLI and Readio's public workflow gateway. Rendering
+requires a Readio engine integration and FFmpeg/FFprobe; see
+[Installation](../docs/installation.md) first.
 
-## Inspect a source before conversion
+## Reproducible small-book workflow
 
-```bash
-ttsforge list novel.epub --json > chapters.json
-ttsforge info novel.epub --json > book.json
+Create a tiny, original, DRM-free two-chapter EPUB with a title and author. The story
+text is authored in `create_sample_epub.py` and is not copied from a published book.
+
+```sh
+python examples/create_sample_epub.py ./small-original.epub
+ttsforge list ./small-original.epub
+ttsforge convert ./small-original.epub
+```
+
+`convert` guides an interactive user through available chapters, language, and
+engine/target/voice setup. It shows a preflight and requests confirmation before
+synthesis. The default output is `small-original.m4b`; its chapters follow the EPUB
+selection. The project saves the setup for retries. The script only writes the EPUB path
+you pass and does not install packages or download models.
+
+If using the base-only installation, the first two commands work, but conversion cannot
+synthesize until a Readio integration and FFmpeg/FFprobe are installed. For a verified
+Kokoro route and current limitations, see [Installation](../docs/installation.md) and
+[Troubleshooting](../docs/troubleshooting.md).
+
+## Inspect a source
+
+```sh
+ttsforge list ./small-original.epub
+ttsforge info ./small-original.epub
 ```
 
 These commands inspect the EPUB without creating a project.
 
-## Create and inspect a project
+## Choose chapters and output
 
-```bash
-ttsforge convert novel.epub --chapters 1-8
-ttsforge status novel.ttsforge --json
-ttsforge convert novel.epub --project ./projects/novel
+```sh
+ttsforge convert ./small-original.epub --chapters 1-2 \
+  --output ./audio/small-original.m4b
 ```
 
-The chapter selection and setup are saved in the project. Choose a different project
-path or use `--fresh` for a separate chapter selection:
+TTSForge never replaces an existing M4B unless `--replace-output` is explicitly
+supplied. `--rebuild-from` requests workflow rebuilding and is independent from output
+replacement.
 
-```bash
-ttsforge convert novel.epub --chapters 9-12 \
-  --project ./projects/novel-part-two
+## Additional narrations
+
+After the first project has a saved setup, create and render another narration:
+
+```sh
+ttsforge narration create ./small-original.ttsforge --name "Second narrator" \
+  --engine kokoro --target v1.0 --voice af_heart
+ttsforge narration list ./small-original.ttsforge
+ttsforge narration render ./small-original.ttsforge NARRATION_ID
 ```
 
-## Discover choices and set up conversion
-
-```bash
-ttsforge engines
-ttsforge targets --engine ENGINE --language en-us
-ttsforge voices --engine ENGINE --target TARGET --language en-us
-ttsforge convert novel.epub --engine ENGINE --target TARGET --voice VOICE
-```
-
-## Output and rebuild controls
-
-```bash
-ttsforge convert novel.epub --output ./audio/novel.m4b
-ttsforge convert novel.epub --replace-output
-ttsforge convert novel.epub --rebuild-from render
-```
-
-`--replace-output` authorizes replacing the final M4B. `--rebuild-from` asks Readio to
-rebuild from a workflow stage. M4B is the supported final audiobook format.
+Use the narration identifier printed by the create/list command. The Kokoro values are
+an example, not a guarantee of availability on every system. See
+[Engine and voice discovery](../docs/voices.md).
 
 ## Python integrations
 

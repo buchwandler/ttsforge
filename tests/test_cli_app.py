@@ -3616,3 +3616,69 @@ def test_completion_reports_reused_final_output_as_verified() -> None:
     summary = output.getvalue()
     assert "Existing audiobook verified and reused" in summary
     assert "Output verification: Passed" in summary
+
+
+@pytest.mark.parametrize(
+    ("message", "category", "package", "stage", "expected_hint"),
+    [
+        (
+            "ffmpeg executable is missing",
+            "workflow preflight failure",
+            "audioexport",
+            "export",
+            True,
+        ),
+        (
+            "selected engine is not runnable",
+            "workflow preflight failure",
+            "voicerender",
+            "preflight",
+            True,
+        ),
+        (
+            "temporary renderer failure",
+            "render-stage failure",
+            "voicerender",
+            "render",
+            False,
+        ),
+    ],
+)
+def test_convert_doctor_hint_is_narrow_and_human_only(
+    monkeypatch,
+    tmp_path: Path,
+    message: str,
+    category: str,
+    package: str,
+    stage: str,
+    expected_hint: bool,
+) -> None:
+    source = tmp_path / "book.epub"
+    source.touch()
+    backend = _Backend()
+    _create_cli_base_setup(backend, source, tmp_path)
+    backend.render_error = WorkflowFailureError(
+        message, category=category, package=package, stage=stage
+    )
+
+    human = _invoke(monkeypatch, backend, ["convert", str(source), "--yes"])
+
+    hint = "Run `ttsforge doctor` to check engine and FFmpeg prerequisites."
+    assert human.exit_code == 1
+    assert (hint in human.output) is expected_hint
+
+    json_source = tmp_path / "json-book.epub"
+    json_source.touch()
+    json_backend = _Backend()
+    _create_cli_base_setup(json_backend, json_source, tmp_path)
+    json_backend.render_error = WorkflowFailureError(
+        message, category=category, package=package, stage=stage
+    )
+    structured = _invoke(
+        monkeypatch,
+        json_backend,
+        ["convert", str(json_source), "--yes", "--json"],
+    )
+
+    assert structured.exit_code == 1
+    assert hint not in structured.output

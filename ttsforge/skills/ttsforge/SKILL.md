@@ -26,7 +26,11 @@ is incomplete or invalid. Do not assume a directory is valid just because its na
 in `.ttsforge`.
 
 Use `ttsforge --help` and the focused command references for command options. Use
-`--json` when structured output is needed.
+`--json` when structured output is needed. For builds that include the current
+source-branch command, use `ttsforge doctor` to inspect local render prerequisites
+before conversion. It is offline and read-only, and never verifies synthesis. The
+command is absent from published TTSForge 0.5.4; use `ttsforge engines` and the normal
+conversion preflight there.
 
 ## Boundaries
 

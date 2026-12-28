@@ -1,45 +1,55 @@
 # Engines, targets, and voices
 
-TTSForge does not ship a fixed voice list or a provider-specific engine implementation.
-Engine, runnable target, and voice information comes from Readio's public discovery API
-and depends on installed integrations and local configuration.
+TTSForge does not ship a fixed voice list or its own synthesis engine. It presents
+choices from Readio's public discovery API. Results depend on installed integrations,
+local configuration, and the selected engine.
 
-## Discover engines and targets
+## Engine, target, and voice
+
+- An **engine** is an installed Readio integration, such as Kokoro.
+- A **target** is a runnable model or configuration exposed by that engine, such as
+  Kokoro `v1.0`.
+- A **voice** is an engine-specific speaker identifier accepted by a target, such as
+  `af_heart`.
+
+These identifiers are not interchangeable. Use the values returned by discovery for the
+selected integration rather than assuming that a voice or target name works with another
+engine.
+
+## Discover available choices
 
 ```bash
 ttsforge engines
-ttsforge targets --engine ENGINE
-ttsforge targets --engine ENGINE --language en-us
+ttsforge targets --engine kokoro --language en-US
+ttsforge voices --engine kokoro --target v1.0 --language en-US
 ```
 
-`engines` lists engines exposed by Readio. `targets` requires an engine and lists
-runnable targets for it. Add `--offline` to avoid online discovery or `--refresh` to
-refresh discovery results when supported. Use `--json` for structured output.
+Those selectors show the documented Kokoro example. If a target is not listed in your
+environment, use one of the actual engine and target values from `ttsforge engines` and
+`ttsforge targets`. Do not infer availability from an installed Python distribution
+alone.
 
-## List voices
-
-```bash
-ttsforge voices
-ttsforge voices --engine ENGINE --target TARGET --language en-us
-```
-
-The engine, target, and language filters are optional. Voice identifiers and metadata
-are supplied by Readio; use the identifier shown for the selected target rather than
-assuming another engine's naming convention.
+`engines` lists integrations Readio exposes. `targets` reports target runtime
+availability from the integration. A voice present in catalog data is not proof that its
+model assets are installed or that synthesis has succeeded. Reference-only targets may
+need user-provided reference audio and do not imply a named voice. Use `--offline` to
+request offline discovery; `--refresh` requests updated discovery results where
+supported. `--json` emits structured output.
 
 ## Use a discovered voice
 
-Pass the discovered engine, target, and voice to conversion:
+The interactive converter can guide you through choices. To pin explicit selectors:
 
 ```bash
-ttsforge convert novel.epub --engine ENGINE --target TARGET --voice VOICE
+ttsforge convert novel.epub --engine kokoro --target v1.0 --voice af_heart
 ```
 
-On an interactive terminal, `convert` uses Readio discovery to guide missing choices.
-Explicit options pin their matching setup values. Readio validates the completed profile
-and determines whether a target supports each option.
+This is an example, not a universal platform or hardware recommendation. The target must
+be available in the installed environment. A model may need to be downloaded before
+first synthesis; TTSForge does not download it during catalog inspection. Check the
+engine, voice, and model license terms separately.
 
-TTSForge does not expose a `models` command or maintain a second provider-specific
-catalog. See the [CLI reference](cli.md) for discovery options and the
-[Readio API guide](https://github.com/buchwandler/readio/blob/main/docs/api.md) for the
-public discovery contract.
+See the [installation guide](installation.md) for a supported installation route and
+[CLI reference](cli.md) for discovery options. The
+[Readio API guide](https://github.com/buchwandler/readio/blob/main/docs/api.md)
+describes the public catalog contract.
