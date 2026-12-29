@@ -136,7 +136,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AudiobookCapabilitiesResponseModel"
+                  "$ref": "#/components/schemas/ServerCapabilitiesResponseModel"
                 }
               }
             }
@@ -966,7 +966,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": ["auto", "installed-only"],
+              "enum": [
+                "auto",
+                "installed-only"
+              ],
               "type": "string",
               "default": "auto",
               "title": "Preference"
@@ -1152,7 +1155,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": ["auto", "installed-only"],
+              "enum": [
+                "auto",
+                "installed-only"
+              ],
               "type": "string",
               "default": "auto",
               "title": "Preference"
@@ -1422,6 +1428,121 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PronunciationAssetResponseModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/g2lex-files/{asset_id}/content": {
+      "get": {
+        "summary": "Download G2Lex File",
+        "operationId": "download_g2lex_file_api_v1_catalog_g2lex_files__asset_id__content_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -2864,6 +2985,705 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/transfers/sources": {
+      "post": {
+        "summary": "Upload Transfer Source",
+        "operationId": "upload_transfer_source_api_v1_transfers_sources_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_transfer_source_api_v1_transfers_sources_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferSourceResponseModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/transfers/sources/{source_id}": {
+      "get": {
+        "summary": "Transfer Source Status",
+        "operationId": "transfer_source_status_api_v1_transfers_sources__source_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferSourceResponseModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/transfers/sources/{source_id}/content": {
+      "get": {
+        "summary": "Download Transfer Source",
+        "operationId": "download_transfer_source_api_v1_transfers_sources__source_id__content_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/transfers/profiles": {
+      "post": {
+        "summary": "Upload Transfer Profile",
+        "operationId": "upload_transfer_profile_api_v1_transfers_profiles_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "voice",
+                "speech"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_transfer_profile_api_v1_transfers_profiles_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferProfileResponseModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/transfers/profiles/{profile_id}": {
+      "get": {
+        "summary": "Transfer Profile Status",
+        "operationId": "transfer_profile_status_api_v1_transfers_profiles__profile_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferProfileResponseModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/transfers/profiles/{profile_id}/content": {
+      "get": {
+        "summary": "Download Transfer Profile",
+        "operationId": "download_transfer_profile_api_v1_transfers_profiles__profile_id__content_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
       }
     },
     "/api/v1/sources/imports/{source_id}": {
@@ -7217,6 +8037,235 @@
         }
       }
     },
+    "/api/v1/artifacts/{artifact_id}": {
+      "get": {
+        "summary": "Transfer Artifact Status",
+        "operationId": "transfer_artifact_status_api_v1_artifacts__artifact_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Artifact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferArtifactResponseModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/artifacts/{artifact_id}/content": {
+      "get": {
+        "summary": "Download Transfer Artifact",
+        "operationId": "download_transfer_artifact_api_v1_artifacts__artifact_id__content_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Artifact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/jobs/{job_id}/retry": {
       "post": {
         "summary": "Retry Job",
@@ -7667,7 +8716,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["error"],
+        "required": [
+          "error"
+        ],
         "title": "ApiErrorResponseModel"
       },
       "ApplicationEventResponseModel": {
@@ -7789,7 +8840,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["available", "version"],
+        "required": [
+          "available",
+          "version"
+        ],
         "title": "AudioExportRuntimeResponseModel"
       },
       "AudioRuntimeResponseModel": {
@@ -7806,53 +8860,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["audioexport", "ffmpeg", "ffprobe"],
-        "title": "AudioRuntimeResponseModel"
-      },
-      "AudiobookCapabilitiesResponseModel": {
-        "properties": {
-          "source_inspection": {
-            "type": "boolean",
-            "title": "Source Inspection"
-          },
-          "synthesis_preview": {
-            "type": "boolean",
-            "title": "Synthesis Preview"
-          },
-          "m4b_export": {
-            "type": "boolean",
-            "title": "M4B Export"
-          },
-          "persistent_workspace": {
-            "type": "boolean",
-            "title": "Persistent Workspace"
-          },
-          "available_engines": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Available Engines"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
-          "source_inspection",
-          "synthesis_preview",
-          "m4b_export",
-          "persistent_workspace",
-          "available_engines",
-          "warnings"
+          "audioexport",
+          "ffmpeg",
+          "ffprobe"
         ],
-        "title": "AudiobookCapabilitiesResponseModel"
+        "title": "AudioRuntimeResponseModel"
       },
       "AudiobookMetadataModel": {
         "properties": {
@@ -7993,14 +9006,38 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "source", "source_metadata", "overrides", "effective"],
+        "required": [
+          "project",
+          "source",
+          "source_metadata",
+          "overrides",
+          "effective"
+        ],
         "title": "AudiobookMetadataViewResponseModel"
       },
       "AudiobookRequestModel": {
         "properties": {
           "source": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
           },
           "project": {
             "anyOf": [
@@ -8104,7 +9141,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["off", "auto", "sm", "md", "lg", "trf"]
+                "enum": [
+                  "off",
+                  "auto",
+                  "sm",
+                  "md",
+                  "lg",
+                  "trf"
+                ]
               },
               {
                 "type": "null"
@@ -8123,11 +9167,26 @@
             ],
             "title": "Speech Profile"
           },
+          "speech_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Profile Id"
+          },
           "pause_timing": {
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["fixed", "natural", "engaging"]
+                "enum": [
+                  "fixed",
+                  "natural",
+                  "engaging"
+                ]
               },
               {
                 "type": "null"
@@ -8227,28 +9286,49 @@
             "title": "Fresh",
             "default": false
           },
-          "retention_policy": {
-            "type": "string",
-            "enum": ["final", "rendered", "all"],
-            "title": "Retention Policy",
-            "default": "all"
-          },
           "new_variant": {
             "type": "boolean",
             "title": "New Variant",
             "default": false
+          },
+          "retention_policy": {
+            "type": "string",
+            "enum": [
+              "final",
+              "rendered",
+              "all"
+            ],
+            "title": "Retention Policy",
+            "default": "all"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["source"],
         "title": "AudiobookRequestModel"
       },
       "AudiobookRequestViewModel": {
         "properties": {
           "source": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
           },
           "project": {
             "anyOf": [
@@ -8352,7 +9432,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["off", "auto", "sm", "md", "lg", "trf"]
+                "enum": [
+                  "off",
+                  "auto",
+                  "sm",
+                  "md",
+                  "lg",
+                  "trf"
+                ]
               },
               {
                 "type": "null"
@@ -8371,11 +9458,26 @@
             ],
             "title": "Speech Profile"
           },
+          "speech_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speech Profile Id"
+          },
           "pause_timing": {
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["fixed", "natural", "engaging"]
+                "enum": [
+                  "fixed",
+                  "natural",
+                  "engaging"
+                ]
               },
               {
                 "type": "null"
@@ -8475,21 +9577,24 @@
             "title": "Fresh",
             "default": false
           },
-          "retention_policy": {
-            "type": "string",
-            "enum": ["final", "rendered", "all"],
-            "title": "Retention Policy",
-            "default": "all"
-          },
           "new_variant": {
             "type": "boolean",
             "title": "New Variant",
             "default": false
+          },
+          "retention_policy": {
+            "type": "string",
+            "enum": [
+              "final",
+              "rendered",
+              "all"
+            ],
+            "title": "Retention Policy",
+            "default": "all"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["source"],
         "title": "AudiobookRequestViewModel"
       },
       "Body_import_source_api_v1_sources_import_post": {
@@ -8501,7 +9606,9 @@
           }
         },
         "type": "object",
-        "required": ["file"],
+        "required": [
+          "file"
+        ],
         "title": "Body_import_source_api_v1_sources_import_post"
       },
       "Body_upload_g2lex_file_api_v1_catalog_g2lex_files_post": {
@@ -8513,8 +9620,38 @@
           }
         },
         "type": "object",
-        "required": ["file"],
+        "required": [
+          "file"
+        ],
         "title": "Body_upload_g2lex_file_api_v1_catalog_g2lex_files_post"
+      },
+      "Body_upload_transfer_profile_api_v1_transfers_profiles_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_transfer_profile_api_v1_transfers_profiles_post"
+      },
+      "Body_upload_transfer_source_api_v1_transfers_sources_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_transfer_source_api_v1_transfers_sources_post"
       },
       "BookChapterResponseModel": {
         "properties": {
@@ -8551,7 +9688,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["number", "title", "source_id", "char_count"],
+        "required": [
+          "number",
+          "title",
+          "source_id",
+          "char_count"
+        ],
         "title": "BookChapterResponseModel"
       },
       "BookInspectionResponseModel": {
@@ -8648,7 +9790,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "chapters"],
+        "required": [
+          "project",
+          "chapters"
+        ],
         "title": "ChapterListResponseModel"
       },
       "ChapterSelectionRequestModel": {
@@ -8664,7 +9809,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "selection"],
+        "required": [
+          "project",
+          "selection"
+        ],
         "title": "ChapterSelectionRequestModel"
       },
       "ChapterSelectionResponseModel": {
@@ -8687,7 +9835,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "selection", "selected_chapters"],
+        "required": [
+          "project",
+          "selection",
+          "selected_chapters"
+        ],
         "title": "ChapterSelectionResponseModel"
       },
       "ChapterStatusResponseModel": {
@@ -8879,7 +10031,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["source_id", "deleted"],
+        "required": [
+          "source_id",
+          "deleted"
+        ],
         "title": "DeleteSourceImportResponseModel"
       },
       "DocumentAdapterResponseModel": {
@@ -8917,7 +10072,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["package", "available", "version", "reason"],
+        "required": [
+          "package",
+          "available",
+          "version",
+          "reason"
+        ],
         "title": "DocumentAdapterResponseModel"
       },
       "DocumentAdaptersResponseModel": {
@@ -8931,7 +10091,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["pdf", "docx"],
+        "required": [
+          "pdf",
+          "docx"
+        ],
         "title": "DocumentAdaptersResponseModel"
       },
       "DocumentInspectRequest": {
@@ -8943,7 +10106,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "DocumentInspectRequest"
       },
       "DocumentInspectionResponseModel": {
@@ -8998,17 +10163,55 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["request"],
+        "required": [
+          "request"
+        ],
         "title": "DocumentJobSubmissionModel"
       },
       "DocumentPreflightRequest": {
         "properties": {
           "source": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source"
           },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
+          },
           "profile": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Profile"
           },
           "language": {
@@ -9131,7 +10334,6 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["source", "profile"],
         "title": "DocumentPreflightRequest"
       },
       "DocumentRenderResultResponseModel": {
@@ -9153,7 +10355,10 @@
           },
           "workspace_mode": {
             "type": "string",
-            "enum": ["temporary", "persistent"],
+            "enum": [
+              "temporary",
+              "persistent"
+            ],
             "title": "Workspace Mode"
           },
           "executed_stages": {
@@ -9319,7 +10524,13 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["source", "output", "engine", "target", "language"],
+        "required": [
+          "source",
+          "output",
+          "engine",
+          "target",
+          "language"
+        ],
         "title": "DocumentVoiceProfileCreateRequest"
       },
       "DocumentVoiceRequirementsRequest": {
@@ -9331,7 +10542,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "DocumentVoiceRequirementsRequest"
       },
       "DocumentVoiceRequirementsResponseModel": {
@@ -9391,7 +10604,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["name", "blocks"],
+        "required": [
+          "name",
+          "blocks"
+        ],
         "title": "DocumentVoiceRoleModel"
       },
       "DocumentWorkflowArtifactResponseModel": {
@@ -9440,7 +10656,13 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["kind", "owner", "path", "identity", "state"],
+        "required": [
+          "kind",
+          "owner",
+          "path",
+          "identity",
+          "state"
+        ],
         "title": "DocumentWorkflowArtifactResponseModel"
       },
       "DocumentWorkflowPlanResponseModel": {
@@ -9470,7 +10692,10 @@
           },
           "workspace_mode": {
             "type": "string",
-            "enum": ["temporary", "persistent"],
+            "enum": [
+              "temporary",
+              "persistent"
+            ],
             "title": "Workspace Mode"
           },
           "variant": {
@@ -9659,7 +10884,14 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["id", "version", "installed", "runnable", "features", "reason"],
+        "required": [
+          "id",
+          "version",
+          "installed",
+          "runnable",
+          "features",
+          "reason"
+        ],
         "title": "EngineChoiceResponseModel"
       },
       "EngineModelResponseModel": {
@@ -9750,7 +10982,12 @@
           },
           "update_state": {
             "type": "string",
-            "enum": ["current", "update_available", "unavailable", "unknown"],
+            "enum": [
+              "current",
+              "update_available",
+              "unavailable",
+              "unknown"
+            ],
             "title": "Update State"
           },
           "bytes_installed": {
@@ -9957,7 +11194,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["stages", "specialist_versions", "elapsed_seconds"],
+        "required": [
+          "stages",
+          "specialist_versions",
+          "elapsed_seconds"
+        ],
         "title": "ExecutionSummaryResponseModel"
       },
       "HealthResponseModel": {
@@ -9969,7 +11210,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["ok"],
+        "required": [
+          "ok"
+        ],
         "title": "HealthResponseModel"
       },
       "JobCreateResponseModel": {
@@ -9993,7 +11236,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["id", "state"],
+        "required": [
+          "id",
+          "state"
+        ],
         "title": "JobCreateResponseModel"
       },
       "JobErrorEventResponseModel": {
@@ -10008,14 +11254,20 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["audiobook", "document"],
+            "enum": [
+              "audiobook",
+              "document"
+            ],
             "title": "Kind",
             "default": "audiobook"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["type", "error"],
+        "required": [
+          "type",
+          "error"
+        ],
         "title": "JobErrorEventResponseModel"
       },
       "JobEventResponseModel": {
@@ -10061,7 +11313,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["seq", "timestamp", "event"],
+        "required": [
+          "seq",
+          "timestamp",
+          "event"
+        ],
         "title": "JobEventResponseModel"
       },
       "JobEventsPageResponseModel": {
@@ -10088,7 +11344,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["first", "next", "truncated", "events"],
+        "required": [
+          "first",
+          "next",
+          "truncated",
+          "events"
+        ],
         "title": "JobEventsPageResponseModel"
       },
       "JobListResponseModel": {
@@ -10103,7 +11364,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["jobs"],
+        "required": [
+          "jobs"
+        ],
         "title": "JobListResponseModel"
       },
       "JobPreparedEventResponseModel": {
@@ -10137,7 +11400,10 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["audiobook", "document"],
+            "enum": [
+              "audiobook",
+              "document"
+            ],
             "title": "Kind",
             "default": "audiobook"
           },
@@ -10155,7 +11421,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["type", "project", "output"],
+        "required": [
+          "type",
+          "project",
+          "output"
+        ],
         "title": "JobPreparedEventResponseModel"
       },
       "JobResultEventResponseModel": {
@@ -10178,14 +11448,20 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["audiobook", "document"],
+            "enum": [
+              "audiobook",
+              "document"
+            ],
             "title": "Kind",
             "default": "audiobook"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["type", "result"],
+        "required": [
+          "type",
+          "result"
+        ],
         "title": "JobResultEventResponseModel"
       },
       "JobStateEventResponseModel": {
@@ -10210,7 +11486,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["type", "state"],
+        "required": [
+          "type",
+          "state"
+        ],
         "title": "JobStateEventResponseModel"
       },
       "JobStatusResponseModel": {
@@ -10318,9 +11597,23 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["audiobook", "document"],
+            "enum": [
+              "audiobook",
+              "document"
+            ],
             "title": "Kind",
             "default": "audiobook"
+          },
+          "artifact_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Id"
           },
           "progress": {
             "anyOf": [
@@ -10391,7 +11684,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["request"],
+        "required": [
+          "request"
+        ],
         "title": "JobSubmissionModel"
       },
       "JobSummaryResponseModel": {
@@ -10499,7 +11794,10 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["audiobook", "document"],
+            "enum": [
+              "audiobook",
+              "document"
+            ],
             "title": "Kind",
             "default": "audiobook"
           }
@@ -10533,7 +11831,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["type", "event"],
+        "required": [
+          "type",
+          "event"
+        ],
         "title": "JobWorkflowEventResponseModel"
       },
       "JsonValue": {},
@@ -10553,7 +11854,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["root", "projects"],
+        "required": [
+          "root",
+          "projects"
+        ],
         "title": "LibraryProjectsResponseModel"
       },
       "MetadataValidationResponseModel": {
@@ -10576,7 +11880,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "valid", "findings"],
+        "required": [
+          "project",
+          "valid",
+          "findings"
+        ],
         "title": "MetadataValidationResponseModel"
       },
       "NarrationCreateRequestModel": {
@@ -10654,7 +11962,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "display_name", "engine", "target"],
+        "required": [
+          "project",
+          "display_name",
+          "engine",
+          "target"
+        ],
         "title": "NarrationCreateRequestModel"
       },
       "NarrationDeleteResponseModel": {
@@ -10666,7 +11979,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["deleted"],
+        "required": [
+          "deleted"
+        ],
         "title": "NarrationDeleteResponseModel"
       },
       "NarrationListResponseModel": {
@@ -10685,7 +12000,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "narrations"],
+        "required": [
+          "project",
+          "narrations"
+        ],
         "title": "NarrationListResponseModel"
       },
       "NarrationRenderActionModel": {
@@ -10718,7 +12036,11 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["final", "rendered", "all"]
+                "enum": [
+                  "final",
+                  "rendered",
+                  "all"
+                ]
               },
               {
                 "type": "null"
@@ -10827,7 +12149,12 @@
           },
           "intermediate_audio": {
             "type": "string",
-            "enum": ["retained", "pruned", "partial", "unknown"],
+            "enum": [
+              "retained",
+              "pruned",
+              "partial",
+              "unknown"
+            ],
             "title": "Intermediate Audio",
             "default": "unknown"
           }
@@ -10876,8 +12203,51 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["ttsforge", "readio", "specialists"],
+        "required": [
+          "ttsforge",
+          "readio",
+          "specialists"
+        ],
         "title": "PackageRuntimeResponseModel"
+      },
+      "PortableTransferCapabilitiesModel": {
+        "properties": {
+          "source_upload": {
+            "type": "boolean",
+            "title": "Source Upload"
+          },
+          "source_download": {
+            "type": "boolean",
+            "title": "Source Download"
+          },
+          "profile_upload": {
+            "type": "boolean",
+            "title": "Profile Upload"
+          },
+          "profile_download": {
+            "type": "boolean",
+            "title": "Profile Download"
+          },
+          "artifact_download": {
+            "type": "boolean",
+            "title": "Artifact Download"
+          },
+          "g2lex_download": {
+            "type": "boolean",
+            "title": "G2Lex Download"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_upload",
+          "source_download",
+          "profile_upload",
+          "profile_download",
+          "artifact_download",
+          "g2lex_download"
+        ],
+        "title": "PortableTransferCapabilitiesModel"
       },
       "PreflightResponseModel": {
         "properties": {
@@ -10932,8 +12302,26 @@
       "PreviewRequestModel": {
         "properties": {
           "project": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Project"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
           },
           "narration_id": {
             "anyOf": [
@@ -10984,7 +12372,6 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project"],
         "title": "PreviewRequestModel"
       },
       "ProjectInfoResponseModel": {
@@ -11030,7 +12417,13 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "saved_setup", "workflow", "variants", "narrations"],
+        "required": [
+          "project",
+          "saved_setup",
+          "workflow",
+          "variants",
+          "narrations"
+        ],
         "title": "ProjectInfoResponseModel"
       },
       "ProjectMetadataSetRequestModel": {
@@ -11045,7 +12438,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "metadata"],
+        "required": [
+          "project",
+          "metadata"
+        ],
         "title": "ProjectMetadataSetRequestModel"
       },
       "ProjectPathRequestModel": {
@@ -11057,7 +12453,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project"],
+        "required": [
+          "project"
+        ],
         "title": "ProjectPathRequestModel"
       },
       "ProjectQcRequestModel": {
@@ -11080,7 +12478,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project"],
+        "required": [
+          "project"
+        ],
         "title": "ProjectQcRequestModel"
       },
       "ProjectSetupResponseModel": {
@@ -11113,7 +12513,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "variant", "saved_setup"],
+        "required": [
+          "project",
+          "variant",
+          "saved_setup"
+        ],
         "title": "ProjectSetupResponseModel"
       },
       "ProjectSummaryResponseModel": {
@@ -11321,7 +12725,14 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["variant_key", "output", "engine", "target", "voice", "error"],
+        "required": [
+          "variant_key",
+          "output",
+          "engine",
+          "target",
+          "voice",
+          "error"
+        ],
         "title": "ProjectVariantResponseModel"
       },
       "PronunciationAssetResponseModel": {
@@ -11490,7 +12901,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["available"],
+        "required": [
+          "available"
+        ],
         "title": "PronunciationAssetViewModel"
       },
       "PronunciationCatalogResponseModel": {
@@ -11562,7 +12975,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["engine", "entries"],
+        "required": [
+          "engine",
+          "entries"
+        ],
         "title": "PronunciationCatalogResponseModel"
       },
       "PronunciationSelectionModel": {
@@ -11602,7 +13018,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["auto", "installed-only"]
+                "enum": [
+                  "auto",
+                  "installed-only"
+                ]
               },
               {
                 "type": "null"
@@ -11649,7 +13068,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["auto", "installed-only"]
+                "enum": [
+                  "auto",
+                  "installed-only"
+                ]
               },
               {
                 "type": "null"
@@ -11719,7 +13141,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["engine", "language", "sources"],
+        "required": [
+          "engine",
+          "language",
+          "sources"
+        ],
         "title": "PronunciationStackResponseModel"
       },
       "PronunciationStackSourceResponseModel": {
@@ -11802,7 +13228,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["kind", "status"],
+        "required": [
+          "kind",
+          "status"
+        ],
         "title": "PronunciationStackSourceResponseModel"
       },
       "PythonRuntimeResponseModel": {
@@ -11818,7 +13247,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["version", "executable"],
+        "required": [
+          "version",
+          "executable"
+        ],
         "title": "PythonRuntimeResponseModel"
       },
       "QcFindingResponseModel": {
@@ -11829,7 +13261,12 @@
           },
           "severity": {
             "type": "string",
-            "enum": ["pass", "warning", "error", "unknown"],
+            "enum": [
+              "pass",
+              "warning",
+              "error",
+              "unknown"
+            ],
             "title": "Severity"
           },
           "section": {
@@ -11850,7 +13287,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["id", "severity", "section", "message"],
+        "required": [
+          "id",
+          "severity",
+          "section",
+          "message"
+        ],
         "title": "QcFindingResponseModel"
       },
       "QcReportResponseModel": {
@@ -11884,7 +13326,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["project", "narration_id", "passed", "findings"],
+        "required": [
+          "project",
+          "narration_id",
+          "passed",
+          "findings"
+        ],
         "title": "QcReportResponseModel"
       },
       "ResourceOperationErrorModel": {
@@ -11933,14 +13380,25 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["code", "message", "category", "recoverable", "suggested_action"],
+        "required": [
+          "code",
+          "message",
+          "category",
+          "recoverable",
+          "suggested_action"
+        ],
         "title": "ResourceOperationErrorModel"
       },
       "ResourceOperationRequestModel": {
         "properties": {
           "action": {
             "type": "string",
-            "enum": ["install", "update", "verify", "remove"],
+            "enum": [
+              "install",
+              "update",
+              "verify",
+              "remove"
+            ],
             "title": "Action"
           },
           "engine": {
@@ -11981,7 +13439,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["action", "engine", "target"],
+        "required": [
+          "action",
+          "engine",
+          "target"
+        ],
         "title": "ResourceOperationRequestModel"
       },
       "ResourceOperationResponseModel": {
@@ -11992,12 +13454,22 @@
           },
           "action": {
             "type": "string",
-            "enum": ["install", "update", "verify", "remove"],
+            "enum": [
+              "install",
+              "update",
+              "verify",
+              "remove"
+            ],
             "title": "Action"
           },
           "state": {
             "type": "string",
-            "enum": ["queued", "running", "completed", "failed"],
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ],
             "title": "State"
           },
           "engine": {
@@ -12109,7 +13581,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["code", "message"],
+        "required": [
+          "code",
+          "message"
+        ],
         "title": "RuntimeProblemResponseModel"
       },
       "RuntimeStatusResponseModel": {
@@ -12137,7 +13612,13 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["python", "packages", "audio", "ready", "problems"],
+        "required": [
+          "python",
+          "packages",
+          "audio",
+          "ready",
+          "problems"
+        ],
         "title": "RuntimeStatusResponseModel"
       },
       "RuntimeToolResponseModel": {
@@ -12160,8 +13641,86 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["available", "path"],
+        "required": [
+          "available",
+          "path"
+        ],
         "title": "RuntimeToolResponseModel"
+      },
+      "ServerCapabilitiesResponseModel": {
+        "properties": {
+          "source_inspection": {
+            "type": "boolean",
+            "title": "Source Inspection"
+          },
+          "synthesis_preview": {
+            "type": "boolean",
+            "title": "Synthesis Preview"
+          },
+          "m4b_export": {
+            "type": "boolean",
+            "title": "M4B Export"
+          },
+          "persistent_workspace": {
+            "type": "boolean",
+            "title": "Persistent Workspace"
+          },
+          "available_engines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Engines"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "managed-local",
+              "external"
+            ],
+            "title": "Mode"
+          },
+          "path_reference_mode": {
+            "type": "string",
+            "enum": [
+              "local-paths",
+              "ids-and-paths"
+            ],
+            "title": "Path Reference Mode"
+          },
+          "transfers": {
+            "$ref": "#/components/schemas/PortableTransferCapabilitiesModel"
+          },
+          "limits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Limits"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_inspection",
+          "synthesis_preview",
+          "m4b_export",
+          "persistent_workspace",
+          "available_engines",
+          "warnings",
+          "mode",
+          "path_reference_mode",
+          "transfers",
+          "limits"
+        ],
+        "title": "ServerCapabilitiesResponseModel"
       },
       "SetupOriginsResponseModel": {
         "properties": {
@@ -12189,7 +13748,11 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["explicit", "project", "derived"],
+        "required": [
+          "explicit",
+          "project",
+          "derived"
+        ],
         "title": "SetupOriginsResponseModel"
       },
       "SetupResolutionResponseModel": {
@@ -12451,7 +14014,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "SourceInspectRequest"
       },
       "SpacyEnsureRequest": {
@@ -12462,7 +14027,12 @@
           },
           "tier": {
             "type": "string",
-            "enum": ["sm", "md", "lg", "trf"],
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "trf"
+            ],
             "title": "Tier"
           },
           "offline": {
@@ -12473,7 +14043,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["language", "tier"],
+        "required": [
+          "language",
+          "tier"
+        ],
         "title": "SpacyEnsureRequest"
       },
       "SpacyModelResponseModel": {
@@ -12589,7 +14162,13 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["ssmdconvert", "ssmd", "utterplan", "voicerender", "audiocompose"],
+        "required": [
+          "ssmdconvert",
+          "ssmd",
+          "utterplan",
+          "voicerender",
+          "audiocompose"
+        ],
         "title": "SpecialistPackagesRuntimeResponseModel"
       },
       "SpeechInventoryCandidateModel": {
@@ -12817,7 +14396,14 @@
           },
           "spacy": {
             "type": "string",
-            "enum": ["off", "auto", "sm", "md", "lg", "trf"],
+            "enum": [
+              "off",
+              "auto",
+              "sm",
+              "md",
+              "lg",
+              "trf"
+            ],
             "title": "Spacy",
             "default": "off"
           },
@@ -12836,7 +14422,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["source"],
+        "required": [
+          "source"
+        ],
         "title": "SpeechInventoryRequestModel"
       },
       "SpeechInventoryResponseModel": {
@@ -12872,7 +14460,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["source", "chapters", "profile", "candidates"],
+        "required": [
+          "source",
+          "chapters",
+          "profile",
+          "candidates"
+        ],
         "title": "SpeechInventoryResponseModel"
       },
       "SpeechProfileChoiceResponseModel": {
@@ -12888,7 +14481,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path", "name"],
+        "required": [
+          "path",
+          "name"
+        ],
         "title": "SpeechProfileChoiceResponseModel"
       },
       "SpeechProfileInspectRequest": {
@@ -12900,7 +14496,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "SpeechProfileInspectRequest"
       },
       "SpeechProfileInspectResponseModel": {
@@ -12916,7 +14514,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path", "valid"],
+        "required": [
+          "path",
+          "valid"
+        ],
         "title": "SpeechProfileInspectResponseModel"
       },
       "SpeechProfilesResponseModel": {
@@ -12935,7 +14536,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["directory", "profiles"],
+        "required": [
+          "directory",
+          "profiles"
+        ],
         "title": "SpeechProfilesResponseModel"
       },
       "SpeechReplacementProfileInspectRequest": {
@@ -12947,7 +14551,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "SpeechReplacementProfileInspectRequest"
       },
       "SpeechReplacementProfileResponseModel": {
@@ -13031,7 +14637,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path", "replacements"],
+        "required": [
+          "path",
+          "replacements"
+        ],
         "title": "SpeechReplacementProfileSaveRequest"
       },
       "SpeechSynthesizeRequestModel": {
@@ -13124,7 +14733,12 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["sm", "md", "lg", "trf"]
+                "enum": [
+                  "sm",
+                  "md",
+                  "lg",
+                  "trf"
+                ]
               },
               {
                 "type": "null"
@@ -13155,7 +14769,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "title": "SpeechSynthesizeRequestModel"
       },
       "StageExecutionResponseModel": {
@@ -13341,6 +14957,168 @@
           "reference_only"
         ],
         "title": "TargetChoiceResponseModel"
+      },
+      "TransferArtifactResponseModel": {
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "title": "Artifact Id"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "artifact_id",
+          "job_id",
+          "filename",
+          "size",
+          "media_type",
+          "created_at"
+        ],
+        "title": "TransferArtifactResponseModel"
+      },
+      "TransferProfileResponseModel": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "speech"
+            ],
+            "title": "Kind"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "kind",
+          "filename",
+          "size",
+          "sha256",
+          "created_at"
+        ],
+        "title": "TransferProfileResponseModel"
+      },
+      "TransferSourceResponseModel": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "temporary": {
+            "type": "boolean",
+            "title": "Temporary"
+          },
+          "retention_days": {
+            "type": "integer",
+            "title": "Retention Days"
+          },
+          "claimed": {
+            "type": "boolean",
+            "title": "Claimed"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "inspection": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_id",
+          "project_id",
+          "filename",
+          "size",
+          "sha256",
+          "temporary",
+          "retention_days",
+          "claimed",
+          "created_at",
+          "last_used_at"
+        ],
+        "title": "TransferSourceResponseModel"
       },
       "VoiceChoiceResponseModel": {
         "properties": {
@@ -13533,7 +15311,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["engine", "target", "language", "output"],
+        "required": [
+          "engine",
+          "target",
+          "language",
+          "output"
+        ],
         "title": "VoiceProfileCreateRequest"
       },
       "VoiceProfileInspectRequest": {
@@ -13545,7 +15328,9 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "VoiceProfileInspectRequest"
       },
       "VoiceProfileResponseModel": {
@@ -13579,7 +15364,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["path", "profile_id", "default_role", "roles"],
+        "required": [
+          "path",
+          "profile_id",
+          "default_role",
+          "roles"
+        ],
         "title": "VoiceProfileResponseModel"
       },
       "VoiceProfileRoleResponseModel": {
@@ -13693,7 +15483,13 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["code", "message", "owner", "recoverable", "suggested_action"],
+        "required": [
+          "code",
+          "message",
+          "owner",
+          "recoverable",
+          "suggested_action"
+        ],
         "title": "WorkflowBlockerResponseModel"
       },
       "WorkflowPlanResponseModel": {
